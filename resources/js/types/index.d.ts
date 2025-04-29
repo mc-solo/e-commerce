@@ -20,6 +20,11 @@ export interface NavItem {
     href: string;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    subCategories?: {
+        title: string;
+        href: string;
+        icon?: LucideIcon | null;
+    }[];
 }
 
 export interface SharedData {

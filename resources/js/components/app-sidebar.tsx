@@ -4,28 +4,68 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid } from 'lucide-react';
+import { Lamp, Cpu, House,   Wrench, Briefcase, CarFront, Binoculars, ShoppingBag} from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
     {
-        title: 'Dashboard',
-        href: '/dashboard',
-        icon: LayoutGrid,
+        title: 'Electronics',
+        href: '/electronics',
+        icon: Cpu,
+        subCategories: [
+            {
+                title: 'Mobile Phones',
+                href: '/electronics/mobile-phones',
+            },
+            {
+                title: 'Tablets',
+                href: '/electronics/tablets',
+            },
+            {
+                title: 'Computers & PCs',
+                href: '/electronics/computers',
+            },
+        ],
+    },
+    {
+        title: 'Cars',
+        href: '/cars',
+        icon: CarFront,
+    },
+    {
+        title: 'Houses',
+        href: '/houses',
+        icon: House,
+    },
+    {
+        title: 'Furniture & Appliances',
+        href: '/furniture',
+        icon: Lamp,
+    },
+    {
+        title: 'Services',
+        href: '/services',
+        icon: Wrench,
+    },
+    {
+        title: 'Jobs',
+        href: '/jobs',
+        icon: Briefcase,
+    },
+    {
+        title: 'Others',
+        href: '/others',
+        icon: ShoppingBag,
     },
 ];
 
 const footerNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: Folder,
+        title: 'Watchlist',
+        href: '/user/watchlist',
+        icon: Binoculars,
     },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits',
-        icon: BookOpen,
-    },
+    
 ];
 
 export function AppSidebar() {
