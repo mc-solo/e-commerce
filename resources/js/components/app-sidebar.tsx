@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { Lamp, Cpu, House,   Wrench, Briefcase, CarFront, Binoculars, ShoppingBag} from 'lucide-react';
+import { Lamp, Cpu, House,   Wrench, Briefcase, CarFront, Binoculars, ShoppingBag, CandlestickChart} from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -59,12 +59,19 @@ const mainNavItems: NavItem[] = [
     },
 ];
 
+
+// todo: implement a guard for this items -- they should not be seen for an unauthenticated user
 const footerNavItems: NavItem[] = [
     {
         title: 'Watchlist',
         href: '/user/watchlist',
-        icon: Binoculars,
+        icon: CandlestickChart,
     },
+    {
+        title: 'Sales Insights',
+        href: '/user/sales-insights',
+        icon: Binoculars,
+    }
     
 ];
 
