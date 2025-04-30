@@ -28,8 +28,4 @@ class Product extends Model
         return $this->hasMany(ProductImage::class);
     }
 
-    public function category(){
-        return $this->belongsTo(Category::class);
-    }
-
 }
