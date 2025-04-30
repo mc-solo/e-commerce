@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { Lamp, Cpu, House,   Wrench, Briefcase, CarFront, Binoculars, ShoppingBag, CandlestickChart} from 'lucide-react';
+import { Lamp, Cpu, House,   Wrench, Briefcase, CarFront, Binoculars, ShoppingBag, CandlestickChart, Book, LucideAirVent, Shirt} from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -28,8 +28,13 @@ const mainNavItems: NavItem[] = [
         ],
     },
     {
-        title: 'Cars',
-        href: '/cars',
+        title: 'Fashion & Beauty',
+        href: '/fashions',
+        icon: Shirt,
+    },
+    {
+        title: 'Automotives',
+        href: '/automotives',
         icon: CarFront,
     },
     {
@@ -51,6 +56,11 @@ const mainNavItems: NavItem[] = [
         title: 'Jobs',
         href: '/jobs',
         icon: Briefcase,
+    },
+    {
+        title: 'Books',
+        href: '/furniture',
+        icon: Book,
     },
     {
         title: 'Others',
@@ -82,7 +92,7 @@ export function AppSidebar() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href="/dashboard" prefetch>
+                            <Link href="/home" prefetch>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
