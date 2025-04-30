@@ -65,7 +65,7 @@ export default function Homepage() {
                         <a
                             key={index}
                             href={`/products/${product.id}`}
-                            className="group relative overflow-hidden rounded-xl transition-all duration-200 hover:shadow-lg dark:hover:shadow-gray-700"
+                            className="group relative overflow-hidden rounded-xl transition-all duration-200 hover:shadow-lg "
                         >
                             <div className="border-border/50 dark:border-border/80 dark:bg-gray-800 aspect-square w-full overflow-hidden rounded-xl border bg-white">
                                 <img
@@ -76,12 +76,12 @@ export default function Homepage() {
                             </div>
                             
                             <div className="mt-3 px-1 pb-2">
-                                <h3 className="text-foreground line-clamp-1 text-sm font-medium group-hover:text-primary">
-                                    {product.brand}
-                                </h3>
                                 <p className="text-foreground/80 line-clamp-2 text-sm">
                                     {product.title}
                                 </p>
+                                <h3 className="text-foreground line-clamp-1 text-sm font-medium group-hover:text-primary">
+                                    {product.brand}
+                                </h3>
                                 <p className="mt-1 text-lg font-bold text-primary">
                                     ${product.price.toFixed(2)}
                                 </p>
