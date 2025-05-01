@@ -7,6 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
+    protected $appends = ['image_url'];
+
+    protected $casts = [
+        'images' => 'array',
+        
+    ];
 
     protected $fillable = [
         'title',
