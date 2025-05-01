@@ -17,50 +17,9 @@ export default function Homepage() {
         <AppLayout>
             <Head title="Home" />
             <div className="flex h-full flex-1 flex-col p-6">
-                {/* Search & Filters Section */}
-                <div className="mb-8 space-y-6">
-                    {/* Search Bar */}
-                    <div className="relative">
-                        <Search className="text-muted-foreground absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2" />
-                        <input
-                            type="text"
-                            placeholder="Search products..."
-                            className="border-border/50 dark:border-border/80 dark:bg-gray-800 w-full rounded-xl border py-3 pl-12 pr-4 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                        />
-                    </div>
-
-                    {/* Filters */}
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                        <select className="border-border/50 dark:border-border/80 dark:bg-gray-800 rounded-lg border bg-transparent px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
-                            <option>Price</option>
-                            <option>$0 - $100</option>
-                            <option>$100 - $500</option>
-                            <option>$500+</option>
-                        </select>
-
-                        <select className="border-border/50 dark:border-border/80 dark:bg-gray-800 rounded-lg border bg-transparent px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
-                            <option>Brand</option>
-                            <option>AudioMaster</option>
-                            <option>TechPro</option>
-                            <option>UrbanWear</option>
-                        </select>
-
-                        <select className="border-border/50 dark:border-border/80 dark:bg-gray-800 rounded-lg border bg-transparent px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
-                            <option>Location</option>
-                            <option>New York</option>
-                            <option>Los Angeles</option>
-                            <option>Chicago</option>
-                        </select>
-
-                        <input
-                            type="date"
-                            className="border-border/50 dark:border-border/80 dark:bg-gray-800 rounded-lg border bg-transparent px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                        />
-                    </div>
-                </div>
 
                 {/* Product Grid */}
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
                     {products.map((product, index) => (
                         <a
                             key={index}
