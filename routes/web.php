@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\SalesInsightController;
-use App\Http\Controllers\ProductDetailsController;
+use App\Http\Controllers\Products\ProductController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
@@ -16,7 +16,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 Route::get('user/sales-insights', [SalesInsightController::class, 'index'])->name('sales-insights');
-Route::get('/product-details', [ProductDetailsController::class, 'index'])->name('product-details');
 
 Route::middleware('auth')->group(function (){
     Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
