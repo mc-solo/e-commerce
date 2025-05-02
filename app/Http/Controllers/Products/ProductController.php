@@ -31,11 +31,9 @@ class ProductController extends Controller
             'title' => $product->title,
             'description' => $product->description,
             'price' => number_format($product->price, 2),
-            // 'images' => [$product->],
             'condition' => $product->condition, // Dynamically fetched
             'category' => $product->category,
             'location' => $product->location, // Dynamically fetched
-            'reviewsCount' => $product->reviews()->count(), // Assuming a reviews relationship exists
             'seller' => [
                 'name' => $product->user->name,
                 'rating' => $product->user->rating ?? null, // Assuming a rating system exists
@@ -43,7 +41,7 @@ class ProductController extends Controller
             'postedDate' => $product->created_at->diffForHumans(),
         ];
 
-        return Inertia::render('ProductDetails', [
+        return Inertia::render('Products/ProductDetails', [
             'product' => $formattedProduct,
             'isOwner' => Auth::check() && Auth::id() === $product->user_id,
         ]);
@@ -61,7 +59,7 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'description' => 'nullable|string',
             'images' => 'required|array|max:10',
-            'images.*' => 'image|max:2048', // each image must be an image file and max 2MB
+            'images.*' => 'image|max:4096', // each image must be an image file and max 4MB
             'condition' => 'required|in:new,used,refurbished',
             'location' => 'required|string|max:255',
         ]);

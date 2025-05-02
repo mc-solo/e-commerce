@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\ProductImage;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Product extends Model
 {
@@ -33,7 +34,19 @@ class Product extends Model
         return $this->belongsTo(User::class);
     }
     public function images(){
-        return $this->hasMany(ProductImage::class);
+        return $this->hasMany(ProductImage::class, 'product_id', 'id');
+    }
+
+    public function getImageUrlAttribute(): ?string {
+        $image = $this->primaryImage()->first();
+
+        return $image
+         ? Storage::url($image->path)
+         : null;
+    }
+    // get only primary thumbnail image
+    public function primaryImage(){
+        return $this->hasOne(ProductImage::class, 'product_id', 'id')->where('is_primary', true);
     }
 
 }
