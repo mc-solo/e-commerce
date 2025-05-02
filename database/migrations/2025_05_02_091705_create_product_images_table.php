@@ -14,11 +14,12 @@ return new class extends Migration
         Schema::create('product_images', function (Blueprint $table) {
             $table->id();
             $table->foreignId('product_id')->constrained('products')->cascadeOnDelete();
-            $table->string('image_url');
-            $table->unsignedTinyInteger('position')->default(0); // this is for the position of the image in the gallery
-            $table->boolean(('is_primary'))->default(false); // flag  for the main image of the product [on products page]
+            $table->string('path'); // image path
+            $table->decimal('position')->default(0); // for sorting purposes
+            $table->boolean('is_primary')->default(false); // for primary image i mean this one's the image that's gonna be shown in the card
             $table->timestamps();
         });
+
     }
 
     /**

@@ -15,7 +15,7 @@ export function NavMain({ items = [], collapsed = false }: { items: NavItem[]; c
 
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>Basic Categories</SidebarGroupLabel>
+            <SidebarGroupLabel>Common Categories</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => (
                     <div key={item.title} className="w-full">

@@ -8,12 +8,12 @@ class ProductImage extends Model
 {
     protected $fillable = [
         'product_id',
-        'image_url',
+        'path',
         'position',
         'is_primary',
     ];
     public function product()
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class, 'product_id', 'id');
     }
 }

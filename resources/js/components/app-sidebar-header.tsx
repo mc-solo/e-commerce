@@ -3,7 +3,7 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 import { type BreadcrumbItem as BreadcrumbItemType } from '@/types';
 import { BellIcon, ChatBubbleLeftIcon, PlusIcon, AdjustmentsHorizontalIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
-import { usePage } from '@inertiajs/react';
+import { usePage, Link } from '@inertiajs/react';
 import { Input } from '@/components/ui/input';
 import { useState } from 'react';
 import { PageProps } from '@inertiajs/core';
@@ -135,10 +135,13 @@ export function AppSidebarHeader({
             </Button>
             {isAuthenticated ? (
               <>
+
+               <Link href="/products/create">
                 <Button variant="default" className="hidden gap-1.5 sm:inline-flex">
                   <PlusIcon className="h-5 w-5" />
                   <span>Post Your Ad</span>
                 </Button>
+               </Link>
                 <div className="flex items-center gap-1">
                   <Button variant="ghost" size="icon" aria-label="Notifications">
                     <BellIcon className="h-5 w-5" />
