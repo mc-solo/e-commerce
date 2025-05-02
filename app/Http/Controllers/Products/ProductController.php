@@ -31,7 +31,7 @@ class ProductController extends Controller
             'title' => $product->title,
             'description' => $product->description,
             'price' => number_format($product->price, 2),
-            'images' => [$product->image_url],
+            // 'images' => [$product->],
             'condition' => $product->condition, // Dynamically fetched
             'category' => $product->category,
             'location' => $product->location, // Dynamically fetched
@@ -60,17 +60,33 @@ class ProductController extends Controller
             'brand' => 'required|string|max:255',
             'price' => 'required|numeric|min:0',
             'description' => 'nullable|string',
-            'image' => 'required|image|max:2048',
+            'images' => 'required|array|max:10',
+            'images.*' => 'image|max:2048', // each image must be an image file and max 2MB
             'condition' => 'required|in:new,used,refurbished',
             'location' => 'required|string|max:255',
         ]);
 
-        $imagePath = $request->file('image')->store('products');
-
+        // create the product
         $product = Auth::user()->products()->create([
-            ...$validated,
-            'image_url' => asset("storage/{$imagePath}"),
+            'title' => $validated['title'],
+            'category' => $validated['category'],
+            'brand' => $validated['brand'],
+            'price' => $validated['price'],
+            'description' => $validated['description'],
+            'condition' => $validated['condition'],
+            'location' => $validated['location'],
         ]);
+
+        // save multiple image uploads to product_images table
+        foreach($validated['images'] as $idx=> $file) {
+            $path = $file->store('products');
+            $product->images()->create([
+                'path'=> $path,
+                'position'=> $idx,
+                'is_primary'=> $idx === 0, // first image is primary 
+            ]);
+        }
+       
 
         return redirect()
             ->route('products.show', $product)
@@ -101,7 +117,7 @@ class ProductController extends Controller
             Storage::delete($relativePath);
 
             $imagePath = $request->file('image')->store('products');
-            $validated['image_url'] = asset("storage/{$imagePath}");
+            $validated['path'] = asset("storage/{$imagePath}");
         }
 
         $product->update($validated);
@@ -118,8 +134,15 @@ class ProductController extends Controller
 
         return Inertia::render('Products/EditForm', [
             'product' => $product->only([
-                'id', 'title', 'category', 'brand', 'price',
-                'description', 'image_url', 'condition', 'location',
+                'id',
+                'title',
+                'category',
+                'brand',
+                'price',
+                'description',
+                'image_url',
+                'condition',
+                'location',
             ]),
         ]);
     }

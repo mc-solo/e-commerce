@@ -8,7 +8,7 @@ class ProductImage extends Model
 {
     protected $fillable = [
         'product_id',
-        'image_url',
+        'path',
         'position',
         'is_primary',
     ];

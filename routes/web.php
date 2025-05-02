@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use App\Http\Controllers\SalesInsightController;
+use App\Http\Controllers\Analytics\SalesInsightController;
 use App\Http\Controllers\Products\ProductController;
 
 Route::get('/', function () {

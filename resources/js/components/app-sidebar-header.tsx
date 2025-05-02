@@ -136,7 +136,7 @@ export function AppSidebarHeader({
             {isAuthenticated ? (
               <>
 
-               <Link href="{route('products.create')}">
+               <Link href="/products/create">
                 <Button variant="default" className="hidden gap-1.5 sm:inline-flex">
                   <PlusIcon className="h-5 w-5" />
                   <span>Post Your Ad</span>

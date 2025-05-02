@@ -15,12 +15,14 @@ class Product extends Model
     ];
 
     protected $fillable = [
+        'user_id',
+        'condition',
+        'location',
         'title',
-        'category_id',
+        'category',
         'brand',
         'price',
         'description',
-        'image_url',
         'stock_quantity',
         'is_active',
         'rating',

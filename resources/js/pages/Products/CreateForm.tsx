@@ -1,215 +1,233 @@
+import AppLayout from '@/layouts/app-layout';
 import { useForm } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 type Category = 'electronics' | 'fashion' | 'automotive' | 'houses' | 'home_appliances' | 'services' | 'jobs' | 'books' | 'others';
 
-const categories: Category[] = [
-  'electronics',
-  'fashion',
-  'automotive',
-  'houses',
-  'home_appliances',
-  'services',
-  'jobs',
-  'books',
-  'others',
-];
+const categories: Category[] = ['electronics', 'fashion', 'automotive', 'houses', 'home_appliances', 'services', 'jobs', 'books', 'others'];
 
 export default function ProductCreateForm() {
-  const { data, setData, post, processing, errors } = useForm({
-    title: '',
-    category: '' as Category,
-    brand: '',
-    price: '',
-    description: '',
-    image: null as File | null,
-    condition: 'used',
-    location: '',
-  });
+    const { data, setData, post, processing, errors } = useForm({
+        title: '',
+        category: '' as Category,
+        brand: '',
+        price: '',
+        description: '',
+        images: [] as File[],
+        condition: 'used',
+        location: '',
+    });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    post(route('products.store'));
-  };
+    const [currentStep, setCurrentStep] = useState(1);
+    const [previews, setPreviews] = useState<string[]>([]);
 
-  return (
-    <div className="max-w-3xl mx-auto p-6 bg-white dark:bg-gray-800 rounded-lg shadow">
-      <h2 className="text-2xl font-bold mb-6 text-gray-900 dark:text-white">Post Your Product</h2>
-      
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Title */}
-          <div className="col-span-2">
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Product Title
-              </label>
-              <input
-                value={data.title}
-                onChange={(e) => setData('title', e.target.value)}
-                className={`w-full px-3 py-2 border rounded-lg ${
-                  errors.title ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
-                } focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white`}
-                required
-              />
-              {errors.title && (
-                <p className="text-sm text-red-500">{errors.title}</p>
-              )}
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files || []);
+        setData('images', [...data.images, ...files]);
+        
+        const newPreviews = files.map(file => URL.createObjectURL(file));
+        setPreviews([...previews, ...newPreviews]);
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (currentStep < 3) return;
+        post(route('products.store'));
+    };
+
+    const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 3));
+    const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
+
+    return (
+        <AppLayout>
+            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+                <div className="rounded-lg bg-background p-8 shadow-lg">
+                    <h2 className="mb-8 text-3xl font-bold text-foreground">Post Your Product</h2>
+
+                    <form onSubmit={handleSubmit} encType='multipart/form-data' className="space-y-8">
+                        {/* Step 1: Basic Information */}
+                        {currentStep === 1 && (
+                            <div className="space-y-6">
+                                <h3 className="text-xl font-semibold text-foreground">Product Details</h3>
+                                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                                    {/* Title */}
+                                    <div className="col-span-2">
+                                        <div className="space-y-2">
+                                            <label className="text-sm font-medium text-foreground">Product Title</label>
+                                            <input
+                                                value={data.title}
+                                                onChange={(e) => setData('title', e.target.value)}
+                                                className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
+                                                required
+                                            />
+                                            {errors.title && <p className="text-sm text-destructive">{errors.title}</p>}
+                                        </div>
+                                    </div>
+
+                                    {/* Category & Brand */}
+                                    <div className="space-y-6">
+                                        <div className="space-y-2">
+                                            <label className="text-sm font-medium text-foreground">Category</label>
+                                            <select
+                                                value={data.category}
+                                                onChange={(e) => setData('category', e.target.value as Category)}
+                                                className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
+                                                required
+                                            >
+                                                <option value="">Select a category</option>
+                                                {categories.map((category) => (
+                                                    <option key={category} value={category}>
+                                                        {category.charAt(0).toUpperCase() + category.slice(1)}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            {errors.category && <p className="text-sm text-destructive">{errors.category}</p>}
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <label className="text-sm font-medium text-foreground">Brand</label>
+                                            <input
+                                                value={data.brand}
+                                                onChange={(e) => setData('brand', e.target.value)}
+                                                className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
+                                                required
+                                            />
+                                            {errors.brand && <p className="text-sm text-destructive">{errors.brand}</p>}
+                                        </div>
+                                    </div>
+
+                                    {/* Price & Condition */}
+                                    <div className="space-y-6">
+                                        <div className="space-y-2">
+                                            <label className="text-sm font-medium text-foreground">Price ($)</label>
+                                            <input
+                                                type="number"
+                                                value={data.price}
+                                                onChange={(e) => setData('price', e.target.value)}
+                                                className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
+                                                required
+                                            />
+                                            {errors.price && <p className="text-sm text-destructive">{errors.price}</p>}
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <label className="text-sm font-medium text-foreground">Condition</label>
+                                            <select
+                                                value={data.condition}
+                                                onChange={(e) => setData('condition', e.target.value)}
+                                                className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
+                                            >
+                                                <option value="new">New</option>
+                                                <option value="used">Used</option>
+                                                <option value="refurbished">Refurbished</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Step 2: Images */}
+                        {currentStep === 2 && (
+                            <div className="space-y-6">
+                                <h3 className="text-xl font-semibold text-foreground">Upload Photos</h3>
+                                <div className="space-y-4">
+                                    <div className="relative border-2 border-dashed rounded-xl p-8 text-center bg-muted/50">
+                                        <input
+                                            type="file"
+                                            multiple
+                                            onChange={handleImageChange}
+                                            accept="image/*"
+                                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                        />
+                                        <div className="space-y-2">
+                                            <div className="text-2xl">📷</div>
+                                            <p className="font-medium text-foreground">Click to upload or drag and drop</p>
+                                            <p className="text-sm text-muted-foreground">Up to 10 photos (max 2MB each)</p>
+                                        </div>
+                                    </div>
+                                    {errors.images && <p className="text-sm text-destructive">{errors.images}</p>}
+
+                                    {/* Image Previews */}
+                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                                        {previews.map((preview, index) => (
+                                            <div key={index} className="relative aspect-square rounded-lg overflow-hidden shadow-sm">
+                                                <img
+                                                    src={preview}
+                                                    alt={`Preview ${index + 1}`}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Step 3: Final Details */}
+                        {currentStep === 3 && (
+                            <div className="space-y-6">
+                                <h3 className="text-xl font-semibold text-foreground">Final Details</h3>
+                                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-medium text-foreground">Location</label>
+                                        <input
+                                            value={data.location}
+                                            onChange={(e) => setData('location', e.target.value)}
+                                            className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
+                                            required
+                                        />
+                                        {errors.location && <p className="text-sm text-destructive">{errors.location}</p>}
+                                    </div>
+
+                                    <div className="space-y-2 col-span-2">
+                                        <label className="text-sm font-medium text-foreground">Description</label>
+                                        <textarea
+                                            value={data.description}
+                                            onChange={(e) => setData('description', e.target.value)}
+                                            rows={5}
+                                            className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
+                                        />
+                                        {errors.description && <p className="text-sm text-destructive">{errors.description}</p>}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Navigation Controls */}
+                        <div className="flex justify-between">
+                            <button
+                                type="button"
+                                onClick={prevStep}
+                                disabled={currentStep === 1}
+                                className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium text-primary disabled:opacity-50 hover:bg-accent"
+                            >
+                                <ChevronLeft className="h-4 w-4" />
+                                Previous
+                            </button>
+
+                            {currentStep < 3 ? (
+                                <button
+                                    type="button"
+                                    onClick={nextStep}
+                                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                                >
+                                    Next
+                                    <ChevronRight className="h-4 w-4" />
+                                </button>
+                            ) : (
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                                >
+                                    {processing ? 'Posting...' : 'Submit Listing'}
+                                </button>
+                            )}
+                        </div>
+                    </form>
+                </div>
             </div>
-          </div>
-
-          {/* Category */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Category
-            </label>
-            <select
-              value={data.category}
-              onChange={(e) => setData('category', e.target.value as Category)}
-              className={`w-full px-3 py-2 border rounded-lg ${
-                errors.category ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
-              } focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white`}
-              required
-            >
-              <option value="">Select a category</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category.charAt(0).toUpperCase() + category.slice(1)}
-                </option>
-              ))}
-            </select>
-            {errors.category && (
-              <p className="text-sm text-red-500">{errors.category}</p>
-            )}
-          </div>
-
-          {/* Brand */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Brand
-            </label>
-            <input
-              value={data.brand}
-              onChange={(e) => setData('brand', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg ${
-                errors.brand ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
-              } focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white`}
-              required
-            />
-            {errors.brand && (
-              <p className="text-sm text-red-500">{errors.brand}</p>
-            )}
-          </div>
-
-          {/* Price */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Price ($)
-            </label>
-            <input
-              type="number"
-              value={data.price}
-              onChange={(e) => setData('price', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg ${
-                errors.price ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
-              } focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white`}
-              required
-            />
-            {errors.price && (
-              <p className="text-sm text-red-500">{errors.price}</p>
-            )}
-          </div>
-
-          {/* Condition */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Condition
-            </label>
-            <select
-              value={data.condition}
-              onChange={(e) => setData('condition', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
-            >
-              <option value="new">New</option>
-              <option value="used">Used</option>
-              <option value="refurbished">Refurbished</option>
-            </select>
-          </div>
-
-          {/* Location */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Location
-            </label>
-            <input
-              value={data.location}
-              onChange={(e) => setData('location', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg ${
-                errors.location ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
-              } focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white`}
-              required
-            />
-            {errors.location && (
-              <p className="text-sm text-red-500">{errors.location}</p>
-            )}
-          </div>
-        </div>
-
-        {/* Description */}
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Description
-          </label>
-          <textarea
-            value={data.description}
-            onChange={(e) => setData('description', e.target.value)}
-            rows={5}
-            className={`w-full px-3 py-2 border rounded-lg ${
-              errors.description ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
-            } focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white`}
-          />
-          {errors.description && (
-            <p className="text-sm text-red-500">{errors.description}</p>
-          )}
-        </div>
-
-        {/* Image Upload */}
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Product Image
-          </label>
-          <div className="relative">
-            <input
-              type="file"
-              onChange={(e) => setData('image', e.target.files?.[0] || null)}
-              accept="image/*"
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              id="fileInput"
-              required
-            />
-            <div className="flex items-center justify-between px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg">
-              <span className="text-gray-500 dark:text-gray-400 truncate">
-                {data.image?.name || 'Choose a file...'}
-              </span>
-              <span className="px-4 py-2 bg-gray-100 dark:bg-gray-700 rounded-md text-sm text-gray-700 dark:text-gray-300">
-                Browse
-              </span>
-            </div>
-          </div>
-          {errors.image && (
-            <p className="text-sm text-red-500">{errors.image}</p>
-          )}
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={processing}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 transition-colors"
-          >
-            {processing ? 'Posting...' : 'Post Product'}
-          </button>
-        </div>
-      </form>
-    </div>
-  );
+        </AppLayout>
+    );
 }
