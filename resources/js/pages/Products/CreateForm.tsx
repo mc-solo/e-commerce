@@ -1,7 +1,8 @@
 import AppLayout from '@/layouts/app-layout';
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+
 type Category = 'electronics' | 'fashion' | 'automotive' | 'houses' | 'home_appliances' | 'services' | 'jobs' | 'books' | 'others';
 
 const categories: Category[] = ['electronics', 'fashion', 'automotive', 'houses', 'home_appliances', 'services', 'jobs', 'books', 'others'];
@@ -23,10 +24,21 @@ export default function ProductCreateForm() {
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
+        if (data.images.length + files.length > 10) return;
         setData('images', [...data.images, ...files]);
         
         const newPreviews = files.map(file => URL.createObjectURL(file));
         setPreviews([...previews, ...newPreviews]);
+    };
+
+    const removeImage = (index: number) => {
+        const newPreviews = [...previews];
+        newPreviews.splice(index, 1);
+        setPreviews(newPreviews);
+
+        const newImages = [...data.images];
+        newImages.splice(index, 1);
+        setData('images', newImages);
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -44,28 +56,39 @@ export default function ProductCreateForm() {
                 <div className="rounded-lg bg-background p-8 shadow-lg">
                     <h2 className="mb-8 text-3xl font-bold text-foreground">Post Your Product</h2>
 
+                    {/* Step Indicator */}
+                    <div className="mb-8 flex items-center justify-center">
+                        {[1, 2, 3].map((step) => (
+                            <div key={step} className="flex items-center">
+                                <div className={`h-8 w-8 rounded-full flex items-center justify-center 
+                                    ${currentStep >= step ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                                    {step}
+                                </div>
+                                {step < 3 && (
+                                    <div className={`w-16 h-1 ${currentStep > step ? 'bg-primary' : 'bg-muted'}`} />
+                                )}
+                            </div>
+                        ))}
+                    </div>
+
                     <form onSubmit={handleSubmit} encType='multipart/form-data' className="space-y-8">
                         {/* Step 1: Basic Information */}
                         {currentStep === 1 && (
                             <div className="space-y-6">
                                 <h3 className="text-xl font-semibold text-foreground">Product Details</h3>
-                                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                                    {/* Title */}
-                                    <div className="col-span-2">
-                                        <div className="space-y-2">
-                                            <label className="text-sm font-medium text-foreground">Product Title</label>
-                                            <input
-                                                value={data.title}
-                                                onChange={(e) => setData('title', e.target.value)}
-                                                className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
-                                                required
-                                            />
-                                            {errors.title && <p className="text-sm text-destructive">{errors.title}</p>}
-                                        </div>
+                                <div className="grid grid-cols-1 gap-6">
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-medium text-foreground">Product Title</label>
+                                        <input
+                                            value={data.title}
+                                            onChange={(e) => setData('title', e.target.value)}
+                                            className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
+                                            required
+                                        />
+                                        {errors.title && <p className="text-sm text-destructive">{errors.title}</p>}
                                     </div>
 
-                                    {/* Category & Brand */}
-                                    <div className="space-y-6">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <div className="space-y-2">
                                             <label className="text-sm font-medium text-foreground">Category</label>
                                             <select
@@ -94,10 +117,7 @@ export default function ProductCreateForm() {
                                             />
                                             {errors.brand && <p className="text-sm text-destructive">{errors.brand}</p>}
                                         </div>
-                                    </div>
 
-                                    {/* Price & Condition */}
-                                    <div className="space-y-6">
                                         <div className="space-y-2">
                                             <label className="text-sm font-medium text-foreground">Price ($)</label>
                                             <input
@@ -139,24 +159,33 @@ export default function ProductCreateForm() {
                                             onChange={handleImageChange}
                                             accept="image/*"
                                             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                            disabled={data.images.length >= 10}
                                         />
                                         <div className="space-y-2">
                                             <div className="text-2xl">📷</div>
                                             <p className="font-medium text-foreground">Click to upload or drag and drop</p>
-                                            <p className="text-sm text-muted-foreground">Up to 10 photos (max 2MB each)</p>
+                                            <p className="text-sm text-muted-foreground">
+                                                {10 - data.images.length} slots remaining (max 2MB each)
+                                            </p>
                                         </div>
                                     </div>
                                     {errors.images && <p className="text-sm text-destructive">{errors.images}</p>}
 
-                                    {/* Image Previews */}
                                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                                         {previews.map((preview, index) => (
-                                            <div key={index} className="relative aspect-square rounded-lg overflow-hidden shadow-sm">
+                                            <div key={index} className="relative aspect-square rounded-lg overflow-hidden shadow-sm group">
                                                 <img
                                                     src={preview}
                                                     alt={`Preview ${index + 1}`}
                                                     className="w-full h-full object-cover"
                                                 />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeImage(index)}
+                                                    className="absolute top-1 right-1 bg-destructive/80 text-background rounded-full p-1 hover:bg-destructive transition-colors"
+                                                >
+                                                    <X className="h-4 w-4" />
+                                                </button>
                                             </div>
                                         ))}
                                     </div>
@@ -168,7 +197,7 @@ export default function ProductCreateForm() {
                         {currentStep === 3 && (
                             <div className="space-y-6">
                                 <h3 className="text-xl font-semibold text-foreground">Final Details</h3>
-                                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-6">
                                     <div className="space-y-2">
                                         <label className="text-sm font-medium text-foreground">Location</label>
                                         <input
@@ -180,7 +209,7 @@ export default function ProductCreateForm() {
                                         {errors.location && <p className="text-sm text-destructive">{errors.location}</p>}
                                     </div>
 
-                                    <div className="space-y-2 col-span-2">
+                                    <div className="space-y-2">
                                         <label className="text-sm font-medium text-foreground">Description</label>
                                         <textarea
                                             value={data.description}
@@ -195,12 +224,12 @@ export default function ProductCreateForm() {
                         )}
 
                         {/* Navigation Controls */}
-                        <div className="flex justify-between">
+                        <div className="flex flex-col-reverse sm:flex-row justify-between gap-4">
                             <button
                                 type="button"
                                 onClick={prevStep}
                                 disabled={currentStep === 1}
-                                className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium text-primary disabled:opacity-50 hover:bg-accent"
+                                className="inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium text-primary disabled:opacity-50 hover:bg-accent sm:w-auto w-full"
                             >
                                 <ChevronLeft className="h-4 w-4" />
                                 Previous
@@ -210,7 +239,7 @@ export default function ProductCreateForm() {
                                 <button
                                     type="button"
                                     onClick={nextStep}
-                                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto w-full"
                                 >
                                     Next
                                     <ChevronRight className="h-4 w-4" />
@@ -219,7 +248,7 @@ export default function ProductCreateForm() {
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 sm:w-auto w-full"
                                 >
                                     {processing ? 'Posting...' : 'Submit Listing'}
                                 </button>
