@@ -1,4 +1,4 @@
-<?php
+f<?php
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -18,7 +18,7 @@ return new class extends Migration {
                 'fashion',
                 'automotive',
                 'houses',
-                'home_appliances',
+                'home appliances',
                 'services',
                 'jobs',
                 'books',
@@ -29,7 +29,6 @@ return new class extends Migration {
             $table->text('description')->nullable();
             $table->string('condition')->default('New');
             $table->string('location')->nullable();
-            $table->decimal('stock_quantity')->default(1);
             $table->boolean('is_active')->default(true);
 
             $table->decimal('rating', 2, 1)->default(0)->nullable();
