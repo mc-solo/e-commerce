@@ -30,6 +30,7 @@ return new class extends Migration {
             $table->string('condition')->default('New');
             $table->string('location')->nullable();
             $table->boolean('is_active')->default(true);
+            $table->foreignId('images')->constrained('product_images')->cascadeOnDelete();
 
             $table->decimal('rating', 2, 1)->default(0)->nullable();
             $table->decimal('rating_count')->default(0)->nullable();

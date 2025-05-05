@@ -24,22 +24,29 @@ class ProductController extends Controller
      */
     public function show(Product $product)
     {
-        $product->load(['user:id,name,created_at']);
-
         $formattedProduct = [
             'id' => $product->id,
             'title' => $product->title,
             'description' => $product->description,
-            'price' => number_format($product->price, 2),
-            'condition' => $product->condition, // Dynamically fetched
+            'price' => $product->price,
+            'condition' => $product->condition,
             'category' => $product->category,
-            'location' => $product->location, // Dynamically fetched
-            'seller' => [
-                'name' => $product->user->name,
-                'rating' => $product->user->rating ?? null, // Assuming a rating system exists
+            'location' => $product->location,
+            'seller_info' => [
+                'name' =>$product->user->name,
+                'email' => $product->user->email,
             ],
-            'postedDate' => $product->created_at->diffForHumans(),
+           
+            'image' => $product->images->map(function ($img) {
+                return [
+                    'path' => $img->path,
+                    'is_primary' =>$img->is_primary,
+                    'position' => $img->position,
+                ];
+            })->all(),
         ];
+
+        dd($formattedProduct);
 
         return Inertia::render('Products/ProductDetails', [
             'product' => $formattedProduct,
