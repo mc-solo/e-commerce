@@ -54,7 +54,7 @@ export default function ProductCreateForm() {
         <AppLayout>
             <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                 <div className="rounded-lg bg-background p-8 shadow-lg">
-                    <h2 className="mb-8 text-3xl font-bold text-foreground">Post Your Product</h2>
+                    <h2 className="mb-8 text-3xl font-bold text-foreground">Post Your Item</h2>
 
                     {/* Step Indicator */}
                     <div className="mb-8 flex items-center justify-center">
@@ -75,10 +75,10 @@ export default function ProductCreateForm() {
                         {/* Step 1: Basic Information */}
                         {currentStep === 1 && (
                             <div className="space-y-6">
-                                <h3 className="text-xl font-semibold text-foreground">Product Details</h3>
+                                <h3 className="text-xl font-semibold text-foreground">Item Details</h3>
                                 <div className="grid grid-cols-1 gap-6">
                                     <div className="space-y-2">
-                                        <label className="text-sm font-medium text-foreground">Product Title</label>
+                                        <label className="text-sm font-medium text-foreground">Item Name</label>
                                         <input
                                             value={data.title}
                                             onChange={(e) => setData('title', e.target.value)}

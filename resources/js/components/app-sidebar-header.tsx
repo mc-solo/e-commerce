@@ -27,7 +27,10 @@ export function AppSidebarHeader({
   breadcrumbs?: BreadcrumbItemType[];
   isLeftSidebarCollapsed?: boolean;
 }) {
-  const { auth } = usePage<PagePropsExtended>().props;
+  const page = usePage();
+  const { auth } = page.props as PagePropsExtended;
+  const currentUrl = page.url;
+  const isCreateRoute = currentUrl.endsWith('/products/create');
   const isAuthenticated = !!auth.user;
   const [isFilterOpen, setFilterOpen] = useState(false);
   const [isSearchOpen, setSearchOpen] = useState(false);
@@ -69,7 +72,7 @@ export function AppSidebarHeader({
             <div className="relative w-full">
               <Input
                 type="search"
-                placeholder="Search products..."
+                placeholder="Search items..."
                 className="w-full rounded-lg bg-muted/50 pl-4 pr-12 focus-visible:ring-1"
               />
               <Button
@@ -106,7 +109,7 @@ export function AppSidebarHeader({
             <div className="relative w-full">
               <Input
                 type="search"
-                placeholder="Search products..."
+                placeholder="Search items..."
                 className="w-full rounded-lg bg-muted/50 pl-4 pr-12 focus-visible:ring-1 md:rounded-full"
                 onBlur={() => setSearchOpen(false)}
               />
@@ -135,13 +138,14 @@ export function AppSidebarHeader({
             </Button>
             {isAuthenticated ? (
               <>
-
-               <Link href="/products/create">
-                <Button variant="default" className="hidden gap-1.5 sm:inline-flex">
-                  <PlusIcon className="h-5 w-5" />
-                  <span>Post Your Ad</span>
-                </Button>
-               </Link>
+                {!isCreateRoute && (
+                  <Link href="/products/create">
+                    <Button variant="default" className="hidden gap-1.5 sm:inline-flex">
+                      <PlusIcon className="h-5 w-5" />
+                      <span>Post Item</span>
+                    </Button>
+                  </Link>
+                )}
                 <div className="flex items-center gap-1">
                   <Button variant="ghost" size="icon" aria-label="Notifications">
                     <BellIcon className="h-5 w-5" />
@@ -168,14 +172,14 @@ export function AppSidebarHeader({
       </header>
 
       {/* Floating Post Button for mobile */}
-      {isAuthenticated && (
+      {isAuthenticated && !isCreateRoute && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 md:hidden">
           <Button 
             variant="default" 
             className="gap-1.5 rounded-full shadow-lg px-6 py-3 animate-in fade-in-20 slide-in-from-bottom-2"
           >
             <PlusIcon className="h-5 w-5" />
-            <span>Post Your Ad</span>
+            <span>Post Item</span>
           </Button>
         </div>
       )}
@@ -185,7 +189,7 @@ export function AppSidebarHeader({
 
 function FilterSidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <div className={`fixed inset-0 z-50 bg-black/50 ${open ? 'block' : 'hidden'}`} onClick={onClose}>
+    <div className={`fixed top-16 inset-x-0 bottom-0 z-50 bg-black/50 ${open ? 'block' : 'hidden'}`} onClick={onClose}>
       <aside
         className={`absolute right-0 top-0 h-screen w-full max-w-xs border-l bg-background transition-transform duration-300 ease-in-out ${
           open ? 'translate-x-0' : 'translate-x-full'
@@ -214,7 +218,39 @@ function FilterSidebar({ open, onClose }: { open: boolean; onClose: () => void }
             </div>
             <div>
               <h3 className="font-medium mb-2">Category</h3>
-              {/* Add category options */}
+              <select className="w-full rounded-md border border-input bg-background p-2 text-sm">
+                <option value="">All Categories</option>
+                <option value="electronics">Electronics</option>
+                <option value="vehicles">Vehicles</option>
+                <option value="real-estate">Real Estate</option>
+                <option value="fashion">Fashion</option>
+              </select>
+            </div>
+            <div>
+              <h3 className="font-medium mb-2">Location</h3>
+              <Input placeholder="Enter location" type="text" />
+            </div>
+            <div>
+              <h3 className="font-medium mb-2">Condition</h3>
+              <select className="w-full rounded-md border border-input bg-background p-2 text-sm">
+                <option value="">All Conditions</option>
+                <option value="new">New</option>
+                <option value="used">Used</option>
+                <option value="refurbished">Refurbished</option>
+              </select>
+            </div>
+            <div>
+              <h3 className="font-medium mb-2">Sort By</h3>
+              <select className="w-full rounded-md border border-input bg-background p-2 text-sm">
+                <option value="relevance">Relevance</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+                <option value="newest">Newest</option>
+              </select>
+            </div>
+            <div className="flex gap-2 pt-4">
+              <Button variant="outline" className="flex-1">Reset</Button>
+              <Button className="flex-1">Apply</Button>
             </div>
           </div>
         </div>

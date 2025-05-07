@@ -35,14 +35,14 @@ export default function Homepage() {
                             </div>
                             
                             <div className="mt-3 px-1 pb-2">
-                                <p className="text-foreground/80 line-clamp-2 text-sm">
+                                <p className="text-center text-foreground/80 line-clamp-2 text-sm">
                                     {product.title}
                                 </p>
-                                <h3 className="text-foreground line-clamp-1 text-sm font-medium group-hover:text-primary">
+                                <h3 className="text-center text-foreground line-clamp-1 text-sm font-medium group-hover:text-primary">
                                     {product.brand}
                                 </h3>
-                                <p className="mt-1 text-lg font-bold text-primary">
-                                    ${product.price.toFixed(2)}
+                                <p className="text-center mt-1 text-lg font-bold text-primary">
+                                    ETB  {product.price.toFixed(2)}
                                 </p>
                             </div>
                         </a>

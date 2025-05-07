@@ -10,10 +10,10 @@ class Product extends Model
 {
     protected $appends = ['image_url'];
 
-    protected $casts = [
-        'images' => 'array',
+    // protected $casts = [
+    //     'images' => 'array',
         
-    ];
+    // ];
 
     protected $fillable = [
         'user_id',
@@ -34,7 +34,7 @@ class Product extends Model
         return $this->belongsTo(User::class);
     }
     public function images(){
-        return $this->hasMany(ProductImage::class, 'product_id', 'id');
+        return $this->hasMany(ProductImage::class );
     }
 
     public function getImageUrlAttribute(): ?string {

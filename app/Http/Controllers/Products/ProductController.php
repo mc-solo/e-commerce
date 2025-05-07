@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Products;
 
-use App\Http\Controllers\Controller;
+use Inertia\Inertia;
 use App\Models\Product;
+use App\Models\ProductImage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Inertia;
 
 class ProductController extends Controller
 {
@@ -24,22 +26,33 @@ class ProductController extends Controller
      */
     public function show(Product $product)
     {
-        $product->load(['user:id,name,created_at']);
+        // eager load the user and images relationship
+        $product->load(['user', 'images']);
 
         $formattedProduct = [
             'id' => $product->id,
             'title' => $product->title,
             'description' => $product->description,
-            'price' => number_format($product->price, 2),
-            'condition' => $product->condition, // Dynamically fetched
+            'price' => $product->price,
+            'condition' => $product->condition,
             'category' => $product->category,
-            'location' => $product->location, // Dynamically fetched
-            'seller' => [
-                'name' => $product->user->name,
-                'rating' => $product->user->rating ?? null, // Assuming a rating system exists
+            'location' => $product->location,
+            'seller_info' => [
+                'name' =>$product->user->name,
+                'email' => $product->user->email,
             ],
-            'postedDate' => $product->created_at->diffForHumans(),
+           
+            // dd($product->images),
+            'image' => $product->images->map(function ($img) {
+                return [
+                    'path' => $img->path,
+                    'is_primary' =>$img->is_primary,
+                    'position' => $img->position,
+                ];
+            })->all(),
         ];
+
+        // dd($formattedProduct);
 
         return Inertia::render('Products/ProductDetails', [
             'product' => $formattedProduct,
@@ -65,25 +78,36 @@ class ProductController extends Controller
         ]);
 
         // create the product
-        $product = Auth::user()->products()->create([
-            'title' => $validated['title'],
-            'category' => $validated['category'],
-            'brand' => $validated['brand'],
-            'price' => $validated['price'],
-            'description' => $validated['description'],
-            'condition' => $validated['condition'],
-            'location' => $validated['location'],
-        ]);
+        if(!Auth::check()) {
+            abort(401, 'You must be logged in to post an item');
+        };
 
-        // save multiple image uploads to product_images table
-        foreach($validated['images'] as $idx=> $file) {
-            $path = $file->store('products');
-            $product->images()->create([
-                'path'=> $path,
-                'position'=> $idx,
-                'is_primary'=> $idx === 0, // first image is primary 
+        // partial failures must be rolled back
+        $product = DB::transaction(function () use( $validated){
+            $product = Auth::user()->products()->create([
+                'title' => $validated['title'],
+                'category' => $validated['category'],
+                'brand' => $validated['brand'],
+                'price' => $validated['price'],
+                'description' => $validated['description'],
+                'condition' => $validated['condition'],
+                'location' => $validated['location'],
             ]);
-        }
+            
+            // save multiple image uploads to product_images table
+            foreach($validated['images'] as $idx=> $file) {
+                $path = $file->store('products');
+                $product->images()->create([
+                    'path'=> $path,
+                    'position'=> $idx,
+                    'is_primary'=> $idx === 0, // first image is primary 
+                ]);
+            }
+
+            return $product;
+        });
+
+
        
 
         return redirect()

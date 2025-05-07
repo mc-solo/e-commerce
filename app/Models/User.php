@@ -46,6 +46,8 @@ class User extends Authenticatable
         ];
     }
 
+
+    // yup that's right, users can post multiple items i.e, produts
     public function products()
     {
         return $this->hasMany(Product::class);
