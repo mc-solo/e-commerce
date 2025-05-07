@@ -1,14 +1,24 @@
 import AppLogoIcon from './app-logo-icon';
+import { cn } from '@/lib/utils';
 
-export default function AppLogo() {
+interface AppLogoProps {
+    isCollapsed?: boolean;
+}
+
+export default function AppLogo({ isCollapsed = false }: AppLogoProps) {
     return (
-        <>
-            <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md">
-                <AppLogoIcon className="size-5 fill-current text-white dark:text-black" />
+        <div className={cn(
+            "flex items-center",
+            isCollapsed ? "justify-center" : "w-full justify-center gap-2"
+        )}>
+            <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-white">
+                <AppLogoIcon className="size-6 fill-current text-black" />
             </div>
-            <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="mb-0.5 truncate leading-none font-semibold">E-Commerce</span>
-            </div>
-        </>
+            {!isCollapsed && (
+                <div className="flex-1 text-center text-sm">
+                    <span className="truncate leading-none font-semibold">ET COM</span>
+                </div>
+            )}
+        </div>
     );
 }

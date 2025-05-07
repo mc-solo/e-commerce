@@ -16,7 +16,7 @@ export default defineConfig({
 
         },
         hmr: {
-            host: '192.168.0.5',
+            host: '192.168.233.111',
           },
     },
     plugins: [
