@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('product_images', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('product_id')->constrained('products')->cascadeOnDelete();
+            $table->foreignId('product_id')->constrained()->cascadeOnDelete();
             $table->string('path'); // image path
             $table->decimal('position')->default(0); // for sorting purposes
             $table->boolean('is_primary')->default(false); // for primary image i mean this one's the image that's gonna be shown in the card

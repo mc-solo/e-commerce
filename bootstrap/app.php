@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->append([
+            \App\Http\Middleware\HandleCors::class,
+        ]);
 
         $middleware->web(append: [
             HandleAppearance::class,
