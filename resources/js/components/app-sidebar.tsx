@@ -263,7 +263,7 @@ export function AppSidebar() {
               <SidebarMenuItem key={item.title}>
                 {item.subCategories ? (
                   <TooltipProvider>
-                    <Tooltip>
+                    <Tooltip open={state === "collapsed" ? undefined : false}>
                       <TooltipTrigger asChild>
                         <button
                           onClick={() => {
@@ -292,16 +292,14 @@ export function AppSidebar() {
                           </SidebarMenuButton>
                         </button>
                       </TooltipTrigger>
-                      {state === "collapsed" && (
-                        <TooltipContent side="right">
-                          <p>{item.title}</p>
-                        </TooltipContent>
-                      )}
+                      <TooltipContent side="right" sideOffset={5}>
+                        <p>{item.title}</p>
+                      </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 ) : (
                   <TooltipProvider>
-                    <Tooltip>
+                    <Tooltip open={state === "collapsed" ? undefined : false}>
                       <TooltipTrigger asChild>
                         <Link 
                           href={item.href} 
@@ -317,11 +315,9 @@ export function AppSidebar() {
                           </SidebarMenuButton>
                         </Link>
                       </TooltipTrigger>
-                      {state === "collapsed" && (
-                        <TooltipContent side="right">
-                          <p>{item.title}</p>
-                        </TooltipContent>
-                      )}
+                      <TooltipContent side="right" sideOffset={5}>
+                        <p>{item.title}</p>
+                      </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 )}
