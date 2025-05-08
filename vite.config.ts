@@ -5,20 +5,20 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-    server: {
-        host: '0.0.0.0',
-        port: 5173,
-        strictPort: true,
-        cors:{
-            origin: '*',
-            methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-            allowedHeaders: ['Content-Type', 'Authorization'],
+    // server: {
+    //     host: '0.0.0.0',
+    //     port: 5173,
+    //     strictPort: true,
+    //     cors:{
+    //         origin: '*',
+    //         methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    //         allowedHeaders: ['Content-Type', 'Authorization'],
 
-        },
-        hmr: {
-            host: '192.168.233.111',
-          },
-    },
+    //     },
+    //     hmr: {
+    //         host: '192.168.233.111',
+    //       },
+    // },
     plugins: [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
