@@ -14,6 +14,7 @@ type RegisterForm = {
     email: string;
     password: string;
     password_confirmation: string;
+    phone_number?: string;
 };
 
 export default function Register() {
@@ -22,12 +23,13 @@ export default function Register() {
         email: '',
         password: '',
         password_confirmation: '',
+        phone_number: '',
     });
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         post(route('register'), {
-            onFinish: () => reset('password', 'password_confirmation'),
+            onFinish: () => reset('password', 'password_confirmation', 'phone_number'),
         });
     };
 
@@ -68,6 +70,20 @@ export default function Register() {
                         />
                         <InputError message={errors.email} />
                     </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="phone_number">Phone Number</Label>
+                        <Input
+                            id="phone_number"
+                            type="tel"
+                            tabIndex={3} // Update subsequent tabIndexes
+                            autoComplete="tel"
+                            value={data.phone_number}
+                            onChange={(e) => setData('phone_number', e.target.value)}
+                            disabled={processing}
+                            placeholder="+1 (555) 123-4567"
+                        />
+                        <InputError message={errors.phone_number} />
+                    </div>
 
                     <div className="grid gap-2">
                         <Label htmlFor="password">Password</Label>
@@ -75,7 +91,7 @@ export default function Register() {
                             id="password"
                             type="password"
                             required
-                            tabIndex={3}
+                            tabIndex={4}
                             autoComplete="new-password"
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
@@ -91,7 +107,7 @@ export default function Register() {
                             id="password_confirmation"
                             type="password"
                             required
-                            tabIndex={4}
+                            tabIndex={5}
                             autoComplete="new-password"
                             value={data.password_confirmation}
                             onChange={(e) => setData('password_confirmation', e.target.value)}
@@ -101,7 +117,7 @@ export default function Register() {
                         <InputError message={errors.password_confirmation} />
                     </div>
 
-                    <Button type="submit" className="mt-2 w-full" tabIndex={5} disabled={processing}>
+                    <Button type="submit" className="mt-2 w-full" tabIndex={6} disabled={processing}>
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                         Create account
                     </Button>
