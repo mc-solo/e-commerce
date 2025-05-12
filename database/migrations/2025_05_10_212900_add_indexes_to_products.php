@@ -16,7 +16,7 @@ return new class extends Migration
             $table->fullText('title');
             $table->index('category');
             $table->index('brand');
-            $table->index('loaction');
+            $table->index('location');
             $table->index('price');
             $table->index('created_at');
             
