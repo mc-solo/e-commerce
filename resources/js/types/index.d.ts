@@ -46,3 +46,12 @@ export interface User {
     updated_at: string;
     [key: string]: unknown; // This allows for additional properties...
 }
+
+export interface Product {
+    id: number;
+    title: string;
+    price: number;
+    images: Array<{url: string}>;
+    brand?: string;
+    location?: string;
+}
