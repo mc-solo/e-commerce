@@ -18,7 +18,7 @@ class HomeController extends Controller
         $products = Product::with('images')
             ->latest()
             ->get(['id', 'title', 'price',]);
-        dd($products);
+        // dd($products);
         return Inertia::render(
             'home', ['products' => $products]
         );
