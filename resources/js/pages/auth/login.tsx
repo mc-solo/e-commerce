@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
 
+import googleIcon from '../../../../public/google-icon.svg';
+
 type LoginForm = {
     email: string;
     password: string;
@@ -78,6 +80,13 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         />
                         <InputError message={errors.password} />
                     </div>
+                    <a
+                        href="/auth/redirect"
+                        className="flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-700 hover:bg-gray-50"
+                    >
+                        <img src={googleIcon} alt="Google" className="h-5 w-5" />
+                        Continue with Google
+                    </a>
 
                     <div className="flex items-center space-x-3">
                         <Checkbox
