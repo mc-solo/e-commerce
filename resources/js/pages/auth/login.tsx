@@ -80,14 +80,6 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         />
                         <InputError message={errors.password} />
                     </div>
-                    <a
-                        href="/auth/redirect"
-                        className="flex items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
-                        aria-label="Continue with Google"
-                    >
-                        <img src={googleIcon} alt="" className="h-5 w-5" aria-hidden="true" />
-                        <span>Continue with Google</span>
-                    </a>
 
                     <div className="flex items-center space-x-3">
                         <Checkbox
@@ -105,6 +97,14 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         Log in
                     </Button>
                 </div>
+                <a
+                        href="/auth/redirect"
+                        className="flex items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
+                        aria-label="Continue with Google"
+                    >
+                        <img src={googleIcon} alt="" className="h-5 w-5" aria-hidden="true" />
+                        <span>Continue with Google</span>
+                    </a>
 
                 <div className="text-muted-foreground text-center text-sm">
                     Don't have an account?{' '}
