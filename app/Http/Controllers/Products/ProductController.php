@@ -96,7 +96,7 @@ class ProductController extends Controller
             
             // save multiple image uploads to product_images table
             foreach($validated['images'] as $idx=> $file) {
-                $path = $file->store('products');
+                $path = $file->store('products', 'public'); //use public disk
                 $product->images()->create([
                     'path'=> $path,
                     'position'=> $idx,
