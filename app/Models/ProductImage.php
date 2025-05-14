@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class ProductImage extends Model
 {
@@ -12,6 +13,13 @@ class ProductImage extends Model
         'position',
         'is_primary',
     ];
+
+    protected $appends = ['url'];
+
+    public function getUrlAttribute() {
+        return Storage::url($this->path);
+    }
+
     public function product()
     {
         return $this->belongsTo(Product::class, 'product_id', 'id');
