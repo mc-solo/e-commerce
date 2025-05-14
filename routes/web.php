@@ -5,6 +5,10 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\Analytics\SalesInsightController;
 use App\Http\Controllers\Products\ProductController;
+use Laravel\Socialite\Facades\Socialite;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\Auth\OAuthController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
@@ -28,6 +32,10 @@ Route::middleware('auth')->group(function () {
     // our products home page
     Route::get('home', [HomeController::class, 'index'])->name('home');
 });
+
+Route::get('/auth/redirect', [OAuthController::class, 'redirectToGoogle']);
+
+Route::get('/auth/callback', [OAuthController::class, 'handleGoogleCallback']);
 
 require __DIR__ . '/settings.php';
 require __DIR__ . '/auth.php';
