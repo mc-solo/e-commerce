@@ -33,9 +33,9 @@ Route::middleware('auth')->group(function () {
     Route::get('home', [HomeController::class, 'index'])->name('home');
 });
 
-Route::get('/auth/redirect', [OAuthController::class, 'redirectToGoogle']);
+Route::get('/auth/redirect', [OAuthController::class, 'redirectToGoogle'])->name('auth.google.redirect');
 
-Route::get('/auth/callback', [OAuthController::class, 'handleGoogleCallback']);
+Route::get('/auth/callback', [OAuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
 
 require __DIR__ . '/settings.php';
 require __DIR__ . '/auth.php';
