@@ -33,8 +33,9 @@ class ItemCrudController extends Controller
             return  $total_items_posted_so_far = User::where('id', Auth::user()->id)->first()->total_items_posted_so_far;
         }
         
-        $total_items_posted_so_far = get_total_items_posted_so_far();
+       
 
+        $total_items_posted_so_far = get_total_items_posted_so_far();
         $item_data = [
             'items' => $products,
             'total_items_posted_so_far' => $total_items_posted_so_far,
