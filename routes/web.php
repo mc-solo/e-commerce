@@ -3,7 +3,7 @@
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use App\Http\Controllers\Analytics\SalesInsightController;
+use App\Http\Controllers\Analytics\ItemCrudController;
 use App\Http\Controllers\Products\ProductController;
 use Laravel\Socialite\Facades\Socialite;
 use App\Models\User;
@@ -18,9 +18,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 });
 
-Route::get('user/sales-insights', [SalesInsightController::class, 'index'])->name('sales-insights');
 
 Route::middleware('auth')->group(function () {
+    // this is the route for the user to see their sales insights and perform cruds
+    Route::get('user/sales-insights', [ItemCrudController::class, 'index'])->name('sales-insights');
+
+
     Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
     Route::post('products', [ProductController::class, 'store'])->name('products.store');
     Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');

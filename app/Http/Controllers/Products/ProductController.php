@@ -94,6 +94,9 @@ class ProductController extends Controller
                 'location' => $validated['location'],
             ]);
             
+            // Update user's total items count
+            Auth::user()->increment('total_items_posted_so_far');
+            
             // save multiple image uploads to product_images table
             foreach($validated['images'] as $idx=> $file) {
                 $path = $file->store('products', 'public'); //use public disk

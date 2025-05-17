@@ -24,6 +24,7 @@ class User extends Authenticatable
         'phone_number',
         'googleId',
         'avatarUrl',
+        'total_items_posted_so_far',
     ];
 
     /**

@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers\Analytics;
+use App\Http\Controllers\Controller;
+use App\Models\Product;
+use App\Models\ProductImage;
+use App\Models\User;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Inertia\Inertia;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class ItemCrudController extends Controller
+{
+    /**
+     * Display a paginated list of products with their images
+     * Only shows products belonging to the authenticated user
+     * 
+     * @return \Inertia\Response
+     */
+    public function index()
+    {   
+
+        // get all items posted by the user
+        $products = Product::with('images')
+            ->where('user_id', auth()->id()) // this is cuz we should only fetch the ad owner's data.
+            ->latest()
+            ->paginate(10);
+
+        // get the count of items posted by the user
+        function get_total_items_posted_so_far() {
+            return  $total_items_posted_so_far = User::where('id', Auth::user()->id)->first()->total_items_posted_so_far;
+        }
+        
+       
+
+        $total_items_posted_so_far = get_total_items_posted_so_far();
+        $item_data = [
+            'items' => $products,
+            'total_items_posted_so_far' => $total_items_posted_so_far,
+        ];
+        // dd($item_data);
+        return Inertia::render('user/sales-insights', ['item_data' => $item_data]);
+    }
+
+    
+
+    
+   
+
+
+   
+}
