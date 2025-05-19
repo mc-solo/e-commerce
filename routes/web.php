@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\MasterAdmin\AdminHomeController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -34,6 +35,13 @@ Route::middleware('auth')->group(function () {
 
     // our products home page
     Route::get('home', [HomeController::class, 'index'])->name('home');
+
+    //Master Admin 
+    Route::get('dashboard', [AdminHomeController::class, 'dashboard'])->name('dashboard');
+    Route::get('users', [AdminHomeController::class, 'users'])->name('users');
+    Route::post('/users', [AdminHomeController::class, 'store'])->name('users.store');
+    Route::put('/users/{user}', [AdminHomeController::class, 'update'])->name('users.update');
+    Route::delete('/users/{user}', [AdminHomeController::class, 'destroy'])->name('users.destroy');
 });
 
 Route::get('/auth/redirect', [OAuthController::class, 'redirectToGoogle'])->name('auth.google.redirect');
