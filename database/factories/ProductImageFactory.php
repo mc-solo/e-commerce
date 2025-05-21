@@ -24,7 +24,7 @@ class ProductImageFactory extends Factory
 
         return [
             'product_id' => null,
-            'path' => "https://picsum.photos/id/237/200/300", // low-res placeholder
+            'path' => "products/PRXatXHBohGQHPqhowrXrnOvuqDJEsAxBnlj7PZI.jpg", // low-res placeholder
             'position' => $this->faker->randomFloat(0, 0, 5),
             'is_primary' => false,
         ];
