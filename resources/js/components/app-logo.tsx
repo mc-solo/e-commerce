@@ -11,7 +11,7 @@ export default function AppLogo({ isCollapsed = false }: AppLogoProps) {
             "flex items-center",
             isCollapsed ? "justify-center" : "w-full justify-center gap-2"
         )}>
-            <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-white">
+            <div className="flex aspect-square size-10 items-center justify-center rounded-md bg-white">
                 <AppLogoIcon className="size-6 fill-current text-black" />
             </div>
             {!isCollapsed && (

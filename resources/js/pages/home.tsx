@@ -2,6 +2,8 @@ import React from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head } from '@inertiajs/react';
 import SearchBox from '@/components/search-bar';
+import { AppSidebarHeader } from '@/components/app-sidebar-header';
+
 import { Product } from '@/types';
 
 interface HomePageProps {
@@ -18,6 +20,7 @@ interface HomePageProps {
 export default function Homepage({ products, pagination, search }: HomePageProps) {
   return (
     <AppLayout>
+      <AppSidebarHeader />
       <Head title="Home" />
       <div className="flex h-full flex-1 flex-col p-6">
 

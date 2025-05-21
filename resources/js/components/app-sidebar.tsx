@@ -242,9 +242,9 @@ export function AppSidebar() {
               )}
             </button>
           ) : (
-            <div className="h-9 flex items-center cursor-pointer">
+            <Link href="/home" prefetch className="flex items-center space-x-2 ">
               <AppLogo isCollapsed={state === "collapsed"} />
-            </div>
+            </Link>
           )}
         </div>
       </SidebarHeader>
