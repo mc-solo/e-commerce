@@ -115,76 +115,76 @@ class ProductController extends Controller
 
         return redirect()
             ->route('products.show', $product)
-            ->with('success', 'Product listed successfully!');
+            ->with('success', 'Item listed successfully!');
     }
 
     /**
      * Update product
      */
-    public function update(Request $request, Product $product)
-    {
-        $this->authorize('update', $product);
+    // public function update(Request $request, Product $product)
+    // {
+    //     $this->authorize('update', $product);
 
-        $validated = $request->validate([
-            'title' => 'sometimes|string|max:255',
-            'category' => 'sometimes|in:electronics,fashion,automotive,houses,home_appliances,services,jobs,books,others',
-            'brand' => 'sometimes|string|max:255',
-            'price' => 'sometimes|numeric|min:0',
-            'description' => 'nullable|string',
-            'image' => 'sometimes|image|max:2048',
-            'condition' => 'sometimes|in:new,used,refurbished',
-            'location' => 'sometimes|string|max:255',
-        ]);
+    //     $validated = $request->validate([
+    //         'title' => 'sometimes|string|max:255',
+    //         'category' => 'sometimes|in:electronics,fashion,automotive,houses,home_appliances,services,jobs,books,others',
+    //         'brand' => 'sometimes|string|max:255',
+    //         'price' => 'sometimes|numeric|min:0',
+    //         'description' => 'nullable|string',
+    //         'image' => 'sometimes|image|max:2048',
+    //         'condition' => 'sometimes|in:new,used,refurbished',
+    //         'location' => 'sometimes|string|max:255',
+    //     ]);
 
-        if ($request->hasFile('image')) {
-            // Extract relative path from image_url
-            $relativePath = str_replace(asset('storage/'), '', $product->image_url);
-            Storage::delete($relativePath);
+    //     if ($request->hasFile('image')) {
+    //         // Extract relative path from image_url
+    //         $relativePath = str_replace(asset('storage/'), '', $product->image_url);
+    //         Storage::delete($relativePath);
 
-            $imagePath = $request->file('image')->store('products');
-            $validated['path'] = asset("storage/{$imagePath}");
-        }
+    //         $imagePath = $request->file('image')->store('products');
+    //         $validated['path'] = asset("storage/{$imagePath}");
+    //     }
 
-        $product->update($validated);
+    //     $product->update($validated);
 
-        return back()->with('success', 'Product updated!');
-    }
+    //     return back()->with('success', 'Product updated!');
+    // }
 
     /**
      * Show the form for editing a product
      */
-    public function edit(Product $product)
-    {
-        $this->authorize('update', $product);
+    // public function edit(Product $product)
+    // {
+    //     $this->authorize('update', $product);
 
-        return Inertia::render('Products/EditForm', [
-            'product' => $product->only([
-                'id',
-                'title',
-                'category',
-                'brand',
-                'price',
-                'description',
-                'image_url',
-                'condition',
-                'location',
-            ]),
-        ]);
-    }
+    //     return Inertia::render('Products/EditForm', [
+    //         'product' => $product->only([
+    //             'id',
+    //             'title',
+    //             'category',
+    //             'brand',
+    //             'price',
+    //             'description',
+    //             'image_url',
+    //             'condition',
+    //             'location',
+    //         ]),
+    //     ]);
+    // }
 
     /**
      * Delete product
      */
-    public function destroy(Product $product)
-    {
-        $this->authorize('delete', $product);
+    // public function destroy(Product $product)
+    // {
+    //     $this->authorize('delete', $product);
 
-        // Extract relative path from image_url
-        $relativePath = str_replace(asset('storage/'), '', $product->image_url);
-        Storage::delete($relativePath);
+    //     // Extract relative path from image_url
+    //     $relativePath = str_replace(asset('storage/'), '', $product->image_url);
+    //     Storage::delete($relativePath);
 
-        $product->delete();
+    //     $product->delete();
 
-        return redirect()->route('home')->with('success', 'Product deleted');
-    }
+    //     return redirect()->route('home')->with('success', 'Product deleted');
+    // }
 }
