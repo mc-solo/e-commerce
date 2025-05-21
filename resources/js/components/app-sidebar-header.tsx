@@ -97,12 +97,12 @@ export function AppSidebarHeader({
                         {isAuthenticated ? (
                             <>
                                 {!isCreateRoute && (
-                                    <Link href={route('products.create')}>
+                                    <a href={route('products.create')}>
                                         <Button variant="default" className="hidden gap-1.5 sm:inline-flex">
                                             <PlusIcon className="h-5 w-5" />
                                             <span>Post Item</span>
                                         </Button>
-                                    </Link>
+                                    </a>
                                 )}
                                 <div className="flex items-center gap-1">
                                     <Button variant="ghost" size="icon" aria-label="Notifications">
