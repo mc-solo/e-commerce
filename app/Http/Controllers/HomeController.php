@@ -31,7 +31,7 @@ class HomeController extends Controller
             });
         }
 
-        $products = $query->select('id', 'title', 'price')->paginate(48)->appends(['q' => $data['q'] ?? '']);
+        $products = $query->select('id', 'title', 'price')->paginate(1000)->appends(['q' => $data['q'] ?? '']);
 
         return Inertia::render(
             'home', [

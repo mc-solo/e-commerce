@@ -16,7 +16,7 @@ class RoleSeeder extends Seeder
     {
         Role::create(['name' => 'Master Admin']);
         Role::create(['name' => 'Moderator']);
-        Role::create(['name' => 'Users']);
+        Role::create(['name' => 'User']);
         
     }
 }

@@ -37,7 +37,7 @@ class AuthenticatedSessionController extends Controller
             return redirect()->intended(route('dashboard', absolute: false));
         } elseif (auth()->check() && auth()->user()->hasRole(2)) {
             return redirect()->intended(route('dashboard', absolute: false));
-        } else {
+        } elseif(auth()->check() && auth()->user()->hasRole(3)) {
             return redirect()->intended(route('home', absolute: false));
         }
     }
