@@ -52,7 +52,7 @@ class Product extends Model
         return $this->hasOne(ProductImage::class, 'product_id', 'id')->where('is_primary', true);
     }
 
-    public function  booted() {
+    protected static function  booted() {
 
         static::saved(function ($product){
             Cache::tags(['products'])->flush();
