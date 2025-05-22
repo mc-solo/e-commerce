@@ -21,11 +21,13 @@ const useDebounce = <T,>(value: T, delay: number): T => {
 const SearchBox: React.FC<SearchBoxProps> = ({ initial = '' }) => {
   const [query, setQuery] = useState<string>(initial);
   const debouncedQuery = useDebounce(query, 300);
+  const isInitialRender = useRef(true);
 
   // Fires on debounced change
   const fireSearch = useCallback((q: string) => {
+    console.log("firing search with", q);   //debug log
     // If empty, still send so we clear filters
-    router.get('/home', { q }, {
+    router.get('/home', { q, page:1 }, {
       preserveState: true,
       preserveScroll: true,
       only: ['products', 'pagination', 'search'],
@@ -33,6 +35,10 @@ const SearchBox: React.FC<SearchBoxProps> = ({ initial = '' }) => {
   }, []);
 
   useEffect(() => {
+    if(isInitialRender.current){
+      isInitialRender.current= false;
+      return;
+    }
     // avoid searching on initial render twice
     fireSearch(debouncedQuery);
   }, [debouncedQuery, fireSearch]);
@@ -49,4 +55,4 @@ const SearchBox: React.FC<SearchBoxProps> = ({ initial = '' }) => {
   );
 };
 
-export default SearchBox;
+export default SearchBox; 

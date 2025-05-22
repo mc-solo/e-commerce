@@ -1,0 +1,39 @@
+name: 🚀 Deploy Laravel via FTP
+
+# Trigger this workflow when you push to the main branch
+on:
+  push:
+    branches:
+      - main   # <-- change to 'master' if that's your default branch
+
+jobs:
+  ftp-deploy:
+    runs-on: ubuntu-latest   # GitHub’s Ubuntu VM
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+        # No inputs needed: it checks out whatever branch triggered this workflow
+
+      - name: Install PHP dependencies
+        run: |
+          composer install --optimize-autoloader --no-dev
+          php artisan config:cache
+          php artisan route:cache
+        # composer flags:
+        #   --optimize-autoloader → builds a fast class‐map
+        #   --no-dev → skips dev-only packages
+
+      - name: Deploy to FTP server
+        uses: SamKirkland/FTP-Deploy-Action@4.5.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./            # upload everything in your repo root
+          server-dir: /public_html # change if your host uses a different web root
+          exclude: |
+            .github/
+            node_modules/
+            tests/
+            .gitignore
