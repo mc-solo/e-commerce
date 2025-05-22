@@ -14,9 +14,11 @@ class RoleSeeder extends Seeder
      */
     public function run()
     {
-        Role::create(['name' => 'Master Admin']);
-        Role::create(['name' => 'Moderator']);
-        Role::create(['name' => 'User']);
-        
+        // Reset cached roles and permissions
+        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+
+        Role::create(['name' => 'master_admin']);
+        Role::create(['name' => 'moderator']);
+        Role::create(['name' => 'user']);
     }
 }

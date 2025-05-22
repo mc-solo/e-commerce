@@ -43,6 +43,10 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
             'phone_number' => $request->phone_number ?: null
         ]);
+         $user->roles()->attach(3);
+
+        // OR for spatie package:
+        $user->assignRole($request->role);
 
         event(new Registered($user));
 

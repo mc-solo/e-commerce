@@ -2,9 +2,7 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use App\Models\User;
 
 class UserSeeder extends Seeder
 {
@@ -13,6 +11,13 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
-        \App\Models\User::factory()->create();
+        \Faker\Factory::create()->unique(true); 
+        $users = \App\Models\User::factory()
+            ->count(1000)
+            ->create();
+
+        foreach ($users as $user) {
+            $user->syncRoles(rand(1, 3));
+        }
     }
 }
