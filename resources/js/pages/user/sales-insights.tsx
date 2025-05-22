@@ -1,8 +1,15 @@
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
-import { ChevronDown } from 'lucide-react';
+import {
+    ChevronDown,
+    Eye,
+    Heart,
+    Pen,
+    Trash2,
+    Zap,
+} from 'lucide-react';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -52,8 +59,7 @@ interface SalesInsightsProps {
     };
 }
 
-export default function Dashboard({item_data, auth}: SalesInsightsProps) {
-    // format date to readable format
+export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
     const formatDate = (dateString: string) => {
         const date = new Date(dateString);
         return date.toLocaleDateString('en-US', {
@@ -61,82 +67,124 @@ export default function Dashboard({item_data, auth}: SalesInsightsProps) {
             month: 'short',
             day: 'numeric',
             hour: '2-digit',
-            minute: '2-digit'
+            minute: '2-digit',
         });
     };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-6 p-6">
+            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
                 {/* Metrics Grid */}
-                <div className="grid gap-6 md:grid-cols-3">
+                <div className="grid gap-4 sm:gap-6 md:grid-cols-3">
                     {/* Metric Card 1 */}
-                    <div className="border-border/50 dark:border-border/80 bg-card relative overflow-hidden rounded-xl border p-6 shadow-sm">
-                        <div className="space-y-2">
-                            <h3 className="text-muted-foreground text-sm font-medium">Total Items Posted So Far</h3>
-                            <p className="text-3xl font-bold">{item_data.total_items_posted_so_far}</p>
+                    <div className="bg-card border-border/50 dark:border-border/80 relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all hover:shadow-lg dark:bg-card/80">
+                        <div className="space-y-1">
+                            <h3 className="text-muted-foreground text-xs font-medium uppercase tracking-wide">your posts so far</h3>
+                            <p className="text-2xl font-bold md:text-3xl">{item_data.total_items_posted_so_far}</p>
                         </div>
+                        <div className="absolute right-4 top-4 h-12 w-12 rounded-full bg-primary/10 p-2 text-primary"></div>
                     </div>
 
                     {/* Metric Card 2 */}
-                    <div className="border-border/50 dark:border-border/80 bg-card relative overflow-hidden rounded-xl border p-6 shadow-sm">
-                        <div className="space-y-2">
-                            <h3 className="text-muted-foreground text-sm font-medium">Estimated Revenue</h3>
-                            <p className="text-3xl font-bold">ETB 23,456</p>
+                    <div className="bg-card border-border/50 dark:border-border/80 relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all hover:shadow-lg dark:bg-card/80">
+                        <div className="space-y-1">
+                            <h3 className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Revenue</h3>
+                            <p className="text-2xl font-bold md:text-3xl">ETB 23,456</p>
                         </div>
+                        <div className="absolute right-4 top-4 h-12 w-12 rounded-full bg-green-500/10 p-2 text-green-500 flex items-center justify-center"></div>
                     </div>
 
                     {/* Metric Card 3 */}
-                    <div className="border-border/50 dark:border-border/80 bg-card relative overflow-hidden rounded-xl border p-6 shadow-sm">
-                        <div className="space-y-2">
-                            <h3 className="text-muted-foreground text-sm font-medium">Your Rating</h3>
-                            <p className="text-3xl font-bold">5.0</p>
+                    <div className="bg-card border-border/50 dark:border-border/80 relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all hover:shadow-lg dark:bg-card/80">
+                        <div className="space-y-1">
+                            <h3 className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Rating</h3>
+                            <p className="text-2xl font-bold md:text-3xl">5.0</p>
                         </div>
+                        <div className="absolute right-4 top-4 h-12 w-12 rounded-full bg-yellow-500/10 p-2 text-yellow-500"></div>
                     </div>
                 </div>
 
                 {/* Main Content Area */}
-                <div className="border-border/50 dark:border-border/80 bg-card flex-1 rounded-xl border shadow-sm">
-                    <div className="p-6">
+                <div className="border-border/50 dark:border-border/80 bg-card flex-1 rounded-xl border shadow-sm transition-all hover:shadow-md">
+                    <div className="p-4 md:p-6">
                         <div className="mb-6 flex items-center justify-between">
-                            <h2 className="text-lg font-semibold">Details of Your Active Ads</h2>
-                            <button className="text-primary text-sm font-medium hover:underline">
-                                View All
-                            </button>
+                            <h2 className="text-lg font-semibold">Active Listings</h2>
+                            <button className="text-primary hover:text-primary/80 text-sm font-medium transition-colors">View All</button>
                         </div>
-                        
-                        {/* Active Ads List */}
-                        <div className="space-y-4">
+
+                        {/* Active Ads List - Card Format */}
+                        <div className="space-y-3">
                             {item_data.items.data.length === 0 ? (
-                                <div className="text-center py-8">
-                                    <p className="text-muted-foreground text-lg">
-                                        Dear {auth.user.name}, you currently have no active ads.
-                                    </p>
-                                    <p className="text-muted-foreground mt-2">
-                                        Start by creating your first listing!
-                                    </p>
+                                <div className="py-10 text-center">
+                                    <p className="text-muted-foreground text-lg">Dear {auth.user.name}, you currently have no active listings.</p>
+                                    <p className="text-muted-foreground mt-2">Start by creating your first product listing!</p>
                                 </div>
                             ) : (
-                                item_data.items.data.map((item) => (
-                                    <div 
-                                        key={item.id}
-                                        className="border-border/20 dark:border-border/40 flex flex-col sm:flex-row sm:items-center justify-between rounded-lg border p-4 transition-colors hover:bg-muted/50 gap-3"
-                                    >
-                                        <div className="space-y-1 flex-1">
-                                            <h4 className="font-medium text-base sm:text-lg">{item.title}</h4>
-                                            <p className="text-muted-foreground text-sm">
-                                                Posted on: {formatDate(item.created_at)}
-                                            </p>
+                                item_data.items.data.map((item) => {
+                                    const [isExpanded, setIsExpanded] = useState(false);
+
+                                    return (
+                                        <div
+                                            key={item.id}
+                                            className="border-border/20 dark:border-border/40 hover:bg-muted/40 flex flex-col gap-3 rounded-lg border p-3 transition-colors"
+                                        >
+                                            <div
+                                                className="flex cursor-pointer items-center justify-between"
+                                                onClick={() => setIsExpanded(!isExpanded)}
+                                            >
+                                                <div className="flex-1 space-y-1">
+                                                    <h4 className="text-base font-medium sm:text-lg">{item.title}</h4>
+                                                    <p className="text-muted-foreground text-sm">Posted: {formatDate(item.created_at)}</p>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-muted-foreground text-sm font-medium">ETB {item.price}</span>
+                                                    <ChevronDown
+                                                        className={`text-muted-foreground h-5 w-5 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            {/* Expandable Content */}
+                                            <div
+                                                className={`overflow-hidden transition-all duration-300 ease-in-out ${isExpanded
+                                                        ? 'max-h-40 opacity-100'
+                                                        : 'max-h-0 opacity-0'
+                                                    }`}
+                                            >
+                                                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border/20 pt-3">
+                                                    {/* Stats */}
+                                                    <div className="flex flex-wrap items-center gap-4">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <Eye className="text-muted-foreground h-4 w-4" />
+                                                            <span className="text-sm font-medium">12k Views</span>
+                                                        </div>
+                                                        <div className="flex items-center gap-1.5">
+                                                            <Heart className="text-muted-foreground h-4 w-4" />
+                                                            <span className="text-sm font-medium">234 Saves</span>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Action Buttons */}
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <button className="flex items-center gap-1.5 rounded-md bg-blue-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500/50 cursor-pointer">
+                                                            <Pen className="h-3.5 w-3.5" />
+                                                            <span>Update</span>
+                                                        </button>
+                                                        <button className="flex items-center gap-1.5 rounded-md bg-red-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-500/50 cursor-pointer">
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                            <span>Delete</span>
+                                                        </button>
+                                                        <button className="flex items-center gap-1.5 rounded-md bg-green-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500/50 cursor-pointer">
+                                                            <Zap className="h-3.5 w-3.5" />
+                                                            <span>Boost</span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-4">
-                                            <span className="text-muted-foreground text-sm font-medium">
-                                                ETB {item.price}
-                                            </span>
-                                            <ChevronDown className="h-5 w-5 text-muted-foreground cursor-pointer flex-shrink-0" />
-                                        </div>
-                                    </div>
-                                ))
+                                    );
+                                })
                             )}
                         </div>
                     </div>

@@ -14,6 +14,8 @@ return new class extends Migration
         Schema::table('products', function (Blueprint $table) {
             $table->index('title');
             $table->fullText('title');
+            $table->fullText('description');
+            $table->index('description');
             $table->index('category');
             $table->index('brand');
             $table->index('location');
