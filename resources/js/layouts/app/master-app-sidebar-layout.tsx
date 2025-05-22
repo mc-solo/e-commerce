@@ -10,7 +10,7 @@ export default function MasterAppSidebarLayout({ children, breadcrumbs = [] }: P
         <AppShell variant="sidebar">
             <MatsterAppSidebar />
             <AppContent variant="sidebar">
-                <AppSidebarHeader breadcrumbs={breadcrumbs} />
+                {/* <AppSidebarHeader breadcrumbs={breadcrumbs} /> */}
                 {children}
             </AppContent>
         </AppShell>
