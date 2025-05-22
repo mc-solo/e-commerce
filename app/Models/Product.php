@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Facades\Cache;
 use App\Models\ProductImage;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Product extends Model
 {
@@ -49,6 +50,17 @@ class Product extends Model
     // get only primary thumbnail image
     public function primaryImage(){
         return $this->hasOne(ProductImage::class, 'product_id', 'id')->where('is_primary', true);
+    }
+
+    public function  booted() {
+
+        static::saved(function ($product){
+            Cache::tags(['products'])->flush();
+        });
+
+        static::deleted(function ($product) {
+            Cache::tags(['products'])->flush();
+        });
     }
 
 }
