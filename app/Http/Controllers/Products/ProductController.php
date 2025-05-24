@@ -158,7 +158,7 @@ class ProductController extends Controller
                 }
                 $product->images()->delete();
                 // and store the new ones
-                foreach ($request->file('images') as $idx => $file) {
+                foreach ($newImages as $idx => $file) {
                     $path = $file->store('products', 'public');
                     $product->images()->create([
                         'path'       => $path,
