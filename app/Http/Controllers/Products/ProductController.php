@@ -134,7 +134,7 @@ class ProductController extends Controller
             'condition'   => 'sometimes|in:new,used,refurbished',
             'location'    => 'sometimes|string|max:255',
             'images'      => 'sometimes|array|max:10',
-            'images.*'    => 'image|max:4096',
+            'images.*'    => 'image|max:4096',  // each image must be an image file and max 4MB
         ]);
     
         DB::transaction(function () use ($validated, $request, $product) {
@@ -147,13 +147,17 @@ class ProductController extends Controller
                 'condition'   => $validated['condition']   ?? $product->condition,
                 'location'    => $validated['location']    ?? $product->location,
             ]);
-    
-            if ($request->hasFile('images')) {
+            
+
+            $newImages = $request->file('images', []);
+
+            if (count($newImages) > 0) {
+                // delete existing images from disk and DB as well
                 foreach ($product->images as $img) {
                     Storage::disk('public')->delete($img->path);
                 }
                 $product->images()->delete();
-    
+                // and store the new ones
                 foreach ($request->file('images') as $idx => $file) {
                     $path = $file->store('products', 'public');
                     $product->images()->create([

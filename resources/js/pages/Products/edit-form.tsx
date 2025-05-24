@@ -1,6 +1,6 @@
 import AppLayout from '@/layouts/app-layout';
 import { useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 type Category = 'electronics' | 'fashion' | 'automotive' | 'houses' | 'home_appliances' | 'services' | 'jobs' | 'books' | 'others';
@@ -69,14 +69,58 @@ export default function EditForm({product}: pageProps) {
         setData('images', newImages);
     };
 
+    // validate step 1
+    const validateStep1 = () => {
+        const {title, category, brand, price} = data;
+        if(!title || !category || !brand || !price) {
+            return false;
+        }
+        return true;
+    }
+
+    // there should be at least 1 image
+    const validateStep2 = () => {
+        if(data.images.length === 0) {
+            return false;
+        }
+
+        return true;
+    }
+
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (currentStep < 3) return;
+        if ( currentStep === 1) {
+            if (!validateStep1()) {
+                return;
+            }
+            nextStep();
+            return;
+        }
+
+        if (currentStep === 2) {
+            if (!validateStep2()) {
+                return;
+            }
+            nextStep();
+            return;
+        }
 
         put(route('products.update', product.id),);
     };
 
-    const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 3));
+    const handleKeyDown: React.KeyboardEventHandler = (e) => {
+        if(e.key === 'Enter' && currentStep < 3) {
+            e.preventDefault();
+        }
+    };
+
+    const nextStep = () => {
+        if (currentStep === 1 && !validateStep1()) return;
+        if (currentStep === 2 && !validateStep2()) return;
+
+        setCurrentStep(prev => Math.min(prev + 1, 3));
+    };
     const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
 
     return (
@@ -100,7 +144,10 @@ export default function EditForm({product}: pageProps) {
                         ))}
                     </div>
 
-                    <form onSubmit={handleSubmit} encType='multipart/form-data' className="space-y-8">
+                    <form 
+                    onSubmit={handleSubmit}
+                    encType='multipart/form-data'
+                      className="space-y-8">
                         {/* Step 1: Basic Information */}
                         {currentStep === 1 && (
                             <div className="space-y-6">
@@ -109,6 +156,7 @@ export default function EditForm({product}: pageProps) {
                                     <div className="space-y-2">
                                         <label className="text-sm font-medium text-foreground">Item Name</label>
                                         <input
+                                            onKeyDown={handleKeyDown}
                                             value={data.title}
                                             onChange={(e) => setData('title', e.target.value)}
                                             className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
@@ -139,6 +187,7 @@ export default function EditForm({product}: pageProps) {
                                         <div className="space-y-2">
                                             <label className="text-sm font-medium text-foreground">Brand</label>
                                             <input
+                                                onKeyDown={handleKeyDown}
                                                 value={data.brand}
                                                 onChange={(e) => setData('brand', e.target.value)}
                                                 className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
@@ -150,6 +199,7 @@ export default function EditForm({product}: pageProps) {
                                         <div className="space-y-2">
                                             <label className="text-sm font-medium text-foreground">Price ($)</label>
                                             <input
+                                                onKeyDown={handleKeyDown}
                                                 type="number"
                                                 value={data.price}
                                                 onChange={(e) => setData('price', e.target.value)}
@@ -168,7 +218,7 @@ export default function EditForm({product}: pageProps) {
                                             >
                                                 <option value="new">New</option>
                                                 <option value="used">Used</option>
-                                                <option value="refurbished">Refurbished</option>
+                                                <option value="refurbished">Refubrished</option>
                                             </select>
                                         </div>
                                     </div>
@@ -230,6 +280,7 @@ export default function EditForm({product}: pageProps) {
                                     <div className="space-y-2">
                                         <label className="text-sm font-medium text-foreground">Location</label>
                                         <input
+                                            onKeyDown={handleKeyDown}
                                             value={data.location}
                                             onChange={(e) => setData('location', e.target.value)}
                                             className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
@@ -241,6 +292,7 @@ export default function EditForm({product}: pageProps) {
                                     <div className="space-y-2">
                                         <label className="text-sm font-medium text-foreground">Description</label>
                                         <textarea
+                                            onKeyDown={handleKeyDown}
                                             value={data.description}
                                             onChange={(e) => setData('description', e.target.value)}
                                             rows={5}
@@ -279,7 +331,7 @@ export default function EditForm({product}: pageProps) {
                                     disabled={processing}
                                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 sm:w-auto w-full"
                                 >
-                                    {processing ? 'Posting...' : 'Submit Listing'}
+                                    {processing ? 'Updating...' : 'Update Listing'}
                                 </button>
                             )}
                         </div>
