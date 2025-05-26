@@ -36,4 +36,20 @@ export default defineConfig({
             'ziggy-js': resolve(__dirname, 'vendor/tightenco/ziggy'),
         },
     },
+    // build: {
+    //     outDir: 'public/build',
+    //     manifest: true,
+    //     emptyOutDir: true,
+    // },
+    // optimizeDeps: {
+    //     esbuildOptions: {
+    //         platform: 'linux',
+    //         arch: 'x64'
+    //     }
+    // },
+    // server: {
+    //     host: true,
+    //     port: 5173,
+    //     strictPort: true,
+    // },
 });

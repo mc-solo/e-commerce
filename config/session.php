@@ -129,7 +129,7 @@ return [
 
     'cookie' => env(
         'SESSION_COOKIE',
-        Str::slug(env('APP_NAME', 'laravel'), '_').'_session'
+        Str::slug(env('APP_NAME', 'laravel'), '_') . '_session'
     ),
 
     /*
@@ -213,5 +213,8 @@ return [
     */
 
     'partitioned' => env('SESSION_PARTITIONED_COOKIE', false),
+    'expire_on_close' => true, // Session expires when browser closes
+    'secure' => env('SESSION_SECURE_COOKIE', true), // For HTTPS
+    'same_site' => 'lax', // or 'strict'
 
 ];

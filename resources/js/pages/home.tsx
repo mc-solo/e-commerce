@@ -2,7 +2,7 @@ import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import AppLayout from '@/layouts/app-layout';
 import { Product } from '@/types';
 import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import InfiniteScroll from 'react-infinite-scroll-component';
 
 interface HomePageProps {
@@ -19,6 +19,13 @@ export default function Homepage({ products, pagination, search }: HomePageProps
     const [items, setItems] = useState<Product[]>(products);
     const [page, setPage] = useState(pagination.current_page);
     const lastPage = pagination.last_page;
+
+    // reset items and page when search term changes
+    useEffect(()=>{
+        setItems(products);
+        setPage(pagination.current_page);
+    }, [search, products, pagination.current_page]);
+
 
     const loadMore = () => {
         if (page >= lastPage) return;
