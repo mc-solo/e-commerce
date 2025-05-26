@@ -41,11 +41,13 @@ class ProductController extends Controller
             'seller_info' => [
                 'name' => $product->user->name,
                 'email' => $product->user->email,
+                'phone_number' => $product->user->phone_number,
+                'member_since' => $product->user->created_at->format('Y'),
             ],
             // dd($product->images),
             'image' => $product->images->map(function ($img) {
                 return [
-                    'path' => $img->path,
+                    'path' => Storage::url($img->path),
                     'is_primary' => $img->is_primary,
                     'position' => $img->position,
                 ];
@@ -56,7 +58,6 @@ class ProductController extends Controller
 
         return Inertia::render('Products/ProductDetails', [
             'product' => $formattedProduct,
-            'isOwner' => Auth::check() && Auth::id() === $product->user_id,
         ]);
     }
 
