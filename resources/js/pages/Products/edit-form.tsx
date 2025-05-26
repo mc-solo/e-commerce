@@ -1,10 +1,11 @@
 import AppLayout from '@/layouts/app-layout';
-import { useForm } from '@inertiajs/react';
+import { NavItem } from '@/types';
+import { useForm, usePage } from '@inertiajs/react';
 import { X } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 
-type Category = 'electronics' | 'fashion' | 'automotive' | 'houses' | 'home_appliances' | 'services' | 'jobs' | 'books' | 'others';
-const categories: Category[] = ['electronics', 'fashion', 'automotive', 'houses', 'home_appliances', 'services', 'jobs', 'books', 'others'];
+// type Category = 'electronics' | 'fashion' | 'automotive' | 'houses' | 'home_appliances' | 'services' | 'jobs' | 'books' | 'others';
+// const categories: Category[] = ['electronics', 'fashion', 'automotive', 'houses', 'home_appliances', 'services', 'jobs', 'books', 'others'];
 
 type pageProps = {
     product: {
@@ -34,16 +35,30 @@ type ProductImage = {
 };
 
 export default function EditForm({ product }: pageProps) {
-    const { data, setData, put, processing, errors } = useForm({
+    const { props } = usePage<{ categories: NavItem[] }>();
+    const categories = useMemo(() => props.categories, [props.categories]);
+    // const { data, setData, put, processing, errors } = useForm({
+    //     title: product.title,
+    //     category: product.category,
+    //     brand: product.brand,
+    //     price: product.price.toString(),
+    //     description: product.description,
+    //     condition: product.condition,
+    //     location: product.location,
+    //     images: [] as File[],
+    //     removedImages: [] as number[],
+    // });
+     const { data, setData, post, processing, errors, reset } = useForm({
+        _method: 'PUT',
         title: product.title,
-        category: product.category as Category,
+        category: product.category,
         brand: product.brand,
         price: product.price.toString(),
         description: product.description,
         condition: product.condition,
         location: product.location,
         images: [] as File[],
-        removedImages: [] as number[],
+        removed_images: [] as number[],
     });
 
     const [previews, setPreviews] = useState<Array<{ id?: number; path: string; file?: File }>>(() => {
@@ -58,7 +73,10 @@ export default function EditForm({ product }: pageProps) {
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
-        if (previews.length + files.length > 10) return;
+        if (previews.length + files.length > 10) {
+            alert('Maximum 10 images allowed');
+            return;
+        }
 
         const newPreviews = files.map((file) => ({
             path: URL.createObjectURL(file),
@@ -68,31 +86,60 @@ export default function EditForm({ product }: pageProps) {
         setData('images', [...data.images, ...files]);
         setPreviews([...previews, ...newPreviews]);
     };
-    const removeImage = (index: number) => {
-        const existingPreviewsCount = product.images.length - data.removedImages.length;
-        const newPreviews = [...previews];
-        const removedPreview = newPreviews.splice(index, 1)[0];
 
-        if (removedPreview.id) {
-            // Existing image: add ID to removedImages
-            setData('removedImages', [...data.removedImages, removedPreview.id]);
-        } else if (removedPreview.file) {
-            // New image: remove from data.images
-            const fileIndex = index - existingPreviewsCount;
-            if (fileIndex >= 0 && fileIndex < data.images.length) {
-                const newImages = [...data.images];
-                newImages.splice(fileIndex, 1);
-                setData('images', newImages);
+    const removeImage = (index: number) => {
+        const previewToRemove = previews[index];
+        const newPreviews = [...previews];
+        newPreviews.splice(index, 1);
+        
+        if (previewToRemove.id) {
+            // Existing image - mark for removal
+            setData('removed_images', [...data.removed_images, previewToRemove.id]);
+        } else if (previewToRemove.file) {
+            // New image - remove from files array
+            const fileIndex = data.images.findIndex(file => 
+                file.name === previewToRemove.file?.name
+            );
+            if (fileIndex !== -1) {
+                const newFiles = [...data.images];
+                newFiles.splice(fileIndex, 1);
+                setData('images', newFiles);
             }
         }
-
+        
         setPreviews(newPreviews);
     };
-
+    
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        console.log(product.id);
-        put(route('products.update', product.id));
+        
+        // Create FormData for file upload
+        const formData = new FormData();
+        
+        // Append all regular fields
+        formData.append('title', data.title);
+        formData.append('category', data.category);
+        formData.append('brand', data.brand);
+        formData.append('price', data.price);
+        formData.append('description', data.description);
+        formData.append('condition', data.condition);
+        formData.append('location', data.location);
+        
+        // Append removed images
+        data.removed_images.forEach(id => {
+            formData.append('removed_images[]', id.toString());
+        });
+        
+        // Append new images
+        data.images.forEach(file => {
+            formData.append('images[]', file);
+        });
+        
+        // Use Inertia's put method with FormData
+        post(route('products.update', product.id), {
+            forceFormData: true,
+            onSuccess: () => reset('images'),
+        });
     };
 
     return (
@@ -101,7 +148,7 @@ export default function EditForm({ product }: pageProps) {
                 <div className="bg-background rounded-lg p-8 shadow-lg">
                     <h2 className="text-muted-foreground mb-8 text-center text-3xl font-bold">Update this item</h2>
 
-                    <form onSubmit={handleSubmit} className="space-y-8">
+                    <form onSubmit={handleSubmit} encType='multipart/form-data' className="space-y-8">
                         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                             {/* Left Column */}
                             <div className="space-y-6">
@@ -120,14 +167,14 @@ export default function EditForm({ product }: pageProps) {
                                     <label className="text-foreground text-sm font-medium">Category *</label>
                                     <select
                                         value={data.category}
-                                        onChange={(e) => setData('category', e.target.value as Category)}
+                                        onChange={(e) => setData('category', e.target.value)}
                                         className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
                                         required
                                     >
                                         <option value="">Select a category</option>
                                         {categories.map((category) => (
-                                            <option key={category} value={category}>
-                                                {category.charAt(0).toUpperCase() + category.slice(1)}
+                                            <option key={category.id} value={category.id}>
+                                                {category.name.charAt(0).toUpperCase() + category.name.slice(1)}
                                             </option>
                                         ))}
                                     </select>
@@ -200,7 +247,7 @@ export default function EditForm({ product }: pageProps) {
                                     <div className="bg-muted/50 relative rounded-xl border-2 border-dashed p-8 text-center">
                                         <input
                                             type="file"
-                                            name="images[]"
+                                            // name="images[]"
                                             multiple
                                             onChange={handleImageChange}
                                             accept="image/*"

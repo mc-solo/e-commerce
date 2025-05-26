@@ -69,7 +69,7 @@ class ProductController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'category' => 'required|in:electronics,fashion,automotive,houses,home_appliances,services,jobs,books,others',
+            'subcategory_id' => 'required|integer|exists:subcategories,id',
             'brand' => 'required|string|max:255',
             'price' => 'required|numeric|min:0',
             'description' => 'nullable|string',
@@ -89,7 +89,7 @@ class ProductController extends Controller
         $product = DB::transaction(function () use ($validated) {
             $product = Auth::user()->products()->create([
                 'title' => $validated['title'],
-                'category' => $validated['category'],
+                'subcategory_id' => $validated['subcategory_id'],
                 'brand' => $validated['brand'],
                 'price' => $validated['price'],
                 'description' => $validated['description'],
@@ -125,27 +125,22 @@ class ProductController extends Controller
      */
     public function update(Request $request, Product $product)
     {
-        dd($request->all());
-
         $is_owner = Auth::check() && Auth::id() === $product->user_id;
         if (!$is_owner) {
             abort(403, 'Unauthorized action.');
         }
 
-        $validated = $request->validate([
-            'title' => 'sometimes|string|max:255',
-            'category' => 'sometimes|in:electronics,fashion,automotive,houses,home_appliances,services,jobs,books,others',
-            'brand' => 'sometimes|string|max:255',
-            'price' => 'sometimes|numeric|min:0',
-            'description' => 'nullable|string',
-            'condition' => 'sometimes|in:new,used,refurbished',
-            'location' => 'sometimes|string|max:255',
-            'images' => 'sometimes|array|max:10',
-            'images.*' => 'image|max:4096',  // each image must be an image file and max 4MB
-            'removedImages' => 'sometimes|array',
-            'removedImages.*' => 'integer|exists:product_images,id',
-        ]);
-        dd($validated);
+       $validated = $request->validate([
+        'title' => 'required|string|max:255',
+        'category' => 'required|exists:categories,id',
+        'brand' => 'required|string|max:255',
+        'price' => 'required|numeric|min:0',
+        'description' => 'nullable|string',
+        'condition' => 'required|in:new,used,refurbished',
+        'location' => 'required|string|max:255',
+        'images.*' => 'nullable|image|max:4096',
+        'removed_images.*' => 'nullable|integer|exists:product_images,id',
+    ]);
 
 
         DB::transaction(function () use ($validated, $request, $product) {
