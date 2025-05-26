@@ -80,7 +80,8 @@ class ProductController extends Controller
         // create the product
         if (!Auth::check()) {
             abort(401, 'You must be logged in to post an item');
-        };
+        }
+        ;
 
         // partial failures must be rolled back
         $product = DB::transaction(function () use ($validated) {
@@ -120,58 +121,78 @@ class ProductController extends Controller
      */
     public function update(Request $request, Product $product)
     {
+        dd($request->all());
+
         $is_owner = Auth::check() && Auth::id() === $product->user_id;
         if (!$is_owner) {
             abort(403, 'Unauthorized action.');
         }
-    
+
         $validated = $request->validate([
-            'title'       => 'sometimes|string|max:255',
-            'category'    => 'sometimes|in:electronics,fashion,automotive,houses,home_appliances,services,jobs,books,others',
-            'brand'       => 'sometimes|string|max:255',
-            'price'       => 'sometimes|numeric|min:0',
+            'title' => 'sometimes|string|max:255',
+            'category' => 'sometimes|in:electronics,fashion,automotive,houses,home_appliances,services,jobs,books,others',
+            'brand' => 'sometimes|string|max:255',
+            'price' => 'sometimes|numeric|min:0',
             'description' => 'nullable|string',
-            'condition'   => 'sometimes|in:new,used,refurbished',
-            'location'    => 'sometimes|string|max:255',
-            'images'      => 'sometimes|array|max:10',
-            'images.*'    => 'image|max:4096',  // each image must be an image file and max 4MB
+            'condition' => 'sometimes|in:new,used,refurbished',
+            'location' => 'sometimes|string|max:255',
+            'images' => 'sometimes|array|max:10',
+            'images.*' => 'image|max:4096',  // each image must be an image file and max 4MB
+            'removedImages' => 'sometimes|array',
+            'removedImages.*' => 'integer|exists:product_images,id',
         ]);
-    
+        dd($validated);
+
+
         DB::transaction(function () use ($validated, $request, $product) {
             $product->update([
-                'title'       => $validated['title']       ?? $product->title,
-                'category'    => $validated['category']    ?? $product->category,
-                'brand'       => $validated['brand']       ?? $product->brand,
-                'price'       => $validated['price']       ?? $product->price,
-                'description' => $validated['description'] ?? $product->description,
-                'condition'   => $validated['condition']   ?? $product->condition,
-                'location'    => $validated['location']    ?? $product->location,
+                'title' => Arr::get($validated, 'title', $product->title),
+                'category' => Arr::get($validated, 'category', $product->category),
+                'brand' => Arr::get($validated, 'brand', $product->brand),
+                'price' => Arr::get($validated, 'price', $product->price),
+                'description' => Arr::get($validated, 'description', $product->description),
+                'condition' => Arr::get($validated, 'condition', $product->condition),
+                'location' => Arr::get($validated, 'location', $product->location),
             ]);
-            
 
-            $newImages = $request->file('images', []);
 
-            if (count($newImages) > 0) {
-                // delete existing images from disk and DB as well
-                foreach ($product->images as $img) {
-                    Storage::disk('public')->delete($img->path);
-                }
-                $product->images()->delete();
-                // and store the new ones
-                foreach ($newImages as $idx => $file) {
+            // Handle image removal
+            // Remove specified images
+            if (!empty($validated['removedImages'])) {
+                $product->images()->whereIn('id', $validated['removedImages'])->delete();
+            }
+
+            // Add new images
+            if ($request->hasFile('images')) {
+                $maxPosition = $product->images()->max('position') ?? -1;
+                foreach ($request->file('images') as $idx => $file) {
                     $path = $file->store('products', 'public');
                     $product->images()->create([
-                        'path'       => $path,
-                        'position'   => $idx,
-                        'is_primary' => $idx === 0,
+                        'path' => $path,
+                        'position' => $maxPosition + $idx + 1,
+                        'is_primary' => false,
                     ]);
                 }
             }
+            // Ensure at least one image remains and set primary
+            $remainingImages = $product->images()->orderBy('position')->get();
+            if ($remainingImages->isEmpty()) {
+                throw new \Exception('Product must have at least one image.');
+            }
+            if (!$remainingImages->where('is_primary', true)->count()) {
+                $firstImage = $remainingImages->first();
+                $firstImage->update(['is_primary' => true]);
+            }
+
+            // Reindex positions
+            foreach ($remainingImages as $index => $image) {
+                $image->update(['position' => $index]);
+            }
         });
-    
+
         return redirect(route('sales-insights'))->with('success', 'Product updated!');
     }
-    
+
 
     /**
      * Show the form for editing a product
@@ -183,14 +204,19 @@ class ProductController extends Controller
         if (!$is_owner) {
             abort(403, 'Unauthorized action.');
         }
-        
-        $product->load('images');
+
+        $product->load([
+            'images' => function ($query) {
+                $query->orderBy('position'); // ensure images are ordered by position
+            }
+        ]);
 
         $product->images = $product->images->map(function ($img) {
             return [
                 'path' => Storage::url($img->path),
                 'is_primary' => $img->is_primary,
                 'position' => $img->position,
+                'id' => $img->id,  // include ID for removal
             ];
         })->all();
 
