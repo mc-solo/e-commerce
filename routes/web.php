@@ -1,14 +1,11 @@
 <?php
 
+use App\Http\Controllers\Analytics\SalesAnalyticsController;
 use App\Http\Controllers\MasterAdmin\AdminHomeController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use App\Http\Controllers\Analytics\ItemCrudController;
 use App\Http\Controllers\Products\ProductController;
-use Laravel\Socialite\Facades\Socialite;
-use App\Models\User;
-use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Auth\OAuthController;
 
 Route::get('/', function () {
@@ -21,6 +18,10 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::clas
     Route::get('user/sales-insights', [ItemCrudController::class, 'index'])->name('sales-insights');
        // our products home page
     Route::get('home/{query?}', [HomeController::class, 'index'])->name('home');
+
+    // this is the route for the user to see their sales insights and perform cruds
+    Route::get('user/sales-insights', [SalesAnalyticsController::class, 'index'])->name('sales-insights');
+
 
     // Product routes
     Route::get('products/create', [ProductController::class, 'create'])->name('products.create');

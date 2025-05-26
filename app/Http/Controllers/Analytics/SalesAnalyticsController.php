@@ -3,15 +3,11 @@
 namespace App\Http\Controllers\Analytics;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
-use App\Models\ProductImage;
 use App\Models\User;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-class ItemCrudController extends Controller
+class SalesAnalyticsController extends Controller
 {
     /**
      * Display a paginated list of products with their images
@@ -42,6 +38,11 @@ class ItemCrudController extends Controller
         ];
         // dd($item_data);
         return Inertia::render('user/sales-insights', ['item_data' => $item_data]);
+    }
+
+    public function update($id) {
+        $product = Product::with('images')->findOrFail($id);
+        return Inertia::render('Products/edit-form', ['product' => $product]);
     }
 
     

@@ -25,6 +25,7 @@ class HomeController extends Controller
         $cacheKey = "home.products."
                   . md5($term)
                   . ".page{$page}";
+        \Log::info("Cache key: {$cacheKey}");
 
         $cacheTtlSeconds = 120; // cache duration: 2 minutes
 
@@ -49,6 +50,7 @@ class HomeController extends Controller
                                  ->appends(['q' => $term]);
                 }
             );
+            // dd($paginator);
 
         return Inertia::render('home', [
             'products'   => $paginator->items(),
