@@ -1,14 +1,7 @@
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
-import {
-    ChevronDown,
-    Eye,
-    Heart,
-    Pen,
-    Trash2,
-    Zap,
-} from 'lucide-react';
+import { ChevronDown, Eye, Heart, Pen, Trash2, Zap } from 'lucide-react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -71,6 +64,7 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
         });
     };
 
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
@@ -78,30 +72,30 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
                 {/* Metrics Grid */}
                 <div className="grid gap-4 sm:gap-6 md:grid-cols-3">
                     {/* Metric Card 1 */}
-                    <div className="bg-card border-border/50 dark:border-border/80 relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all hover:shadow-lg dark:bg-card/80">
+                    <div className="bg-card border-border/50 dark:border-border/80 dark:bg-card/80 relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all hover:shadow-lg">
                         <div className="space-y-1">
-                            <h3 className="text-muted-foreground text-xs font-medium uppercase tracking-wide">your posts so far</h3>
+                            <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">your posts so far</h3>
                             <p className="text-2xl font-bold md:text-3xl">{item_data.total_items_posted_so_far}</p>
                         </div>
-                        <div className="absolute right-4 top-4 h-12 w-12 rounded-full bg-primary/10 p-2 text-primary"></div>
+                        <div className="bg-primary/10 text-primary absolute top-4 right-4 h-12 w-12 rounded-full p-2"></div>
                     </div>
 
                     {/* Metric Card 2 */}
-                    <div className="bg-card border-border/50 dark:border-border/80 relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all hover:shadow-lg dark:bg-card/80">
+                    <div className="bg-card border-border/50 dark:border-border/80 dark:bg-card/80 relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all hover:shadow-lg">
                         <div className="space-y-1">
-                            <h3 className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Revenue</h3>
+                            <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Revenue</h3>
                             <p className="text-2xl font-bold md:text-3xl">ETB 23,456</p>
                         </div>
-                        <div className="absolute right-4 top-4 h-12 w-12 rounded-full bg-green-500/10 p-2 text-green-500 flex items-center justify-center"></div>
+                        <div className="absolute top-4 right-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10 p-2 text-green-500"></div>
                     </div>
 
                     {/* Metric Card 3 */}
-                    <div className="bg-card border-border/50 dark:border-border/80 relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all hover:shadow-lg dark:bg-card/80">
+                    <div className="bg-card border-border/50 dark:border-border/80 dark:bg-card/80 relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all hover:shadow-lg">
                         <div className="space-y-1">
-                            <h3 className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Rating</h3>
+                            <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Rating</h3>
                             <p className="text-2xl font-bold md:text-3xl">5.0</p>
                         </div>
-                        <div className="absolute right-4 top-4 h-12 w-12 rounded-full bg-yellow-500/10 p-2 text-yellow-500"></div>
+                        <div className="absolute top-4 right-4 h-12 w-12 rounded-full bg-yellow-500/10 p-2 text-yellow-500"></div>
                     </div>
                 </div>
 
@@ -147,12 +141,10 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
 
                                             {/* Expandable Content */}
                                             <div
-                                                className={`overflow-hidden transition-all duration-300 ease-in-out ${isExpanded
-                                                        ? 'max-h-40 opacity-100'
-                                                        : 'max-h-0 opacity-0'
+                                                className={`overflow-hidden transition-all duration-300 ease-in-out ${isExpanded ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'
                                                     }`}
                                             >
-                                                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border/20 pt-3">
+                                                <div className="border-border/20 mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
                                                     {/* Stats */}
                                                     <div className="flex flex-wrap items-center gap-4">
                                                         <div className="flex items-center gap-1.5">
@@ -167,15 +159,17 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
 
                                                     {/* Action Buttons */}
                                                     <div className="flex flex-wrap items-center gap-2">
-                                                        <button className="flex items-center gap-1.5 rounded-md bg-blue-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500/50 cursor-pointer">
-                                                            <Pen className="h-3.5 w-3.5" />
-                                                            <span>Update</span>
-                                                        </button>
-                                                        <button className="flex items-center gap-1.5 rounded-md bg-red-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-500/50 cursor-pointer">
+                                                        <a href={route('products.edit', item.id)}>
+                                                            <button className="flex cursor-pointer items-center gap-1.5 rounded-md bg-blue-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-600 focus:ring-2 focus:ring-blue-500/50 focus:outline-none">
+                                                                <Pen className="h-3.5 w-3.5" />
+                                                                <span>Update</span>
+                                                            </button>
+                                                        </a>
+                                                        <button className="flex cursor-pointer items-center gap-1.5 rounded-md bg-red-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-600 focus:ring-2 focus:ring-red-500/50 focus:outline-none">
                                                             <Trash2 className="h-3.5 w-3.5" />
                                                             <span>Delete</span>
                                                         </button>
-                                                        <button className="flex items-center gap-1.5 rounded-md bg-green-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500/50 cursor-pointer">
+                                                        <button className="flex cursor-pointer items-center gap-1.5 rounded-md bg-green-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-green-600 focus:ring-2 focus:ring-green-500/50 focus:outline-none">
                                                             <Zap className="h-3.5 w-3.5" />
                                                             <span>Boost</span>
                                                         </button>

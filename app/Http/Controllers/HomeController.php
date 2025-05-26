@@ -49,6 +49,7 @@ class HomeController extends Controller
                                  ->appends(['q' => $term]);
                 }
             );
+            // dd($paginator);
 
         return Inertia::render('home', [
             'products'   => $paginator->items(),

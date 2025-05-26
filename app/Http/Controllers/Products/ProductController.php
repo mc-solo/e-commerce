@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers\Products;
 
-use Inertia\Inertia;
+use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductImage;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Illuminate\Support\Arr;
 
 class ProductController extends Controller
 {
@@ -38,15 +39,14 @@ class ProductController extends Controller
             'category' => $product->category,
             'location' => $product->location,
             'seller_info' => [
-                'name' =>$product->user->name,
+                'name' => $product->user->name,
                 'email' => $product->user->email,
             ],
-           
             // dd($product->images),
             'image' => $product->images->map(function ($img) {
                 return [
                     'path' => $img->path,
-                    'is_primary' =>$img->is_primary,
+                    'is_primary' => $img->is_primary,
                     'position' => $img->position,
                 ];
             })->all(),
@@ -72,18 +72,19 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'description' => 'nullable|string',
             'images' => 'required|array|max:10',
-            'images.*' => 'image|max:4096', // each image must be an image file and max 4MB
+            'images.*' => 'image|max:4096',  // each image must be an image file and max 4MB
             'condition' => 'required|in:new,used,refurbished',
             'location' => 'required|string|max:255',
         ]);
 
         // create the product
-        if(!Auth::check()) {
+        if (!Auth::check()) {
             abort(401, 'You must be logged in to post an item');
-        };
+        }
+        ;
 
         // partial failures must be rolled back
-        $product = DB::transaction(function () use( $validated){
+        $product = DB::transaction(function () use ($validated) {
             $product = Auth::user()->products()->create([
                 'title' => $validated['title'],
                 'category' => $validated['category'],
@@ -93,25 +94,22 @@ class ProductController extends Controller
                 'condition' => $validated['condition'],
                 'location' => $validated['location'],
             ]);
-            
+
             // Update user's total items count
             Auth::user()->increment('total_items_posted_so_far');
-            
+
             // save multiple image uploads to product_images table
-            foreach($validated['images'] as $idx=> $file) {
-                $path = $file->store('products', 'public'); //use public disk
+            foreach ($validated['images'] as $idx => $file) {
+                $path = $file->store('products', 'public');  // use public disk
                 $product->images()->create([
-                    'path'=> $path,
-                    'position'=> $idx,
-                    'is_primary'=> $idx === 0, // first image is primary 
+                    'path' => $path,
+                    'position' => $idx,
+                    'is_primary' => $idx === 0,  // first image is primary
                 ]);
             }
 
             return $product;
         });
-
-
-       
 
         return redirect()
             ->route('products.show', $product)
@@ -121,56 +119,123 @@ class ProductController extends Controller
     /**
      * Update product
      */
-    // public function update(Request $request, Product $product)
-    // {
-    //     $this->authorize('update', $product);
+    public function update(Request $request, Product $product)
+    {
+        dd($request->all());
 
-    //     $validated = $request->validate([
-    //         'title' => 'sometimes|string|max:255',
-    //         'category' => 'sometimes|in:electronics,fashion,automotive,houses,home_appliances,services,jobs,books,others',
-    //         'brand' => 'sometimes|string|max:255',
-    //         'price' => 'sometimes|numeric|min:0',
-    //         'description' => 'nullable|string',
-    //         'image' => 'sometimes|image|max:2048',
-    //         'condition' => 'sometimes|in:new,used,refurbished',
-    //         'location' => 'sometimes|string|max:255',
-    //     ]);
+        $is_owner = Auth::check() && Auth::id() === $product->user_id;
+        if (!$is_owner) {
+            abort(403, 'Unauthorized action.');
+        }
 
-    //     if ($request->hasFile('image')) {
-    //         // Extract relative path from image_url
-    //         $relativePath = str_replace(asset('storage/'), '', $product->image_url);
-    //         Storage::delete($relativePath);
+        $validated = $request->validate([
+            'title' => 'sometimes|string|max:255',
+            'category' => 'sometimes|in:electronics,fashion,automotive,houses,home_appliances,services,jobs,books,others',
+            'brand' => 'sometimes|string|max:255',
+            'price' => 'sometimes|numeric|min:0',
+            'description' => 'nullable|string',
+            'condition' => 'sometimes|in:new,used,refurbished',
+            'location' => 'sometimes|string|max:255',
+            'images' => 'sometimes|array|max:10',
+            'images.*' => 'image|max:4096',  // each image must be an image file and max 4MB
+            'removedImages' => 'sometimes|array',
+            'removedImages.*' => 'integer|exists:product_images,id',
+        ]);
+        dd($validated);
 
-    //         $imagePath = $request->file('image')->store('products');
-    //         $validated['path'] = asset("storage/{$imagePath}");
-    //     }
 
-    //     $product->update($validated);
+        DB::transaction(function () use ($validated, $request, $product) {
+            $product->update([
+                'title' => Arr::get($validated, 'title', $product->title),
+                'category' => Arr::get($validated, 'category', $product->category),
+                'brand' => Arr::get($validated, 'brand', $product->brand),
+                'price' => Arr::get($validated, 'price', $product->price),
+                'description' => Arr::get($validated, 'description', $product->description),
+                'condition' => Arr::get($validated, 'condition', $product->condition),
+                'location' => Arr::get($validated, 'location', $product->location),
+            ]);
 
-    //     return back()->with('success', 'Product updated!');
-    // }
+
+            // Handle image removal
+            // Remove specified images
+            if (!empty($validated['removedImages'])) {
+                $product->images()->whereIn('id', $validated['removedImages'])->delete();
+            }
+
+            // Add new images
+            if ($request->hasFile('images')) {
+                $maxPosition = $product->images()->max('position') ?? -1;
+                foreach ($request->file('images') as $idx => $file) {
+                    $path = $file->store('products', 'public');
+                    $product->images()->create([
+                        'path' => $path,
+                        'position' => $maxPosition + $idx + 1,
+                        'is_primary' => false,
+                    ]);
+                }
+            }
+            // Ensure at least one image remains and set primary
+            $remainingImages = $product->images()->orderBy('position')->get();
+            if ($remainingImages->isEmpty()) {
+                throw new \Exception('Product must have at least one image.');
+            }
+            if (!$remainingImages->where('is_primary', true)->count()) {
+                $firstImage = $remainingImages->first();
+                $firstImage->update(['is_primary' => true]);
+            }
+
+            // Reindex positions
+            foreach ($remainingImages as $index => $image) {
+                $image->update(['position' => $index]);
+            }
+        });
+
+        return redirect(route('sales-insights'))->with('success', 'Product updated!');
+    }
+
 
     /**
      * Show the form for editing a product
      */
-    // public function edit(Product $product)
-    // {
-    //     $this->authorize('update', $product);
+    public function edit(Product $product)
+    {
+        // checks if the authenticated user is the owner of the product
+        $is_owner = Auth::check() && Auth::id() === $product->user_id;
+        if (!$is_owner) {
+            abort(403, 'Unauthorized action.');
+        }
 
-    //     return Inertia::render('Products/EditForm', [
-    //         'product' => $product->only([
-    //             'id',
-    //             'title',
-    //             'category',
-    //             'brand',
-    //             'price',
-    //             'description',
-    //             'image_url',
-    //             'condition',
-    //             'location',
-    //         ]),
-    //     ]);
-    // }
+        $product->load([
+            'images' => function ($query) {
+                $query->orderBy('position'); // ensure images are ordered by position
+            }
+        ]);
+
+        $product->images = $product->images->map(function ($img) {
+            return [
+                'path' => Storage::url($img->path),
+                'is_primary' => $img->is_primary,
+                'position' => $img->position,
+                'id' => $img->id,  // include ID for removal
+            ];
+        })->all();
+
+        return Inertia::render('Products/edit-form', [
+            'product' => array_merge(
+                $product->only([
+                    'id',
+                    'title',
+                    'category',
+                    'brand',
+                    'price',
+                    'description',
+                    'condition',
+                    'location',
+                ]),
+                ['images' => $product->images]
+            ),
+        ]);
+    }
 
     /**
      * Delete product
