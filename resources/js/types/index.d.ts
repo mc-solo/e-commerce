@@ -16,12 +16,13 @@ export interface NavGroup {
 }
 
 export interface NavItem {
-    title: string;
+    name: string;
     href: string;
     icon?: LucideIcon | null;
     isActive?: boolean;
-    subCategories?: {
-        title: string;
+    subcategories?: {
+      id: string;
+        name: string;
         href: string;
         icon?: LucideIcon | null;
     }[];

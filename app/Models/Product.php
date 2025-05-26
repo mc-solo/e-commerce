@@ -13,17 +13,12 @@ class Product extends Model
     use HasFactory;
     protected $appends = ['image_url'];
 
-    // protected $casts = [
-    //     'images' => 'array',
-        
-    // ];
-
     protected $fillable = [
         'user_id',
         'condition',
         'location',
         'title',
-        'category',
+        'subcategory_id',
         'brand',
         'price',
         'description',
@@ -33,28 +28,36 @@ class Product extends Model
         'rating_count'
     ];
 
-    public function user(){
+    public function user()
+    {
         return $this->belongsTo(User::class);
     }
-    public function images(){
-        return $this->hasMany(ProductImage::class );
+    public function images()
+    {
+        return $this->hasMany(ProductImage::class);
     }
-
-    public function getImageUrlAttribute(): ?string {
+    public function subcategories()
+    {
+        return $this->belongsToMany(Subcategory::class);
+    }
+    public function getImageUrlAttribute(): ?string
+    {
         $image = $this->primaryImage()->first();
 
         return $image
-         ? Storage::url($image->path)
-         : null;
+            ? Storage::url($image->path)
+            : null;
     }
     // get only primary thumbnail image
-    public function primaryImage(){
+    public function primaryImage()
+    {
         return $this->hasOne(ProductImage::class, 'product_id', 'id')->where('is_primary', true);
     }
 
-    protected static function  booted() {
+    protected static function  booted()
+    {
 
-        static::saved(function ($product){
+        static::saved(function ($product) {
             Cache::tags(['products'])->flush();
         });
 
@@ -62,5 +65,4 @@ class Product extends Model
             Cache::tags(['products'])->flush();
         });
     }
-
 }

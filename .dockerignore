@@ -1,0 +1,13 @@
+.git/
+node_modules/
+npm-debug.log
+Dockerfile
+vendor/
+public/storage
+storage/logs/
+storage/framework/cache/
+storage/framework/sessions/
+storage/framework/views/
+.env
+docker-compose.yml
+*.md

@@ -21,17 +21,7 @@ class ProductFactory extends Factory
 
     public function definition(): array
     {
-        $categories = [
-            'electronics',
-            'fashion',
-            'automotive',
-            'houses',
-            'home appliances',
-            'services',
-            'jobs',
-            'books',
-            'others',
-        ];
+        $categories =  \Illuminate\Support\Facades\DB::table('subcategories')->pluck('id')->toArray();
 
         $titles = [
             'Wireless Bluetooth Headphones',
@@ -58,7 +48,7 @@ class ProductFactory extends Factory
             'condition' => $this->faker->randomElement(['New', 'Used']),
             'location' => $this->faker->city(),
             'title' => $this->faker->randomElement($titles),
-            'category' => $this->faker->randomElement($categories),
+            'subcategory_id' => $this->faker->randomElement($categories),
             'brand' => $this->faker->randomElement($brands),
             'price' => $this->faker->randomFloat(2, 10, 1000),
             'description' => $this->faker->text(200),

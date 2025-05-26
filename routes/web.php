@@ -12,28 +12,31 @@ Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('landing.page');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::class . ':user'])->group(function () {
+    // Regular user routes
 
-});
+    Route::get('user/sales-insights', [ItemCrudController::class, 'index'])->name('sales-insights');
+       // our products home page
+    Route::get('home/{query?}', [HomeController::class, 'index'])->name('home');
 
-
-Route::middleware('auth')->group(function () {
     // this is the route for the user to see their sales insights and perform cruds
     Route::get('user/sales-insights', [SalesAnalyticsController::class, 'index'])->name('sales-insights');
 
 
+    // Product routes
     Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
     Route::post('products', [ProductController::class, 'store'])->name('products.store');
     Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
     Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
     Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
     Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
-
-
-    // our products home page
-    Route::get('home', [HomeController::class, 'index'])->name('home');
-
-    //Master Admin 
+    // Product subcategory routes
+    Route::get('/{category}/{subcategory}/{id}', [ProductController::class, 'showSubcategory']) ->where([
+        'id' => '[0-9]+'
+    ]);
+});
+Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::class . ':master_admin'])->group(function () {
+    // Admin routes
     Route::get('dashboard', [AdminHomeController::class, 'dashboard'])->name('dashboard');
     Route::get('users', [AdminHomeController::class, 'users'])->name('users');
     Route::post('/users', [AdminHomeController::class, 'store'])->name('users.store');

@@ -42,6 +42,7 @@ class ProductController extends Controller
                 'name' => $product->user->name,
                 'email' => $product->user->email,
             ],
+
             // dd($product->images),
             'image' => $product->images->map(function ($img) {
                 return [
@@ -100,6 +101,7 @@ class ProductController extends Controller
 
             // save multiple image uploads to product_images table
             foreach ($validated['images'] as $idx => $file) {
+
                 $path = $file->store('products', 'public');  // use public disk
                 $product->images()->create([
                     'path' => $path,
@@ -110,6 +112,7 @@ class ProductController extends Controller
 
             return $product;
         });
+
 
         return redirect()
             ->route('products.show', $product)
@@ -252,4 +255,49 @@ class ProductController extends Controller
 
     //     return redirect()->route('home')->with('success', 'Product deleted');
     // }
+
+    public function showSubcategory($category, $subcategory,$id)
+    {
+        $term = $id;
+
+        $page = request()->input('page', 1);
+
+        $cacheKey = "subcategory.products."
+              . md5($category . '.' . $subcategory . '.' . $term)
+              . ".page{$page}";
+
+        $cacheTtlSeconds = 120; // cache duration: 2 minutes
+
+        $paginator = \Illuminate\Support\Facades\Cache::tags(['products'])
+            ->remember(
+            $cacheKey,
+            $cacheTtlSeconds,
+            function () use ( $term) {
+                // base query: filter by category and subcategory
+                $query = Product::with('images')
+                ->latest();
+
+                if (!empty($term)) {
+                $query->where(function ($sub) use ($term) {
+                    $sub->where('subcategory_id', $term);
+                });
+                }
+
+                return $query->select('id','title','price','brand')
+                     ->paginate(30)
+                     ->appends(['q' => $term]);
+            }
+            );
+            return Inertia::render('home', [
+            'products'   => $paginator->items(),
+            'pagination' => [
+                'total'        => $paginator->total(),
+                'per_page'     => $paginator->perPage(),
+                'current_page'=> $paginator->currentPage(),
+                'last_page'    => $paginator->lastPage(),
+            ],
+            // 'search'     => $term,
+        ]);
+    
+    }
 }
