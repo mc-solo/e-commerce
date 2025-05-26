@@ -1,7 +1,17 @@
-// import React from 'react';
+'use client';
+
 import { NavFooter } from '@/components/nav-footer';
 import { NavUser } from '@/components/nav-user';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
@@ -14,8 +24,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { CandlestickChart, Binoculars } from 'lucide-react';
-import { usePage } from '@inertiajs/react'
-
+import { usePage } from '@inertiajs/react';
 
 const footerNavItems: NavItem[] = [
   {
@@ -30,7 +39,6 @@ const footerNavItems: NavItem[] = [
   },
 ];
 
-// Helper to get icon component by name
 function getLucideIcon(name?: string) {
   if (!name) return null;
   // @ts-ignore
@@ -53,20 +61,17 @@ export function AppSidebar() {
       <SidebarHeader className="mx-auto py-3 border-b">
         <div className="flex items-center justify-between">
           {currentSubmenu ? (
-            <button
+            <SidebarMenuButton
               onClick={() => setCurrentSubmenu(null)}
               className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-accent hover:text-accent-foreground transition-all duration-200"
             >
-              {getLucideIcon('ChevronRight') && (
-                // @ts-ignore
-                <LucideIcons.ChevronRight className="h-4 w-4 rotate-180 transform transition-transform duration-200" />
-              )}
+              <LucideIcons.ChevronRight className="h-4 w-4 rotate-180 transform transition-transform duration-200" />
               {state !== "collapsed" && (
                 <span className="text-sm font-medium">Back</span>
               )}
-            </button>
+            </SidebarMenuButton>
           ) : (
-            <Link href="/home" prefetch className="flex items-center space-x-2 ">
+            <Link href="/home" prefetch className="flex items-center space-x-2">
               <AppLogo isCollapsed={state === "collapsed"} />
             </Link>
           )}
@@ -77,8 +82,8 @@ export function AppSidebar() {
         {/* Main Categories Panel */}
         <div
           className={`absolute w-full h-full transition-transform duration-300 ease-in-out transform ${currentSubmenu && state !== "collapsed"
-              ? '-translate-x-full opacity-0'
-              : 'translate-x-0 opacity-100'
+            ? '-translate-x-full opacity-0'
+            : 'translate-x-0 opacity-100'
             }`}
         >
           <SidebarMenu className="mt-3">
@@ -90,7 +95,7 @@ export function AppSidebar() {
                     <TooltipProvider>
                       <Tooltip open={state === "collapsed" ? undefined : false}>
                         <TooltipTrigger asChild>
-                          <button
+                          <SidebarMenuButton
                             onClick={() => {
                               if (state === "collapsed") {
                                 toggleSidebar();
@@ -98,28 +103,22 @@ export function AppSidebar() {
                                 setCurrentSubmenu(item.name);
                               }
                             }}
-                            className={`w-full rounded-md transition-all duration-200 hover:bg-accent hover:text-accent-foreground ${currentSubmenu === item.name ? 'bg-accent' : ''
-                              }`}
+                            className={`w-full justify-between pr-3 rounded-md transition-all duration-200 hover:bg-accent hover:text-accent-foreground ${currentSubmenu === item.name ? 'bg-accent' : ''}`}
                           >
-                            <SidebarMenuButton className="justify-between pr-3">
-                              <div className="flex items-center gap-4">
-                                <div className="rounded-sm text-primary">
-                                  {Icon && (
-                                    <div className="p-1 rounded-sm bg-primary/10 text-primary">
-                                      <Icon className="h-6 w-6" />
-                                    </div>
-                                  )}
+                            <div className="flex items-center gap-4">
+                              {Icon && (
+                                <div className="p-1 rounded-sm bg-primary/10 text-primary">
+                                  <Icon className="h-6 w-6" />
                                 </div>
-                                {state !== "collapsed" && (
-                                  <span className="text-sm">{item.name}</span>
-                                )}
-                              </div>
-                              {state !== "collapsed" && getLucideIcon('ChevronRight') && (
-                                // @ts-ignore
-                                <LucideIcons.ChevronRight className="h-4 w-4 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
                               )}
-                            </SidebarMenuButton>
-                          </button>
+                              {state !== "collapsed" && (
+                                <span className="text-sm">{item.name}</span>
+                              )}
+                            </div>
+                            {state !== "collapsed" && (
+                              <LucideIcons.ChevronRight className="h-4 w-4 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
+                            )}
+                          </SidebarMenuButton>
                         </TooltipTrigger>
                         <TooltipContent side="right" sideOffset={5}>
                           <p>{item.name}</p>
@@ -135,9 +134,11 @@ export function AppSidebar() {
                             className="w-full rounded-md transition-colors duration-200 hover:bg-accent hover:text-accent-foreground"
                           >
                             <SidebarMenuButton className="gap-3">
-                              <div className="p-1 rounded-sm bg-primary/10 text-primary">
-                                {Icon && <Icon className="h-4 w-4" />}
-                              </div>
+                              {Icon && (
+                                <div className="p-1 rounded-sm bg-primary/10 text-primary">
+                                  <Icon className="h-4 w-4" />
+                                </div>
+                              )}
                               {state !== "collapsed" && (
                                 <span className="text-sm font-medium">{item.name}</span>
                               )}
@@ -186,19 +187,7 @@ export function AppSidebar() {
               </div>
 
               <div className="space-y-1 py-2">
-                {/* {categories.find(i => i.name === currentSubmenu)?.subcategories?.map((sub) => (
-                  <SidebarMenuItem key={sub.name}>
-                    <Link 
-                      href={`${sub.href}/${sub.id}`} 
-                      className="w-full rounded-md transition-all duration-200 hover:bg-accent hover:text-accent-foreground"
-                    >
-                      <SidebarMenuButton className="pl-10 pr-3 py-2">
-                        <span className="text-sm">{sub.name}</span>
-                      </SidebarMenuButton>
-                    </Link>
-                  </SidebarMenuItem>
-                ))} */}
-                {categories.find(i => i.name === currentSubmenu)?.subcategories?.map((sub) => (
+                {currentItem?.subcategories?.map((sub) => (
                   <SidebarMenuItem key={sub.name}>
                     <Link
                       href={`/${currentSubmenu.toLowerCase()}/${sub.name.toLowerCase()}/${sub.id}`}
@@ -216,8 +205,8 @@ export function AppSidebar() {
         )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-border ">
-        <div className="flex flex-col gap-1 ">
+      <SidebarFooter className="border-t border-border">
+        <div className="flex flex-col gap-1">
           <NavFooter items={footerNavItems} className="mt-auto" />
           <NavUser />
         </div>

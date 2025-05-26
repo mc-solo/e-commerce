@@ -1,16 +1,17 @@
 import AppLayout from '@/layouts/app-layout';
-import { useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useForm, usePage } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { NavItem } from '@/types';
 
-type Category = 'electronics' | 'fashion' | 'automotive' | 'houses' | 'home_appliances' | 'services' | 'jobs' | 'books' | 'others';
+// type Category = 'electronics' | 'fashion' | 'automotive' | 'houses' | 'home_appliances' | 'services' | 'jobs' | 'books' | 'others';
 
-const categories: Category[] = ['electronics', 'fashion', 'automotive', 'houses', 'home_appliances', 'services', 'jobs', 'books', 'others'];
+// const categories: Category[] = ['electronics', 'fashion', 'automotive', 'houses', 'home_appliances', 'services', 'jobs', 'books', 'others'];
 
 export default function ProductCreateForm() {
     const { data, setData, post, processing, errors } = useForm({
         title: '',
-        category: '' as Category,
+        subcategory_id: '',
         brand: '',
         price: '',
         description: '',
@@ -21,12 +22,14 @@ export default function ProductCreateForm() {
 
     const [currentStep, setCurrentStep] = useState(1);
     const [previews, setPreviews] = useState<string[]>([]);
+    const { props } = usePage<{ categories: NavItem[] }>();
+    const categories = useMemo(() => props.categories, [props.categories]);
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
         if (data.images.length + files.length > 10) return;
         setData('images', [...data.images, ...files]);
-        
+
         const newPreviews = files.map(file => URL.createObjectURL(file));
         setPreviews([...previews, ...newPreviews]);
     };
@@ -92,19 +95,19 @@ export default function ProductCreateForm() {
                                         <div className="space-y-2">
                                             <label className="text-sm font-medium text-foreground">Category</label>
                                             <select
-                                                value={data.category}
-                                                onChange={(e) => setData('category', e.target.value as Category)}
+                                                value={data.subcategory_id}
+                                                onChange={(e) => setData('subcategory_id', e.target.value)}
                                                 className="w-full rounded-lg border bg-card px-4 py-3 text-foreground focus:border-primary focus:ring-2 focus:ring-primary"
                                                 required
                                             >
                                                 <option value="">Select a category</option>
                                                 {categories.map((category) => (
-                                                    <option key={category} value={category}>
-                                                        {category.charAt(0).toUpperCase() + category.slice(1)}
+                                                    <option key={category.name} value={category.id}>
+                                                        {category.name.charAt(0).toUpperCase() + category.name.slice(1)}
                                                     </option>
                                                 ))}
                                             </select>
-                                            {errors.category && <p className="text-sm text-destructive">{errors.category}</p>}
+                                            {errors.subcategory_id && <p className="text-sm text-destructive">{errors.subcategory_id}</p>}
                                         </div>
 
                                         <div className="space-y-2">

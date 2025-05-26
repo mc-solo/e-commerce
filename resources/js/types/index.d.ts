@@ -2,57 +2,58 @@ import { LucideIcon } from 'lucide-react';
 import type { Config } from 'ziggy-js';
 
 export interface Auth {
-    user: User;
+  user: User;
 }
 
 export interface BreadcrumbItem {
-    title: string;
-    href: string;
+  title: string;
+  href: string;
 }
 
 export interface NavGroup {
-    title: string;
-    items: NavItem[];
+  title: string;
+  items: NavItem[];
 }
 
 export interface NavItem {
+  id?: string;
+  name: string;
+  href: string;
+  icon?: LucideIcon | null;
+  isActive?: boolean;
+  subcategories?: {
+    id: string;
     name: string;
     href: string;
     icon?: LucideIcon | null;
-    isActive?: boolean;
-    subcategories?: {
-      id: string;
-        name: string;
-        href: string;
-        icon?: LucideIcon | null;
-    }[];
+  }[];
 }
 
 export interface SharedData {
-    name: string;
-    quote: { message: string; author: string };
-    auth: Auth;
-    ziggy: Config & { location: string };
-    sidebarOpen: boolean;
-    [key: string]: unknown;
+  name: string;
+  quote: { message: string; author: string };
+  auth: Auth;
+  ziggy: Config & { location: string };
+  sidebarOpen: boolean;
+  [key: string]: unknown;
 }
 
 export interface User {
-    id: number;
-    name: string;
-    email: string;
-    phone_number: string;
-    avatar?: string;
-    email_verified_at: string | null;
-    created_at: string;
-    updated_at: string;
-    roles?: Role[];
-    [key: string]: unknown; // This allows for additional properties...
+  id: number;
+  name: string;
+  email: string;
+  phone_number: string;
+  avatar?: string;
+  email_verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+  roles?: Role[];
+  [key: string]: unknown; // This allows for additional properties...
 }
 
 export interface Role {
-    id: number;
-    name: String;
+  id: number;
+  name: String;
 }
 
 
@@ -102,14 +103,14 @@ export interface UserFormData {
 }
 
 export interface Product {
-    id: number;
-    title: string;
-    price: number;
-    images: Array<{url: string}>;
-    brand?: string;
-    location?: string;
-    sales: number;
-    stock: number;
+  id: number;
+  title: string;
+  price: number;
+  images: Array<{ url: string }>;
+  brand?: string;
+  location?: string;
+  sales: number;
+  stock: number;
 }
 
 export interface Order {
