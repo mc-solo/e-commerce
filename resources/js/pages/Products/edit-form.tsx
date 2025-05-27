@@ -48,7 +48,7 @@ export default function EditForm({ product }: pageProps) {
     //     images: [] as File[],
     //     removedImages: [] as number[],
     // });
-     const { data, setData, post, processing, errors, reset } = useForm({
+    const { data, setData, post, processing, errors, reset } = useForm({
         _method: 'PUT',
         title: product.title,
         category: product.category,
@@ -91,13 +91,13 @@ export default function EditForm({ product }: pageProps) {
         const previewToRemove = previews[index];
         const newPreviews = [...previews];
         newPreviews.splice(index, 1);
-        
+
         if (previewToRemove.id) {
             // Existing image - mark for removal
             setData('removed_images', [...data.removed_images, previewToRemove.id]);
         } else if (previewToRemove.file) {
             // New image - remove from files array
-            const fileIndex = data.images.findIndex(file => 
+            const fileIndex = data.images.findIndex(file =>
                 file.name === previewToRemove.file?.name
             );
             if (fileIndex !== -1) {
@@ -106,16 +106,16 @@ export default function EditForm({ product }: pageProps) {
                 setData('images', newFiles);
             }
         }
-        
+
         setPreviews(newPreviews);
     };
-    
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        
+
         // Create FormData for file upload
         const formData = new FormData();
-        
+
         // Append all regular fields
         formData.append('title', data.title);
         formData.append('category', data.category);
@@ -124,17 +124,17 @@ export default function EditForm({ product }: pageProps) {
         formData.append('description', data.description);
         formData.append('condition', data.condition);
         formData.append('location', data.location);
-        
+
         // Append removed images
         data.removed_images.forEach(id => {
             formData.append('removed_images[]', id.toString());
         });
-        
+
         // Append new images
         data.images.forEach(file => {
             formData.append('images[]', file);
         });
-        
+
         // Use Inertia's put method with FormData
         post(route('products.update', product.id), {
             forceFormData: true,
@@ -153,54 +153,63 @@ export default function EditForm({ product }: pageProps) {
                             {/* Left Column */}
                             <div className="space-y-6">
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Item Name *</label>
-                                    <input
-                                        value={data.title}
-                                        onChange={(e) => setData('title', e.target.value)}
-                                        className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
-                                        required
-                                    />
+                                    <label className="text-foreground text-sm font-medium">Item Name *
+
+                                        <input
+                                            name='title'
+                                            value={data.title}
+                                            onChange={(e) => setData('title', e.target.value)}
+                                            className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
+                                            required
+                                        />
+                                    </label>
                                     {errors.title && <p className="text-destructive text-sm">{errors.title}</p>}
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Category *</label>
-                                    <select
-                                        value={data.category}
-                                        onChange={(e) => setData('category', e.target.value)}
-                                        className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
-                                        required
-                                    >
-                                        <option value="">Select a category</option>
-                                        {categories.map((category) => (
-                                            <option key={category.id} value={category.id}>
-                                                {category.name.charAt(0).toUpperCase() + category.name.slice(1)}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {errors.category && <p className="text-destructive text-sm">{errors.category}</p>}
+                                    <label className="text-foreground text-sm font-medium">Category *
+                                        <select
+                                            name='category'
+                                            value={data.category}
+                                            onChange={(e) => setData('category', e.target.value)}
+                                            className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
+                                            required
+                                        >
+                                            <option value="">Select a category</option>
+                                            {categories.map((category) => (
+                                                <option key={category.id} value={category.id}>
+                                                    {category.name.charAt(0).toUpperCase() + category.name.slice(1)}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {errors.category && <p className="text-destructive text-sm">{errors.category}</p>}
+                                    </label>
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Brand *</label>
-                                    <input
-                                        value={data.brand}
-                                        onChange={(e) => setData('brand', e.target.value)}
-                                        className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
-                                        required
-                                    />
-                                    {errors.brand && <p className="text-destructive text-sm">{errors.brand}</p>}
+                                    <label className="text-foreground text-sm font-medium">Brand *
+                                        <input
+                                            name='brand'
+                                            value={data.brand}
+                                            onChange={(e) => setData('brand', e.target.value)}
+                                            className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
+                                            required
+                                        />
+                                        {errors.brand && <p className="text-destructive text-sm">{errors.brand}</p>}
+                                    </label>
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Price ($) *</label>
+                                    <label className="text-foreground text-sm font-medium">Price ($) *
                                     <input
+                                        name='price'
                                         type="number"
                                         value={data.price}
                                         onChange={(e) => setData('price', e.target.value)}
                                         className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
                                         required
                                     />
+                                    </label>
                                     {errors.price && <p className="text-destructive text-sm">{errors.price}</p>}
                                 </div>
                             </div>
@@ -208,8 +217,9 @@ export default function EditForm({ product }: pageProps) {
                             {/* Right Column */}
                             <div className="space-y-6">
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Condition</label>
+                                    <label className="text-foreground text-sm font-medium">Condition *
                                     <select
+                                        name='condition'
                                         value={data.condition}
                                         onChange={(e) => setData('condition', e.target.value as 'new' | 'used' | 'refurbished')}
                                         className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
@@ -218,36 +228,42 @@ export default function EditForm({ product }: pageProps) {
                                         <option value="used">Used</option>
                                         <option value="refurbished">Refurbished</option>
                                     </select>
+                                    </label>
+                                    {errors.condition && <p className="text-destructive text-sm">{errors.condition}</p>}
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Location *</label>
+                                    <label className="text-foreground text-sm font-medium">Location *
                                     <input
+                                        name='location'
                                         value={data.location}
                                         onChange={(e) => setData('location', e.target.value)}
                                         className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
                                         required
                                     />
+                                    </label>
                                     {errors.location && <p className="text-destructive text-sm">{errors.location}</p>}
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Description</label>
+                                    <label className="text-foreground text-sm font-medium">Description *
                                     <textarea
+                                        name='description'
                                         value={data.description}
                                         onChange={(e) => setData('description', e.target.value)}
                                         rows={5}
                                         className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
                                     />
+                                    </label>
                                     {errors.description && <p className="text-destructive text-sm">{errors.description}</p>}
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Photos *</label>
+                                    <label className="text-foreground text-sm font-medium">Photos *
                                     <div className="bg-muted/50 relative rounded-xl border-2 border-dashed p-8 text-center">
                                         <input
                                             type="file"
-                                            // name="images[]"
+                                            name='images[]'
                                             multiple
                                             onChange={handleImageChange}
                                             accept="image/*"
@@ -263,7 +279,7 @@ export default function EditForm({ product }: pageProps) {
                                         </div>
                                     </div>
                                     {errors.images && <p className="text-destructive text-sm">{errors.images}</p>}
-
+                                    </label>
                                     <div className="mt-4 grid grid-cols-3 gap-4">
                                         {previews.map((preview, index) => (
                                             <div key={index} className="group relative aspect-square overflow-hidden rounded-lg shadow-sm">
