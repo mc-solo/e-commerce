@@ -14,6 +14,7 @@ import {
   ArrowsPointingOutIcon,
 } from '@heroicons/react/24/outline';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Link } from '@inertiajs/react';
 
 const ProductDetails: React.FC<{ product: any }> = ({ product: serverProduct }) => {
   const [isFavorite, setIsFavorite] = useState(false);
@@ -195,11 +196,11 @@ const ProductDetails: React.FC<{ product: any }> = ({ product: serverProduct }) 
         {/* Header */}
         <header className="sticky top-0 z-50 border-b border-black/10 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-background">
           <div className="container mx-auto flex h-16 items-center justify-between px-4">
-            <a href={route('home')}>
+            <Link href={route('home')} prefetch>
               <button className="rounded-lg p-2 transition-all hover:bg-black/5 dark:hover:bg-white/10">
                 <HomeIcon className="h-6 w-6 text-black dark:text-white" />
               </button>
-            </a>
+            </Link>
             <h1 className="max-w-[50vw] truncate text-3xl font-medium text-black dark:text-white">{product.title}</h1>
             <button
               onClick={() => setIsFavorite(!isFavorite)}
