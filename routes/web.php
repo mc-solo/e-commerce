@@ -12,12 +12,10 @@ Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('landing.page');
 
+Route::get('home/{query?}', [HomeController::class, 'index'])->name('home');
 Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::class . ':user'])->group(function () {
-    // Regular user routes
 
-    Route::get('user/sales-insights', [ItemCrudController::class, 'index'])->name('sales-insights');
-       // our products home page
-    Route::get('home/{query?}', [HomeController::class, 'index'])->name('home');
+    // our products home page
 
     // this is the route for the user to see their sales insights and perform cruds
     Route::get('user/sales-insights', [SalesAnalyticsController::class, 'index'])->name('sales-insights');
@@ -31,7 +29,7 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::clas
     Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
     Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
     // Product subcategory routes
-    Route::get('/{category}/{subcategory}/{id}', [ProductController::class, 'showSubcategory']) ->where([
+    Route::get('/{category}/{subcategory}/{id}', [ProductController::class, 'showSubcategory'])->where([
         'id' => '[0-9]+'
     ]);
 });
