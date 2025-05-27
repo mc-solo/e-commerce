@@ -34,7 +34,7 @@ export function AppSidebarHeader({
     const { auth } = props;
     const currentUrl = window.location.pathname;
     const isCreateRoute = currentUrl.endsWith('/products/create');
-    const isAuthenticated = !!auth.user;
+    const isAuthenticated = auth.user && auth.user.id;
     const [isSearchOpen, setSearchOpen] = useState(false);
 
     return (

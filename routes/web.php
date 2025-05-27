@@ -6,18 +6,15 @@ use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\Products\ProductController;
-use App\Http\Controllers\Auth\OAuthController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('landing.page');
 
+Route::get('home/{query?}', [HomeController::class, 'index'])->name('home');
 Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::class . ':user'])->group(function () {
-    // Regular user routes
 
-    Route::get('user/sales-insights', [ItemCrudController::class, 'index'])->name('sales-insights');
-       // our products home page
-    Route::get('home/{query?}', [HomeController::class, 'index'])->name('home');
+    // our products home page
 
     // this is the route for the user to see their sales insights and perform cruds
     Route::get('user/sales-insights', [SalesAnalyticsController::class, 'index'])->name('sales-insights');
@@ -31,7 +28,7 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::clas
     Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
     Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
     // Product subcategory routes
-    Route::get('/{category}/{subcategory}/{id}', [ProductController::class, 'showSubcategory']) ->where([
+    Route::get('/{category}/{subcategory}/{id}', [ProductController::class, 'showSubcategory'])->where([
         'id' => '[0-9]+'
     ]);
 });
@@ -44,9 +41,7 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::clas
     Route::delete('/users/{user}', [AdminHomeController::class, 'destroy'])->name('users.destroy');
 });
 
-Route::get('/auth/redirect', [OAuthController::class, 'redirectToGoogle'])->name('auth.google.redirect');
 
-Route::get('/auth/callback', [OAuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
 
 require __DIR__ . '/settings.php';
 require __DIR__ . '/auth.php';
