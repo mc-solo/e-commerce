@@ -1,5 +1,6 @@
 import { Icon } from '@/components/icon';
-import { SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { type NavItem } from '@/types';
 import { type ComponentPropsWithoutRef } from 'react';
 
@@ -10,21 +11,37 @@ export function NavFooter({
 }: ComponentPropsWithoutRef<typeof SidebarGroup> & {
     items: NavItem[];
 }) {
+    const { state } = useSidebar();
+    const isCollapsed = state === 'collapsed';
+    
     return (
         <SidebarGroup {...props} className={`group-data-[collapsible=icon]:p-0 ${className || ''}`}>
             <SidebarGroupContent>
                 <SidebarMenu>
                     {items.map((item) => (
                         <SidebarMenuItem key={item.name}>
-                            <SidebarMenuButton
-                                asChild
-                                className="text-neutral-600 hover:text-neutral-800 dark:text-neutral-300 dark:hover:text-neutral-100"
-                            >
-                                <a href={item.href}  rel="noopener noreferrer">
-                                    {item.icon && <Icon iconNode={item.icon} className="h-5 w-5" />}
-                                    <span>{item.name}</span>
-                                </a>
-                            </SidebarMenuButton>
+                            <TooltipProvider>
+                                <Tooltip open={isCollapsed ? undefined : false}>
+                                    <TooltipTrigger asChild>
+                                        <SidebarMenuButton
+                                            asChild
+                                            className="text-neutral-600 hover:text-neutral-800 dark:text-neutral-300 dark:hover:text-neutral-100"
+                                        >
+                                            <a href={item.href} rel="noopener noreferrer" className="flex items-center gap-3">
+                                                {item.icon && (
+                                                    <div className="flex items-center justify-center">
+                                                        <Icon iconNode={item.icon} className="h-5 w-5" />
+                                                    </div>
+                                                )}
+                                                {!isCollapsed && <span>{item.name}</span>}
+                                            </a>
+                                        </SidebarMenuButton>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="right" sideOffset={5}>
+                                        <p>{item.name}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            </TooltipProvider>
                         </SidebarMenuItem>
                     ))}
                 </SidebarMenu>
