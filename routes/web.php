@@ -6,7 +6,6 @@ use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\Products\ProductController;
-use App\Http\Controllers\Auth\OAuthController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
@@ -42,9 +41,7 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::clas
     Route::delete('/users/{user}', [AdminHomeController::class, 'destroy'])->name('users.destroy');
 });
 
-Route::get('/auth/redirect', [OAuthController::class, 'redirectToGoogle'])->name('auth.google.redirect');
 
-Route::get('/auth/callback', [OAuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
 
 require __DIR__ . '/settings.php';
 require __DIR__ . '/auth.php';
