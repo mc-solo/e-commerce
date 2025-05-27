@@ -130,18 +130,17 @@ class ProductController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-       $validated = $request->validate([
-        'title' => 'required|string|max:255',
-        'category' => 'required|exists:categories,id',
-        'brand' => 'required|string|max:255',
-        'price' => 'required|numeric|min:0',
-        'description' => 'nullable|string',
-        'condition' => 'required|in:new,used,refurbished',
-        'location' => 'required|string|max:255',
-        'images.*' => 'nullable|image|max:4096',
-        'removed_images.*' => 'nullable|integer|exists:product_images,id',
-    ]);
-
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'category' => 'required|exists:categories,id',
+            'brand' => 'required|string|max:255',
+            'price' => 'required|numeric|min:0',
+            'description' => 'nullable|string',
+            'condition' => 'required|in:new,used,refurbished',
+            'location' => 'required|string|max:255',
+            'images.*' => 'nullable|image|max:4096',
+            'removed_images.*' => 'nullable|integer|exists:product_images,id',
+        ]);
 
         DB::transaction(function () use ($validated, $request, $product) {
             $product->update([
@@ -154,11 +153,22 @@ class ProductController extends Controller
                 'location' => Arr::get($validated, 'location', $product->location),
             ]);
 
-
             // Handle image removal
-            // Remove specified images
-            if (!empty($validated['removedImages'])) {
-                $product->images()->whereIn('id', $validated['removedImages'])->delete();
+            if (!empty($validated['removed_images'])) {
+                $imagesToDelete = $product->images()->whereIn('id', $validated['removed_images'])->get();
+                
+                // Delete files from storage first
+                foreach ($imagesToDelete as $image) {
+                    try {
+                        Storage::disk('public')->delete($image->path);
+                    } catch (\Exception $e) {
+                        // Log the error but continue with database deletion
+                        \Log::error("Failed to delete image file: " . $image->path . " - " . $e->getMessage());
+                    }
+                }
+                
+                // Then delete from database
+                $product->images()->whereIn('id', $validated['removed_images'])->delete();
             }
 
             // Add new images
@@ -173,6 +183,7 @@ class ProductController extends Controller
                     ]);
                 }
             }
+            
             // Ensure at least one image remains and set primary
             $remainingImages = $product->images()->orderBy('position')->get();
             if ($remainingImages->isEmpty()) {
