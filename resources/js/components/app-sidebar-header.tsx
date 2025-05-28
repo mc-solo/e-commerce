@@ -1,13 +1,13 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { SidebarTrigger } from '@/components/ui/sidebar';
 import { type BreadcrumbItem as BreadcrumbItemType } from '@/types';
 import { BellIcon, ChatBubbleLeftIcon, MagnifyingGlassIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { PageProps } from '@inertiajs/core';
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import SearchBox from './search-bar';
+import { LanguageDropdown } from './language-dropdown';
 
 interface User {
     id: number;
@@ -44,7 +44,7 @@ export function AppSidebarHeader({
                 <div className="block md:hidden">
                     {/* First Row */}
                     <div className="flex h-16 items-center justify-between px-4">
-                        <SidebarTrigger />
+                        <div className="w-8"></div> {/* Empty space where sidebar trigger was */}
                         <div className="flex-1 text-center">
                             {!isAuthenticated && (
                                 <Button variant="outline" asChild>
@@ -61,6 +61,7 @@ export function AppSidebarHeader({
                                     <Button variant="ghost" size="icon" aria-label="Messages">
                                         <ChatBubbleLeftIcon className="h-5 w-5" />
                                     </Button>
+                                    <LanguageDropdown />
                                 </>
                             ) : (
                                 <Button asChild>
@@ -79,9 +80,9 @@ export function AppSidebarHeader({
 
                 {/* Desktop Layout (md and above) */}
                 <div className="hidden h-16 items-center justify-between gap-4 px-4 md:flex md:px-6">
-                    {/* Left Section - Sidebar Trigger */}
-                    <div className="flex items-center">
-                        <SidebarTrigger />
+                    {/* Left Section - Empty space where sidebar trigger was */}
+                    <div className="flex items-center w-8">
+                        {/* Sidebar trigger removed */}
                     </div>
 
                     {/* Center Section - Search */}
@@ -111,6 +112,7 @@ export function AppSidebarHeader({
                                     <Button variant="ghost" size="icon" aria-label="Messages">
                                         <ChatBubbleLeftIcon className="h-5 w-5" />
                                     </Button>
+                                    <LanguageDropdown />
                                 </div>
                             </>
                         ) : (
