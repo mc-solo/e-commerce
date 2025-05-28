@@ -16,11 +16,11 @@ class RoleMiddleware
         }
 
         $userRoles = Auth::user()->roles->pluck('name')->toArray();
-// dump($userRoles, $roles);
+
         // Check if any of the user's roles match the required roles
-        // if (count(array_intersect($userRoles, $roles)) === 0) {
-        //     return abort(403, 'Forbidden access');
-        // }
+        if (count(array_intersect($userRoles, $roles)) === 0) {
+            return abort(403, 'Forbidden access');
+        }
 
         return $next($request);
     }
