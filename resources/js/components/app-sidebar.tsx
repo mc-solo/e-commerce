@@ -2,6 +2,7 @@
 
 import { NavFooter } from '@/components/nav-footer';
 import { NavUser } from '@/components/nav-user';
+import { MobileSidebarTrigger } from '@/components/mobile-sidebar-trigger';
 import {
     Sidebar,
     SidebarContent,
@@ -42,16 +43,19 @@ function getLucideIcon(name?: string) {
 
 export function AppSidebar() {
     const [currentSubmenu, setCurrentSubmenu] = useState<string | null>(null);
-    const { state, toggleSidebar } = useSidebar();
+    const { state, toggleSidebar, openMobile, setOpenMobile } = useSidebar();
     const { props } = usePage<{ categories: NavItem[] }>();
     const categories = useMemo(() => props.categories, [props.categories]);
 
     const currentItem = useMemo(() => categories.find((i) => i.name === currentSubmenu), [categories, currentSubmenu]);
 
     return (
-        <Sidebar collapsible="icon" variant="sidebar">
-            <SidebarHeader className="mx-auto border-b py-3">
-                {currentSubmenu ? (
+        <>
+            {/* Mobile Sidebar Trigger - only visible on mobile */}
+            <MobileSidebarTrigger onClick={() => setOpenMobile(true)} />
+            <Sidebar collapsible="icon" variant="sidebar">
+                <SidebarHeader className="mx-auto border-b py-3">
+                    {currentSubmenu ? (
                     <div className="flex items-center justify-between">
                         <SidebarMenuButton
                             onClick={() => setCurrentSubmenu(null)}
@@ -209,5 +213,6 @@ export function AppSidebar() {
                 </div>
             </SidebarFooter>
         </Sidebar>
+        </>
     );
 }
