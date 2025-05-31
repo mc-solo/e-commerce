@@ -97,9 +97,7 @@ export default function EditForm({ product }: pageProps) {
             setData('removed_images', [...data.removed_images, previewToRemove.id]);
         } else if (previewToRemove.file) {
             // New image - remove from files array
-            const fileIndex = data.images.findIndex(file =>
-                file.name === previewToRemove.file?.name
-            );
+            const fileIndex = data.images.findIndex((file) => file.name === previewToRemove.file?.name);
             if (fileIndex !== -1) {
                 const newFiles = [...data.images];
                 newFiles.splice(fileIndex, 1);
@@ -126,12 +124,12 @@ export default function EditForm({ product }: pageProps) {
         formData.append('location', data.location);
 
         // Append removed images
-        data.removed_images.forEach(id => {
+        data.removed_images.forEach((id) => {
             formData.append('removed_images[]', id.toString());
         });
 
         // Append new images
-        data.images.forEach(file => {
+        data.images.forEach((file) => {
             formData.append('images[]', file);
         });
 
@@ -148,15 +146,15 @@ export default function EditForm({ product }: pageProps) {
                 <div className="bg-background rounded-lg p-8 shadow-lg">
                     <h2 className="text-muted-foreground mb-8 text-center text-3xl font-bold">Update this item</h2>
 
-                    <form onSubmit={handleSubmit} encType='multipart/form-data' className="space-y-8">
+                    <form onSubmit={handleSubmit} encType="multipart/form-data" className="space-y-8">
                         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                             {/* Left Column */}
                             <div className="space-y-6">
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Item Name *
-
+                                    <label className="text-foreground text-sm font-medium">
+                                        Item Name *
                                         <input
-                                            name='title'
+                                            name="title"
                                             value={data.title}
                                             onChange={(e) => setData('title', e.target.value)}
                                             className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
@@ -167,9 +165,10 @@ export default function EditForm({ product }: pageProps) {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Category *
+                                    <label className="text-foreground text-sm font-medium">
+                                        Category *
                                         <select
-                                            name='category'
+                                            name="category"
                                             value={data.category}
                                             onChange={(e) => setData('category', e.target.value)}
                                             className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
@@ -187,9 +186,10 @@ export default function EditForm({ product }: pageProps) {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Brand *
+                                    <label className="text-foreground text-sm font-medium">
+                                        Brand *
                                         <input
-                                            name='brand'
+                                            name="brand"
                                             value={data.brand}
                                             onChange={(e) => setData('brand', e.target.value)}
                                             className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
@@ -200,15 +200,16 @@ export default function EditForm({ product }: pageProps) {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Price ($) *
-                                    <input
-                                        name='price'
-                                        type="number"
-                                        value={data.price}
-                                        onChange={(e) => setData('price', e.target.value)}
-                                        className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
-                                        required
-                                    />
+                                    <label className="text-foreground text-sm font-medium">
+                                        Price ($) *
+                                        <input
+                                            name="price"
+                                            type="number"
+                                            value={data.price}
+                                            onChange={(e) => setData('price', e.target.value)}
+                                            className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
+                                            required
+                                        />
                                     </label>
                                     {errors.price && <p className="text-destructive text-sm">{errors.price}</p>}
                                 </div>
@@ -216,7 +217,7 @@ export default function EditForm({ product }: pageProps) {
 
                             {/* Right Column */}
                             <div className="space-y-6">
-                                <div className="space-y-2">
+                                {/* <div className="space-y-2">
                                     <label className="text-foreground text-sm font-medium">Condition *
                                     <select
                                         name='condition'
@@ -230,55 +231,58 @@ export default function EditForm({ product }: pageProps) {
                                     </select>
                                     </label>
                                     {errors.condition && <p className="text-destructive text-sm">{errors.condition}</p>}
-                                </div>
+                                </div> */}
 
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Location *
-                                    <input
-                                        name='location'
-                                        value={data.location}
-                                        onChange={(e) => setData('location', e.target.value)}
-                                        className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
-                                        required
-                                    />
+                                    <label className="text-foreground text-sm font-medium">
+                                        Location *
+                                        <input
+                                            name="location"
+                                            value={data.location}
+                                            onChange={(e) => setData('location', e.target.value)}
+                                            className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
+                                            required
+                                        />
                                     </label>
                                     {errors.location && <p className="text-destructive text-sm">{errors.location}</p>}
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Description *
-                                    <textarea
-                                        name='description'
-                                        value={data.description}
-                                        onChange={(e) => setData('description', e.target.value)}
-                                        rows={5}
-                                        className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
-                                    />
+                                    <label className="text-foreground text-sm font-medium">
+                                        Description *
+                                        <textarea
+                                            name="description"
+                                            value={data.description}
+                                            onChange={(e) => setData('description', e.target.value)}
+                                            rows={5}
+                                            className="bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-4 py-3 focus:ring-2"
+                                        />
                                     </label>
                                     {errors.description && <p className="text-destructive text-sm">{errors.description}</p>}
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-foreground text-sm font-medium">Photos *
-                                    <div className="bg-muted/50 relative rounded-xl border-2 border-dashed p-8 text-center">
-                                        <input
-                                            type="file"
-                                            name='images[]'
-                                            multiple
-                                            onChange={handleImageChange}
-                                            accept="image/*"
-                                            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                                            disabled={data.images.length >= 10}
-                                        />
-                                        <div className="space-y-2">
-                                            <div className="text-2xl">📷</div>
-                                            <p className="text-foreground font-medium">Click to upload or drag and drop</p>
-                                            <p className="text-muted-foreground text-sm">
-                                                {Math.max(10 - previews.length, 0)} slots remaining (max 4MB each)
-                                            </p>
+                                    <label className="text-foreground text-sm font-medium">
+                                        Photos *
+                                        <div className="bg-muted/50 relative rounded-xl border-2 border-dashed p-8 text-center">
+                                            <input
+                                                type="file"
+                                                name="images[]"
+                                                multiple
+                                                onChange={handleImageChange}
+                                                accept="image/*"
+                                                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                                                disabled={data.images.length >= 10}
+                                            />
+                                            <div className="space-y-2">
+                                                <div className="text-2xl">📷</div>
+                                                <p className="text-foreground font-medium">Click to upload or drag and drop</p>
+                                                <p className="text-muted-foreground text-sm">
+                                                    {Math.max(10 - previews.length, 0)} slots remaining (max 4MB each)
+                                                </p>
+                                            </div>
                                         </div>
-                                    </div>
-                                    {errors.images && <p className="text-destructive text-sm">{errors.images}</p>}
+                                        {errors.images && <p className="text-destructive text-sm">{errors.images}</p>}
                                     </label>
                                     <div className="mt-4 grid grid-cols-3 gap-4">
                                         {previews.map((preview, index) => (

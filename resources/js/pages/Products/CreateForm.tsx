@@ -156,7 +156,7 @@ export default function ProductCreateForm() {
                                             {errors.price && <p className="text-destructive text-sm">{errors.price}</p>}
                                         </div>
 
-                                        <div className="space-y-2">
+                                        {/* <div className="space-y-2">
                                             <label className="text-foreground text-sm font-medium">Condition</label>
                                             <select
                                                 value={data.condition}
@@ -167,7 +167,7 @@ export default function ProductCreateForm() {
                                                 <option value="used">Used</option>
                                                 <option value="refurbished">Refurbished</option>
                                             </select>
-                                        </div>
+                                        </div> */}
                                     </div>
                                 </div>
                             </div>

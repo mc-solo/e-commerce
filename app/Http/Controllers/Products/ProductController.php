@@ -41,7 +41,7 @@ class ProductController extends Controller
             'title' => $product->title,
             'description' => $product->description,
             'price' => $product->price,
-            'condition' => $product->condition,
+            // 'condition' => $product->condition,
             'category' => $product->category,
             'location' => $product->location,
             'seller_info' => [

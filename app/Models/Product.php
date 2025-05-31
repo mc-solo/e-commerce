@@ -15,7 +15,7 @@ class Product extends Model
 
     protected $fillable = [
         'user_id',
-        'condition',
+        // 'condition',
         'location',
         'title',
         'subcategory_id',
