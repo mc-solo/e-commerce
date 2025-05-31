@@ -24,6 +24,22 @@ class ProfileController extends Controller
         ]);
     }
 
+    public function master_edit(Request $request): Response
+    {
+        return Inertia::render('settings/master-profile', [
+            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'status' => $request->session()->get('status'),
+        ]);
+    }
+
+    public function moderator_edit(Request $request): Response
+    {
+        return Inertia::render('settings/moderator-profile', [
+            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'status' => $request->session()->get('status'),
+        ]);
+    }
+
     /**
      * Update the user's profile settings.
      */
