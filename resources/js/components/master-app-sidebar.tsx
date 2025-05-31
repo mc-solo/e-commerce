@@ -16,27 +16,9 @@ import {
 
 const mainNavItems: NavItem[] = [
   {
-    title: 'Users',
+    name: 'Users',
     href: '/users',
     icon: User,
-    // subCategories: [
-    //   {
-    //     title: 'Mobile Phones',
-    //     href: '/electronics/mobile-phones',
-    //   },
-    //   {
-    //     title: 'Tablets',
-    //     href: '/electronics/tablets',
-    //   },
-    //   {
-    //     title: 'Computers & Laptops',
-    //     href: '/electronics/computers',
-    //   },
-    //   {
-    //     title: 'Gadgets',
-    //     href: '/electronics/gadgets',
-    //   },
-    // ],
   },
 
 ];
@@ -80,8 +62,8 @@ export function MatsterAppSidebar() {
         >
           <SidebarMenu className="mt-3">
             {mainNavItems.map((item) => (
-              <SidebarMenuItem key={item.title}>
-                {item.subCategories ? (
+              <SidebarMenuItem key={item.name}>
+                {item.subcategories ? (
                   <TooltipProvider>
                     <Tooltip open={state === "collapsed" ? undefined : false}>
                       <TooltipTrigger asChild>
@@ -90,11 +72,11 @@ export function MatsterAppSidebar() {
                             if (state === "collapsed") {
                               toggleSidebar();
                             } else {
-                              setCurrentSubmenu(item.title);
+                              setCurrentSubmenu(item.name);
                             }
                           }}
                           className={`w-full rounded-md transition-all duration-200 hover:bg-accent hover:text-accent-foreground ${
-                            currentSubmenu === item.title ? 'bg-accent' : ''
+                            currentSubmenu === item.name ? 'bg-accent' : ''
                           }`}
                         >
                           <SidebarMenuButton className="justify-between pr-3">
@@ -103,7 +85,7 @@ export function MatsterAppSidebar() {
                                 {item.icon && <item.icon className="h-6 w-6" />}
                               </div>
                               {state !== "collapsed" && (
-                                <span className="text-sm">{item.title}</span>
+                                <span className="text-sm">{item.name}</span>
                               )}
                             </div>
                             {state !== "collapsed" && (
@@ -113,7 +95,7 @@ export function MatsterAppSidebar() {
                         </button>
                       </TooltipTrigger>
                       <TooltipContent side="right" sideOffset={5}>
-                        <p>{item.title}</p>
+                        <p>{item.name}</p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
@@ -130,13 +112,13 @@ export function MatsterAppSidebar() {
                               {item.icon && <item.icon className="h-4 w-4" />}
                             </div>
                             {state !== "collapsed" && (
-                              <span className="text-sm font-medium">{item.title}</span>
+                              <span className="text-sm font-medium">{item.name}</span>
                             )}
                           </SidebarMenuButton>
                         </Link>
                       </TooltipTrigger>
                       <TooltipContent side="right" sideOffset={5}>
-                        <p>{item.title}</p>
+                        <p>{item.name}</p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
@@ -165,7 +147,7 @@ export function MatsterAppSidebar() {
             <SidebarMenu>
               <div className="px-4 py-2 flex items-center gap-3 text-sm font-medium text-muted-foreground border-b border-border bg-muted/10">
                 {(() => {
-                  const currentItem = mainNavItems.find(i => i.title === currentSubmenu);
+                  const currentItem = mainNavItems.find(i => i.name === currentSubmenu);
                   const Icon = currentItem?.icon as LucideIcon;
                   return Icon ? (
                     <div className="p-1 rounded-sm bg-primary/10 text-primary">
@@ -177,14 +159,14 @@ export function MatsterAppSidebar() {
               </div>
               
               <div className="space-y-1 py-2">
-                {mainNavItems.find(i => i.title === currentSubmenu)?.subCategories?.map((sub) => (
-                  <SidebarMenuItem key={sub.title}>
+                {mainNavItems.find(i => i.name === currentSubmenu)?.subcategories?.map((sub) => (
+                  <SidebarMenuItem key={sub.name}>
                     <Link 
                       href={sub.href} 
                       className="w-full rounded-md transition-all duration-200 hover:bg-accent hover:text-accent-foreground"
                     >
                       <SidebarMenuButton className="pl-10 pr-3 py-2">
-                        <span className="text-sm">{sub.title}</span>
+                        <span className="text-sm">{sub.name}</span>
                       </SidebarMenuButton>
                     </Link>
                   </SidebarMenuItem>

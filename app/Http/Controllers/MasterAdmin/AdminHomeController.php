@@ -15,11 +15,8 @@ class AdminHomeController extends Controller
 {
     public function dashboard()
     {
-        //  $users = User::latest()
-        //     ->get();
         return Inertia::render(
             'MasterAdmin/dashboard',
-            // ['users' => $users]
         );
     }
     public function users()

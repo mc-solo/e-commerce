@@ -19,6 +19,14 @@ class PasswordController extends Controller
     {
         return Inertia::render('settings/password');
     }
+    public function master_edit(): Response
+    {
+        return Inertia::render('settings/master-password');
+    }
+    public function moderator_edit(): Response
+    {
+        return Inertia::render('settings/moderator-password');
+    }
 
     /**
      * Update the user's password.
