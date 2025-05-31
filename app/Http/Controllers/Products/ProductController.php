@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Products;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,12 @@ class ProductController extends Controller
      */
     public function create()
     {
-        return Inertia::render('Products/CreateForm');
+        // Eager-load categories with their subcategories
+        $categories = Category::with('subcategories:id,category_id,name')->get(['id', 'name']);
+        // dd($categories);
+        return Inertia::render('Products/CreateForm', [
+            'categories' => $categories,
+        ]);
     }
 
     /**
