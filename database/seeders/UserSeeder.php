@@ -13,7 +13,7 @@ class UserSeeder extends Seeder
     {
         \Faker\Factory::create()->unique(true); 
         $users = \App\Models\User::factory()
-            ->count(1000)
+            ->count(10)
             ->create();
 
         foreach ($users as $user) {

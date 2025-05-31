@@ -19,7 +19,7 @@ f<?php
                 $table->string('brand');
                 $table->decimal('price', 8, 2);
                 $table->text('description')->nullable();
-                $table->string('condition')->default('New');
+                // $table->string('condition')->default('New');
                 $table->string('location')->nullable();
                 $table->boolean('is_active')->default(true);
 

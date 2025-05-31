@@ -45,7 +45,7 @@ class ProductFactory extends Factory
 
         return [
             'user_id' => User::factory(),
-            'condition' => $this->faker->randomElement(['New', 'Used']),
+            // 'condition' => $this->faker->randomElement(['New', 'Used']),
             'location' => $this->faker->city(),
             'title' => $this->faker->randomElement($titles),
             'subcategory_id' => $this->faker->randomElement($categories),
