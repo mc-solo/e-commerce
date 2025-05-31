@@ -44,8 +44,9 @@ function getLucideIcon(name?: string) {
 export function AppSidebar() {
     const [currentSubmenu, setCurrentSubmenu] = useState<string | null>(null);
     const { state, toggleSidebar, openMobile, setOpenMobile } = useSidebar();
-    const { props } = usePage<{ categories: NavItem[] }>();
+    const { props, url } = usePage<{ categories: NavItem[] }>();
     const categories = useMemo(() => props.categories, [props.categories]);
+    const currentPath = url.split('?')[0];
 
     const currentItem = useMemo(() => categories.find((i) => i.name === currentSubmenu), [categories, currentSubmenu]);
 
@@ -56,163 +57,167 @@ export function AppSidebar() {
             <Sidebar collapsible="icon" variant="sidebar">
                 <SidebarHeader className="mx-auto border-b py-3">
                     {currentSubmenu ? (
-                    <div className="flex items-center justify-between">
-                        <SidebarMenuButton
-                            onClick={() => setCurrentSubmenu(null)}
-                            className="hover:bg-accent hover:text-accent-foreground flex items-center gap-2 rounded-md px-2 py-1.5 transition-all duration-200"
-                        >
-                            <LucideIcons.ChevronRight className="h-4 w-4 rotate-180 transform transition-transform duration-100" />
-                            {state !== 'collapsed' && <span className="text-sm">Back</span>}
-                        </SidebarMenuButton>
-                    </div>
-                ) : (
-                    state === 'collapsed' ? (
-                        <div className="flex flex-col items-center space-y-2">
-                            <Link href="/home" prefetch className="flex items-center justify-center">
-                                <AppLogo isCollapsed={true} />
-                            </Link>
-                            <SidebarTrigger className="mt-2" />
+                        <div className="flex items-center justify-between">
+                            <SidebarMenuButton
+                                onClick={() => setCurrentSubmenu(null)}
+                                className="hover:bg-accent hover:text-accent-foreground flex items-center gap-2 rounded-md px-2 py-1.5 transition-all duration-200"
+                            >
+                                <LucideIcons.ChevronRight className="h-4 w-4 rotate-180 transform transition-transform duration-100" />
+                                {state !== 'collapsed' && <span className="text-sm">Back</span>}
+                            </SidebarMenuButton>
                         </div>
                     ) : (
-                        <div className="flex items-center justify-between">
-                            <Link href="/home" prefetch className="flex items-center space-x-2">
-                                <AppLogo isCollapsed={false} />
-                            </Link>
-                            <SidebarTrigger className="ml-8" />
-                        </div>
-                    )
-                )}
-            </SidebarHeader>
+                        state === 'collapsed' ? (
+                            <div className="flex flex-col items-center space-y-2">
+                                <Link href="/home" prefetch className="flex items-center justify-center">
+                                    <AppLogo isCollapsed={true} />
+                                </Link>
+                                <SidebarTrigger className="mt-2" />
+                            </div>
+                        ) : (
+                            <div className="flex items-center justify-between">
+                                <Link href="/home" prefetch className="flex items-center space-x-2">
+                                    <AppLogo isCollapsed={false} />
+                                </Link>
+                                <SidebarTrigger className="ml-8" />
+                            </div>
+                        )
+                    )}
+                </SidebarHeader>
 
-            <SidebarContent className="relative h-[calc(100vh-3.5rem)] overflow-hidden">
-                {/* Main Categories Panel */}
-                <div
-                    className={`absolute h-full w-full transform transition-transform duration-100 ease-in-out ${
-                        currentSubmenu && state !== 'collapsed' ? '-translate-x-full opacity-0' : 'translate-x-0 opacity-100'
-                    }`}
-                >
-                    <SidebarMenu className="mt-10 space-y-3">
-                        {categories.map((item) => {
-                            const Icon = getLucideIcon(typeof item.icon === 'string' ? item.icon : undefined);
-                            return (
-                                <SidebarMenuItem key={item.name}>
-                                    {item.subcategories ? (
-                                        <TooltipProvider>
-                                            <Tooltip open={state === 'collapsed' ? undefined : false}>
-                                                <TooltipTrigger asChild>
-                                                    <SidebarMenuButton
-                                                        onClick={() => {
-                                                            if (state === 'collapsed') {
-                                                                toggleSidebar();
-                                                            } else {
-                                                                setCurrentSubmenu(item.name);
-                                                            }
-                                                        }}
-                                                        className={`hover:bg-accent hover:text-accent-foreground w-full justify-between rounded-md pr-3 transition-all duration-100 ${currentSubmenu === item.name ? 'bg-accent' : ''}`}
-                                                    >
-                                                        <div className="flex items-center gap-4">
-                                                            {Icon && (
-                                                                <div className="text-muted-foreground cursor-pointer rounded-sm flex items-center justify-center">
-                                                                    <Icon className="h-8 w-8" />
-                                                                </div>
+                <SidebarContent className="relative h-[calc(100vh-3.5rem)] overflow-hidden">
+                    {/* Main Categories Panel */}
+                    <div className={`absolute h-full w-full transform transition-transform duration-100 ease-in-out ${currentSubmenu && state !== 'collapsed' ? '-translate-x-full opacity-0' : 'translate-x-0 opacity-100'
+                        }`}>
+                        <SidebarMenu className="mt-10 space-y-3">
+                            {categories.map((item) => {
+                                const Icon = getLucideIcon(typeof item.icon === 'string' ? item.icon : undefined);
+                                const isActive = item.subcategories
+                                    ? currentPath.startsWith(`/${item.name.toLowerCase()}/`)
+                                    : currentPath === item.href;
+                                return (
+                                    <SidebarMenuItem key={item.name}>
+                                        {item.subcategories ? (
+                                            <TooltipProvider>
+                                                <Tooltip open={state === 'collapsed' ? undefined : false}>
+                                                    <TooltipTrigger asChild>
+                                                        <SidebarMenuButton
+                                                            onClick={() => {
+                                                                if (state === 'collapsed') {
+                                                                    toggleSidebar();
+                                                                } else {
+                                                                    setCurrentSubmenu(item.name);
+                                                                }
+                                                            }}
+                                                            className={`hover:bg-accent hover:text-accent-foreground w-full justify-between rounded-md pr-3 transition-all duration-100 ${isActive ? 'bg-accent' : ''
+                                                                }`}
+                                                        >
+                                                            <div className="flex items-center gap-4">
+                                                                {Icon && (
+                                                                    <div className="text-muted-foreground cursor-pointer rounded-sm flex items-center justify-center">
+                                                                        <Icon className="h-8 w-8" />
+                                                                    </div>
+                                                                )}
+                                                                {state !== 'collapsed' && <span className="text-sm">{item.name}</span>}
+                                                            </div>
+                                                            {state !== 'collapsed' && (
+                                                                <LucideIcons.ChevronRight className="text-muted-foreground h-4 w-4 transition-transform duration-100 hover:translate-x-1" />
                                                             )}
-                                                            {state !== 'collapsed' && <span className="text-sm">{item.name}</span>}
-                                                        </div>
-                                                        {state !== 'collapsed' && (
-                                                            <LucideIcons.ChevronRight className="text-muted-foreground h-4 w-4 transition-transform duration-100 hover:translate-x-1" />
-                                                        )}
-                                                    </SidebarMenuButton>
-                                                </TooltipTrigger>
-                                                <TooltipContent side="right" sideOffset={5}>
-                                                    <p>{item.name}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </TooltipProvider>
-                                    ) : (
-                                        <TooltipProvider>
-                                            <Tooltip open={state === 'collapsed' ? undefined : false}>
-                                                <TooltipTrigger asChild>
-                                                    <Link
-                                                        href={item.href}
-                                                        className="hover:bg-accent hover:text-accent-foreground w-full rounded-md transition-colors duration-200"
-                                                    >
-                                                        <SidebarMenuButton className="gap-4">
-                                                            {Icon && (
-                                                                <div className="bg-muted/20 text-muted-foreground rounded-sm p-1 flex items-center justify-center">
-                                                                    <Icon className="h-4 w-4" />
-                                                                </div>
-                                                            )}
-                                                            {state !== 'collapsed' && <span className="text-sm">{item.name}</span>}
                                                         </SidebarMenuButton>
-                                                    </Link>
-                                                </TooltipTrigger>
-                                                <TooltipContent side="right" sideOffset={5}>
-                                                    <p>{item.name}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </TooltipProvider>
-                                    )}
-                                </SidebarMenuItem>
-                            );
-                        })}
-                    </SidebarMenu>
-                </div>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent side="right" sideOffset={5}>
+                                                        <p>{item.name}</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        ) : (
+                                            <TooltipProvider>
+                                                <Tooltip open={state === 'collapsed' ? undefined : false}>
+                                                    <TooltipTrigger asChild>
+                                                        <Link
+                                                            href={item.href}
+                                                            className={`hover:bg-accent hover:text-accent-foreground w-full rounded-md transition-colors duration-200 ${isActive ? 'bg-accent text-accent-foreground' : ''
+                                                                }`}
+                                                        >
+                                                            <SidebarMenuButton className="gap-4">
+                                                                {Icon && (
+                                                                    <div className="bg-muted/20 text-muted-foreground rounded-sm p-1 flex items-center justify-center">
+                                                                        <Icon className="h-4 w-4" />
+                                                                    </div>
+                                                                )}
+                                                                {state !== 'collapsed' && <span className="text-sm">{item.name}</span>}
+                                                            </SidebarMenuButton>
+                                                        </Link>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent side="right" sideOffset={5}>
+                                                        <p>{item.name}</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        )}
+                                    </SidebarMenuItem>
+                                );
+                            })}
+                        </SidebarMenu>
+                    </div>
 
-                {/* Subcategories Panel */}
-                {currentSubmenu && state !== 'collapsed' && (
-                    <div
-                        className="absolute top-0 right-0 h-full w-full transition-all duration-300 ease-in-out"
-                        style={{
-                            opacity: 1,
-                            animation: 'slideIn 0.1s ease-in-out',
-                        }}
-                    >
-                        <style>{`
+                    {/* Subcategories Panel */}
+                    {currentSubmenu && state !== 'collapsed' && (
+                        <div
+                            className="absolute top-0 right-0 h-full w-full transition-all duration-300 ease-in-out"
+                            style={{
+                                opacity: 1,
+                                animation: 'slideIn 0.1s ease-in-out',
+                            }}
+                        >
+                            <style>{`
               @keyframes slideIn {
                 0% { transform: translateX(100%); opacity: 0; }
                 100% { transform: translateX(0); opacity: 1; }
               }
             `}</style>
 
-                        <SidebarMenu>
-                            <div className="text-muted-foreground border-border bg-muted/10 flex items-center gap-3 border-b px-4 py-2 text-sm font-medium">
-                                {(() => {
-                                    const Icon = getLucideIcon(typeof currentItem?.icon === 'string' ? currentItem.icon : undefined);
-                                    return Icon ? (
-                                        <div className="bg-muted/20 text-muted-foreground rounded-sm ">
-                                            <Icon className="h-4 w-4" />
-                                        </div>
-                                    ) : null;
-                                })()}
-                                <span>{currentSubmenu}</span>
-                            </div>
+                            <SidebarMenu>
+                                <div className="text-muted-foreground border-border bg-muted/10 flex items-center gap-3 border-b px-4 py-2 text-sm font-medium">
+                                    {(() => {
+                                        const Icon = getLucideIcon(typeof currentItem?.icon === 'string' ? currentItem.icon : undefined);
+                                        return Icon ? (
+                                            <div className="bg-muted/20 text-muted-foreground rounded-sm ">
+                                                <Icon className="h-4 w-4" />
+                                            </div>
+                                        ) : null;
+                                    })()}
+                                    <span>{currentSubmenu}</span>
+                                </div>
 
-                            <div className="space-y-3 py-2">
-                                {currentItem?.subcategories?.map((sub) => (
-                                    <SidebarMenuItem key={sub.name}>
-                                        <Link
-                                            href={`/${currentSubmenu.toLowerCase()}/${sub.name.toLowerCase()}/${sub.id}`}
-                                            className="hover:bg-accent hover:text-accent-foreground w-full rounded-md transition-all duration-200"
-                                        >
-                                            <SidebarMenuButton className="py-2 pr-3 pl-10">
-                                                <span className="text-sm">{sub.name}</span>
-                                            </SidebarMenuButton>
-                                        </Link>
-                                    </SidebarMenuItem>
-                                ))}
-                            </div>
-                        </SidebarMenu>
+                                <div className="space-y-3 py-2">
+                                    {currentItem?.subcategories?.map((sub) => {
+                                        return (
+                                            <SidebarMenuItem key={sub.name}>
+                                                <Link
+                                                    href={`/${currentSubmenu.toLowerCase()}/${sub.name.toLowerCase()}/${sub.id}`}
+                                                    className="hover:bg-accent hover:text-accent-foreground w-full rounded-md transition-all duration-200"
+                                                >
+                                                    <SidebarMenuButton className="py-2 pr-3 pl-10">
+                                                        <span className="text-sm">{sub.name}</span>
+                                                    </SidebarMenuButton>
+                                                </Link>
+                                            </SidebarMenuItem>
+                                        )
+                                    })}
+                                </div>
+                            </SidebarMenu>
+                        </div>
+                    )}
+                </SidebarContent>
+
+                <SidebarFooter className="border-border border-t">
+                    <div className="flex flex-col gap-1">
+                        <NavFooter items={footerNavItems} className="mt-auto" />
+                        <NavUser />
                     </div>
-                )}
-            </SidebarContent>
-
-            <SidebarFooter className="border-border border-t">
-                <div className="flex flex-col gap-1">
-                    <NavFooter items={footerNavItems} className="mt-auto" />
-                    <NavUser />
-                </div>
-            </SidebarFooter>
-        </Sidebar>
+                </SidebarFooter>
+            </Sidebar>
         </>
     );
 }

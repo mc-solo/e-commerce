@@ -3,6 +3,7 @@
 use App\Http\Controllers\Analytics\SalesAnalyticsController;
 use App\Http\Controllers\MasterAdmin\AdminHomeController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Moderator\ModeratorController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\Products\ProductController;
@@ -41,6 +42,10 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::clas
     Route::delete('/users/{user}', [AdminHomeController::class, 'destroy'])->name('users.destroy');
 });
 
+Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::class . ':moderator'])->group(function () {
+    // Moderator routes
+    Route::get('moderator-dashboard',[ModeratorController::class, 'dashboard'])->name('moderator-dashboard');
+});
 
 
 require __DIR__ . '/settings.php';

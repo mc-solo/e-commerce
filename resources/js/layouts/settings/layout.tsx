@@ -8,17 +8,17 @@ import { type PropsWithChildren } from 'react';
 
 const sidebarNavItems: NavItem[] = [
     {
-        title: 'Profile',
+        name: 'Profile',
         href: '/settings/profile',
         icon: null,
     },
     {
-        title: 'Password',
+        name: 'Password',
         href: '/settings/password',
         icon: null,
     },
     {
-        title: 'Appearance',
+        name: 'Appearance',
         href: '/settings/appearance',
         icon: null,
     },
@@ -50,7 +50,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 })}
                             >
                                 <Link href={item.href} prefetch>
-                                    {item.title}
+                                    {item.name}
                                 </Link>
                             </Button>
                         ))}
