@@ -18,7 +18,7 @@ services:
       - DB_PORT=3306
       - DB_DATABASE=eje_be_eje
       - DB_USERNAME=root
-      - DB_PASSWORD=Mekdes22@B
+      - DB_PASSWORD=${DB_PASSWORD:-password}
       - REDIS_HOST=redis
     depends_on:
       mysql:
@@ -35,11 +35,11 @@ services:
       - "3307:3306"
     environment:
       MYSQL_DATABASE: eje_be_eje
-      MYSQL_ROOT_PASSWORD: Mekdes22@B
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-password}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pMekdes22@B"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_PASSWORD:-password}"]
       interval: 5s
       timeout: 10s
       retries: 10
