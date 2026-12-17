@@ -1,0 +1,483 @@
+openapi: 3.0.3
+info:
+  title: ET COM API
+  version: 1.0.0
+  description: |
+    Marketplace API for ET COM (እጅ በእጅ). Public product browsing plus
+    Sanctum token auth with email/SMS one-time code verification.
+    Ethiopian phone numbers (09 Ethio Telecom, 07 Safaricom) are accepted
+    in local or +251 format and stored normalized as +2519xxxxxxxx.
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local development
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      summary: Register a new account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Account created, user is unverified until OTP verification
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/login:
+    post:
+      summary: Log in with email or Ethiopian phone number
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/me:
+    get:
+      summary: Current authenticated user
+      responses:
+        '200':
+          description: The current user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /auth/logout:
+    post:
+      summary: Log out and revoke the current token
+      responses:
+        '200':
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /auth/otp/send:
+    post:
+      summary: Send a 6-digit verification code by email or SMS
+      description: |
+        Code expires in 10 minutes, allows 5 attempts, single use.
+        Resend cooldown is 60 seconds per channel.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel]
+              properties:
+                channel:
+                  type: string
+                  enum: [email, sms]
+      responses:
+        '200':
+          description: Code sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Verification code sent.
+                  data:
+                    type: object
+                    properties:
+                      channel:
+                        type: string
+                        enum: [email, sms]
+                      expires_in_minutes:
+                        type: integer
+                        example: 10
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/otp/verify:
+    post:
+      summary: Verify a one-time code
+      description: |
+        Email codes set email_verified_at, SMS codes set
+        phone_verified_at. Either makes is_verified true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+                  example: '123456'
+      responses:
+        '200':
+          description: Account verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Account verified.
+                  data:
+                    type: object
+                    properties:
+                      channel:
+                        type: string
+                        enum: [email, sms]
+                      user:
+                        $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /products:
+    get:
+      summary: List products (public)
+      security: []
+      parameters:
+        - name: q
+          in: query
+          description: Search title, description, brand
+          schema:
+            type: string
+        - name: category_id
+          in: query
+          schema:
+            type: integer
+        - name: subcategory_id
+          in: query
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            default: 30
+            maximum: 50
+      responses:
+        '200':
+          description: Paginated products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+  /products/{id}:
+    get:
+      summary: Product detail (public)
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The product, including seller contact
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /categories:
+    get:
+      summary: List categories with subcategories (public)
+      security: []
+      responses:
+        '200':
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum token
+  responses:
+    Unauthenticated:
+      description: Missing or invalid token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Unauthenticated.
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Not found.
+    ValidationError:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+              errors:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
+    TooManyRequests:
+      description: Rate limit exceeded (10 requests per minute on auth and OTP endpoints)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+    RegisterRequest:
+      type: object
+      required: [name, email, password, password_confirmation]
+      properties:
+        name:
+          type: string
+          example: Abebe Kebede
+        email:
+          type: string
+          format: email
+          example: abebe@example.com
+        phone_number:
+          type: string
+          description: Ethiopian mobile, 09/07 local or +251 format
+          example: '0912 345 678'
+        password:
+          type: string
+          format: password
+        password_confirmation:
+          type: string
+          format: password
+    LoginRequest:
+      type: object
+      required: [password]
+      description: Send login (email or phone), or email, or phone_number.
+      properties:
+        login:
+          type: string
+          example: '0912 345 678'
+        email:
+          type: string
+          format: email
+        phone_number:
+          type: string
+          example: '+251912345678'
+        password:
+          type: string
+          format: password
+    AuthResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/User'
+            token:
+              type: string
+            token_type:
+              type: string
+              example: Bearer
+        message:
+          type: string
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone_number:
+          type: string
+          nullable: true
+          example: '+251912345678'
+        email_verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        phone_verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_verified:
+          type: boolean
+          description: True when email or phone is verified
+        created_at:
+          type: string
+          format: date-time
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        brand:
+          type: string
+          nullable: true
+        price:
+          type: number
+          example: 15000
+        currency:
+          type: string
+          example: ETB
+        location:
+          type: string
+          nullable: true
+        subcategory_id:
+          type: integer
+          nullable: true
+        category:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            slug:
+              type: string
+              nullable: true
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              url:
+                type: string
+              is_primary:
+                type: boolean
+              position:
+                type: integer
+                nullable: true
+        seller:
+          type: object
+          description: Present on product detail
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            phone_number:
+              type: string
+              nullable: true
+            member_since:
+              type: string
+              example: '2026'
+        created_at:
+          type: string
+          format: date-time
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+          nullable: true
+        icon:
+          type: string
+          nullable: true
+        subcategories:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+              slug:
+                type: string
+                nullable: true
+    PaginationMeta:
+      type: object
+      properties:
+        current_page:
+          type: integer
+        per_page:
+          type: integer
+        total:
+          type: integer
+        last_page:
+          type: integer

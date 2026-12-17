@@ -28,6 +28,17 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    // SMS one-time codes. Driver: afromessage | log.
+    // With no AfroMessage token the log driver is used (local development).
+    // SMSHub (smshub.et) is a possible future driver; not implemented yet.
+    'sms' => [
+        'driver' => env('SMS_DRIVER', 'log'),
+        'afromessage' => [
+            'token' => env('AFROMESSAGE_TOKEN'),
+            'sender_id' => env('AFROMESSAGE_SENDER_ID'),
+        ],
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

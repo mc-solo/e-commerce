@@ -86,7 +86,7 @@ export default function UserForm({ user, roles, onClose, isEdit = false }: UserF
                         type="phone"
                         value={data.phone}
                         onChange={(e) => setData('phone', e.target.value)}
-                        placeholder="+251912345678"
+                        placeholder="0912 345 678"
                     />
                     {errors.phone && <p className="text-sm font-medium text-destructive">{errors.phone}</p>}
                 </div>
