@@ -55,7 +55,7 @@ const ProductDetails: React.FC<{ product: any }> = ({ product: serverProduct }) 
       avatar: 'https://picsum.photos/seed/seller/100/100 ',
       rating: 0,
       listings: 0,
-      phone: '+1 (555) 123-4567',
+      phone: '+251 912 345 678',
       email: serverProduct.seller_info.email,
       memberSince: serverProduct.seller_info.member_since,
     },

@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
+use App\Http\Controllers\Auth\OtpVerificationController;
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
@@ -35,6 +36,17 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('verify-otp', [OtpVerificationController::class, 'show'])
+        ->name('otp.verify');
+
+    Route::post('verify-otp/send', [OtpVerificationController::class, 'send'])
+        ->middleware('throttle:10,1')
+        ->name('otp.send');
+
+    Route::post('verify-otp', [OtpVerificationController::class, 'verify'])
+        ->middleware('throttle:10,1')
+        ->name('otp.confirm');
+
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');
 
