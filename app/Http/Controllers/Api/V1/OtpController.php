@@ -27,6 +27,10 @@ class OtpController extends Controller
         try {
             $this->otpService->send($request->user(), $validated['channel']);
         } catch (OtpException $e) {
+            if ($e->statusCode === 429) {
+                return response()->json(['message' => $e->getMessage()], 429);
+            }
+
             throw ValidationException::withMessages(['channel' => [$e->getMessage()]]);
         }
 

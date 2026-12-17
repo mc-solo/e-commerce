@@ -4,7 +4,6 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 class ProductResource extends JsonResource
 {
@@ -25,7 +24,9 @@ class ProductResource extends JsonResource
                 'slug' => $this->subcategory->category->slug,
             ] : null),
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
-                'url' => Storage::url($image->path),
+                'url' => $image->url,
+                'thumb_url' => $image->thumb_url,
+                'medium_url' => $image->medium_url,
                 'is_primary' => (bool) $image->is_primary,
                 'position' => $image->position,
             ])->values()),

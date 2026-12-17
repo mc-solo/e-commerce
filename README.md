@@ -79,3 +79,79 @@ categories.
 ```bash
 php artisan test
 ```
+
+## Scaling: search, caching, images, rate limits
+
+### Search with Meilisearch
+
+Search runs through Laravel Scout. The default `database` driver
+needs no extra server and is what local development and tests use.
+For production, run Meilisearch and switch the driver:
+
+```bash
+docker run -d --name meilisearch -p 7700:7700 \
+  -e MEILI_MASTER_KEY=<a-long-random-key> \
+  -v meili_data:/meili_data getmeili/meilisearch:latest
+```
+
+```env
+SCOUT_DRIVER=meilisearch
+MEILISEARCH_HOST=http://127.0.0.1:7700
+MEILISEARCH_KEY=<same master key>
+```
+
+```bash
+php artisan scout:sync-index-settings
+php artisan scout:import "App\Models\Product"
+```
+
+Index settings (searchable title/brand/description, filterable
+category/subcategory/user, sortable price/created_at) live in
+`config/scout.php`. Only active products are indexed.
+
+### Caching and indexes
+
+Categories are cached for an hour and product lists for two minutes,
+with versioned cache keys that invalidate on any product, category,
+or subcategory change. This works on any cache store; Redis is
+recommended in production (`CACHE_STORE=redis`). Database indexes
+cover category/subcategory/user plus created_at, price, image
+position, and OTP lookups. `category_id` is denormalized onto
+products and synced from the subcategory on save.
+
+### Images: WebP pipeline and Cloudflare R2 CDN
+
+Uploads are converted by the queued `ProcessProductImage` job to
+WebP quality 80: full max 1600px, medium 800px, thumb 400px. Grids
+use thumbs, detail pages use medium. Run a queue worker in
+production (`php artisan queue:work`); locally the sync driver works.
+
+Production storage is Cloudflare R2: free 10 GB, no egress fees,
+which matters for Ethiopian users on mobile data. Bunny CDN was
+rejected because its Africa bandwidth pricing is expensive.
+
+1. Cloudflare dashboard, R2, create a bucket, for example `et-com-images`.
+2. Create an R2 API token with object read/write on that bucket.
+3. Connect a custom domain, for example `images.yourdomain.com`, to
+   the bucket so Cloudflare cache serves the images.
+4. Set in `.env`:
+
+```env
+IMAGE_DISK=r2
+R2_ACCESS_KEY_ID=<token id>
+R2_SECRET_ACCESS_KEY=<token secret>
+R2_BUCKET=et-com-images
+R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+R2_PUBLIC_URL=https://images.yourdomain.com
+```
+
+Locally keep `IMAGE_DISK=public` and run `php artisan storage:link`.
+
+### Rate limits on email and OTP
+
+Email and SMS sends cost money and attract abuse, so they are capped:
+OTP send 5 per user per hour, 10 per day, 5 per destination per
+hour, plus per-IP route throttles; OTP verify 10/minute; password
+reset 3/hour per email and 10/hour per IP; email verification
+resend 6/minute and 10/hour; register/login 10/minute per IP;
+general API 60/minute. Limits return 429 with a clear message.

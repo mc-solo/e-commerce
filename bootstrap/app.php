@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\HandleCors::class,
         ]);
 
+        $middleware->throttleApi();
+
         $middleware->alias([
             'otp.verified' => \App\Http\Middleware\EnsureOtpVerified::class,
         ]);

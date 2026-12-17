@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Sms\SmsDriver;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 class OtpService
@@ -17,6 +18,12 @@ class OtpService
     public const MAX_ATTEMPTS = 5;
 
     public const RESEND_COOLDOWN_SECONDS = 60;
+
+    public const MAX_SENDS_PER_USER_PER_HOUR = 5;
+
+    public const MAX_SENDS_PER_USER_PER_DAY = 10;
+
+    public const MAX_SENDS_PER_DESTINATION_PER_HOUR = 5;
 
     public function __construct(
         private SmsDriver $smsDriver,
@@ -54,6 +61,8 @@ class OtpService
             throw new OtpException("Please wait {$wait} seconds before requesting another code.");
         }
 
+        $this->ensureWithinSendLimits($user, $destination);
+
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         $otp = OtpCode::create([
@@ -75,6 +84,8 @@ class OtpService
                 ? $e
                 : new OtpException('We could not send your code right now. Please try again.');
         }
+
+        $this->recordSend($user, $destination);
 
         // A fresh code replaces any older unused codes on this channel.
         OtpCode::where('user_id', $user->id)
@@ -136,6 +147,40 @@ class OtpService
         }
 
         return $otp->channel;
+    }
+
+    /**
+     * Email and SMS both cost money and attract abuse, so sends are
+     * capped per user and per destination on top of the resend
+     * cooldown and the route throttles.
+     *
+     * @throws OtpException with status 429 when a cap is reached
+     */
+    private function ensureWithinSendLimits(User $user, string $destination): void
+    {
+        $limits = [
+            ["otp-send:user:{$user->id}:hour", self::MAX_SENDS_PER_USER_PER_HOUR],
+            ["otp-send:user:{$user->id}:day", self::MAX_SENDS_PER_USER_PER_DAY],
+            ['otp-send:destination:'.sha1(strtolower($destination)).':hour', self::MAX_SENDS_PER_DESTINATION_PER_HOUR],
+        ];
+
+        foreach ($limits as [$key, $max]) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                $minutes = max(1, (int) ceil(RateLimiter::availableIn($key) / 60));
+
+                throw new OtpException(
+                    "Too many codes requested. Please wait about {$minutes} minute(s) and try again.",
+                    429
+                );
+            }
+        }
+    }
+
+    private function recordSend(User $user, string $destination): void
+    {
+        RateLimiter::hit("otp-send:user:{$user->id}:hour", 3600);
+        RateLimiter::hit("otp-send:user:{$user->id}:day", 86400);
+        RateLimiter::hit('otp-send:destination:'.sha1(strtolower($destination)).':hour', 3600);
     }
 
     private function deliver(string $channel, string $destination, string $code): void

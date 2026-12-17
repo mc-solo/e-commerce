@@ -11,9 +11,13 @@
     "require": {
         "php": "^8.2",
         "inertiajs/inertia-laravel": "^2.0",
+        "intervention/image": "^3.0",
         "laravel/framework": "^12.15",
         "laravel/sanctum": "^4.1",
+        "laravel/scout": "^11.11",
         "laravel/tinker": "^2.10.1",
+        "league/flysystem-aws-s3-v3": "^3.35",
+        "meilisearch/meilisearch-php": "^1.17",
         "predis/predis": "^3.0",
         "spatie/laravel-permission": "^6.18",
         "symfony/console": "^7.2",
