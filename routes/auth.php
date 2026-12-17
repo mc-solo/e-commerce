@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -54,9 +53,5 @@ Route::middleware('auth')->group(function () {
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
-    Route::get('/auth/redirect', [OAuthController::class, 'redirectToGoogle'])->name('auth.google.redirect');
-    Route::get('/auth/callback', [OAuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
-
-    // google auth
 
 });
