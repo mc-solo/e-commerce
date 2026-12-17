@@ -175,7 +175,7 @@ paths:
       parameters:
         - name: q
           in: query
-          description: Search title, description, brand
+          description: Search title, brand, description (Meilisearch in production, database driver locally)
           schema:
             type: string
         - name: category_id
@@ -423,6 +423,15 @@ components:
             properties:
               url:
                 type: string
+                description: Full WebP image, max 1600px wide, CDN URL in production
+              thumb_url:
+                type: string
+                nullable: true
+                description: 400px WebP thumbnail for grids and lists
+              medium_url:
+                type: string
+                nullable: true
+                description: 800px WebP for product detail
               is_primary:
                 type: boolean
               position:

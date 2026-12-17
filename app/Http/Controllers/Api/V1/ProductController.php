@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use App\Support\CatalogCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -12,7 +13,8 @@ class ProductController extends Controller
 {
     /**
      * Public product list. Mirrors the web home page search.
-     * Query: q (search), category_id, subcategory_id, page, per_page (max 50).
+     * Query: q (search via Scout/Meilisearch), category_id,
+     * subcategory_id, page, per_page (max 50).
      */
     public function index(Request $request): JsonResponse
     {
@@ -20,29 +22,53 @@ class ProductController extends Controller
             'q' => 'nullable|string|max:255',
             'category_id' => 'nullable|integer',
             'subcategory_id' => 'nullable|integer',
+            'page' => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:1|max:50',
         ]);
 
-        $query = Product::with(['images', 'subcategory.category'])->latest();
+        $perPage = $validated['per_page'] ?? 30;
+        $page = $validated['page'] ?? 1;
+        $term = trim($validated['q'] ?? '');
 
-        if (! empty($validated['q'])) {
-            $term = $validated['q'];
-            $query->where(function ($sub) use ($term) {
-                $sub->where('title', 'like', "%{$term}%")
-                    ->orWhere('description', 'like', "%{$term}%")
-                    ->orWhere('brand', 'like', "%{$term}%");
-            });
-        }
+        $cacheKey = 'api.products.'.md5(json_encode([
+            $term,
+            $validated['category_id'] ?? null,
+            $validated['subcategory_id'] ?? null,
+            $page,
+            $perPage,
+        ]));
 
-        if (! empty($validated['subcategory_id'])) {
-            $query->where('subcategory_id', $validated['subcategory_id']);
-        }
+        $paginator = CatalogCache::rememberProducts($cacheKey, 120, function () use ($validated, $term, $perPage, $page) {
+            if ($term !== '') {
+                $search = Product::search($term)
+                    ->where('is_active', true)
+                    ->query(fn ($query) => $query->with(['images', 'subcategory.category']));
 
-        if (! empty($validated['category_id'])) {
-            $query->whereHas('subcategory', fn ($sub) => $sub->where('category_id', $validated['category_id']));
-        }
+                if (! empty($validated['subcategory_id'])) {
+                    $search->where('subcategory_id', (int) $validated['subcategory_id']);
+                }
 
-        $paginator = $query->paginate($validated['per_page'] ?? 30);
+                if (! empty($validated['category_id'])) {
+                    $search->where('category_id', (int) $validated['category_id']);
+                }
+
+                return $search->paginate($perPage, 'page', $page);
+            }
+
+            $query = Product::with(['images', 'subcategory.category'])
+                ->where('is_active', true)
+                ->latest();
+
+            if (! empty($validated['subcategory_id'])) {
+                $query->where('subcategory_id', $validated['subcategory_id']);
+            }
+
+            if (! empty($validated['category_id'])) {
+                $query->where('category_id', $validated['category_id']);
+            }
+
+            return $query->paginate($perPage, ['*'], 'page', $page);
+        });
 
         return response()->json([
             'data' => ProductResource::collection($paginator->items()),

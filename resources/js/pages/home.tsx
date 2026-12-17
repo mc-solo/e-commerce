@@ -77,7 +77,7 @@ export default function Homepage({ products, pagination, search }: HomePageProps
                                 <div className="border-border/50 dark:border-border/80 aspect-square w-full overflow-hidden rounded-xl border bg-white dark:bg-gray-800">
                                     <img
                                         loading="lazy"
-                                        src={product.images[0]?.url || '/headPhones.jpg'}
+                                        src={product.images[0]?.thumb_url || product.images[0]?.url || '/headPhones.jpg'}
                                         alt={product.title}
                                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                                     />

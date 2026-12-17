@@ -2,65 +2,52 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
-use App\Models\Category;
 use App\Models\Product;
-use Illuminate\Support\Facades\Cache;
+use App\Support\CatalogCache;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class HomeController extends Controller
 {
-    
     public function index(Request $request)
     {
         $data = $request->validate([
-            'q' => 'nullable|string',
+            'q' => 'nullable|string|max:255',
         ]);
 
-        $term = $data['q'] ?? '';
+        $term = trim($data['q'] ?? '');
+        $page = max(1, (int) $request->input('page', 1));
 
-        $page = $request->input('page', 1);
-
-        $cacheKey = "home.products."
-                  . md5($term)
-                  . ".page{$page}";
-        \Log::info("Cache key: {$cacheKey}");
-
-        $cacheTtlSeconds = 120; // cache duration: 2 minutes
-
-        $paginator = Cache::tags(['products'])
-            ->remember(
-                $cacheKey,          // unique key
-                $cacheTtlSeconds,   // seconds to keep in cache
-                function () use ($term) {
-                    // our base query
-                    $query = Product::with('images')->latest();
-
-                    if (!empty($term)) {
-                        $query->where(function ($sub) use ($term) {
-                            $sub->where('title', 'like', "%{$term}%")
-                                ->orWhere('description', 'like', "%{$term}%")
-                                ->orWhere('brand', 'like', "%{$term}%");
-                        });
-                    }
-
-                    return $query->select('id','title','price','brand')
-                                 ->paginate(30)
-                                 ->appends(['q' => $term]);
+        $paginator = CatalogCache::rememberProducts(
+            'home.'.md5($term).".page{$page}",
+            120,
+            function () use ($term, $page) {
+                if ($term !== '') {
+                    // Scout: Meilisearch in production, database driver
+                    // locally, same code path either way.
+                    return Product::search($term)
+                        ->where('is_active', true)
+                        ->query(fn ($query) => $query->with('images'))
+                        ->paginate(30, 'page', $page)
+                        ->appends(['q' => $term]);
                 }
-            );
-            // dd($paginator);
+
+                return Product::with('images')
+                    ->where('is_active', true)
+                    ->latest()
+                    ->paginate(30, ['*'], 'page', $page);
+            }
+        );
 
         return Inertia::render('home', [
-            'products'   => $paginator->items(),
+            'products' => $paginator->items(),
             'pagination' => [
-                'total'        => $paginator->total(),
-                'per_page'     => $paginator->perPage(),
-                'current_page'=> $paginator->currentPage(),
-                'last_page'    => $paginator->lastPage(),
+                'total' => $paginator->total(),
+                'per_page' => $paginator->perPage(),
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
             ],
-            'search'     => $term,
+            'search' => $term,
         ]);
     }
 }

@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Illuminate\Support\Arr;
+use App\Jobs\ProcessProductImage;
+use App\Support\CatalogCache;
 
 class ProductController extends Controller
 {
@@ -21,7 +23,7 @@ class ProductController extends Controller
     public function create()
     {
         // Eager-load categories with their subcategories
-        $categories = Category::with('subcategories:id,category_id,name')->get(['id', 'name']);
+        $categories = CatalogCache::rememberCategories('create-form.categories', 3600, fn () => Category::with('subcategories:id,category_id,name')->get(['id', 'name']));
         // dd($categories);
         return Inertia::render('Products/CreateForm', [
             'categories' => $categories,
@@ -54,7 +56,10 @@ class ProductController extends Controller
             // dd($product->images),
             'image' => $product->images->map(function ($img) {
                 return [
-                    'path' => Storage::url($img->path),
+                    'path' => $img->medium_url,
+                    'thumb_url' => $img->thumb_url,
+                    'medium_url' => $img->medium_url,
+                    'url' => $img->url,
                     'is_primary' => $img->is_primary,
                     'position' => $img->position,
                 ];
@@ -108,13 +113,14 @@ class ProductController extends Controller
 
             // save multiple image uploads to product_images table
             foreach ($validated['images'] as $idx => $file) {
-
-                $path = $file->store('products', 'public');  // use public disk
-                $product->images()->create([
+                $path = $file->store('products', ProductImage::disk());
+                $image = $product->images()->create([
                     'path' => $path,
                     'position' => $idx,
                     'is_primary' => $idx === 0,  // first image is primary
                 ]);
+                // WebP variants on the queue so posting stays fast.
+                ProcessProductImage::dispatch($image->id)->afterCommit();
             }
 
             return $product;
@@ -166,7 +172,7 @@ class ProductController extends Controller
                 // Delete files from storage first
                 foreach ($imagesToDelete as $image) {
                     try {
-                        Storage::disk('public')->delete($image->path);
+                        Storage::disk(ProductImage::disk())->delete(array_filter([$image->path, $image->thumb_path, $image->medium_path]));
                     } catch (\Exception $e) {
                         // Log the error but continue with database deletion
                         \Log::error("Failed to delete image file: " . $image->path . " - " . $e->getMessage());
@@ -181,12 +187,13 @@ class ProductController extends Controller
             if ($request->hasFile('images')) {
                 $maxPosition = $product->images()->max('position') ?? -1;
                 foreach ($request->file('images') as $idx => $file) {
-                    $path = $file->store('products', 'public');
-                    $product->images()->create([
+                    $path = $file->store('products', ProductImage::disk());
+                    $image = $product->images()->create([
                         'path' => $path,
                         'position' => $maxPosition + $idx + 1,
                         'is_primary' => false,
                     ]);
+                    ProcessProductImage::dispatch($image->id)->afterCommit();
                 }
             }
             
@@ -281,8 +288,7 @@ class ProductController extends Controller
 
         $cacheTtlSeconds = 120; // cache duration: 2 minutes
 
-        $paginator = \Illuminate\Support\Facades\Cache::tags(['products'])
-            ->remember(
+        $paginator = CatalogCache::rememberProducts(
             $cacheKey,
             $cacheTtlSeconds,
             function () use ( $term) {

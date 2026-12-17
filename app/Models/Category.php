@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CatalogCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -24,5 +25,11 @@ class Category extends Model
     public function activeSubcategories(): HasMany
     {
         return $this->subcategories()->where('is_active', true);
+    }
+
+    protected static function booted()
+    {
+        static::saved(fn () => CatalogCache::bumpCategories());
+        static::deleted(fn () => CatalogCache::bumpCategories());
     }
 }

@@ -15,17 +15,20 @@ Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    Route::post('register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:api-auth');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+    Route::post('login', [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:login');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:password-reset')
         ->name('password.email');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
@@ -40,11 +43,11 @@ Route::middleware('auth')->group(function () {
         ->name('otp.verify');
 
     Route::post('verify-otp/send', [OtpVerificationController::class, 'send'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:otp-send')
         ->name('otp.send');
 
     Route::post('verify-otp', [OtpVerificationController::class, 'verify'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:otp-verify')
         ->name('otp.confirm');
 
     Route::get('verify-email', EmailVerificationPromptController::class)
@@ -55,7 +58,7 @@ Route::middleware('auth')->group(function () {
         ->name('verification.verify');
 
     Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:email-verification')
         ->name('verification.send');
 
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])

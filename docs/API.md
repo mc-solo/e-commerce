@@ -28,8 +28,14 @@ Validation errors return HTTP 422:
 ```
 
 Status codes: `200` ok, `201` created, `401` unauthenticated, `404` not found,
-`422` validation error, `429` too many requests (auth and OTP endpoints are
-rate limited to 10 requests per minute per IP/user).
+`422` validation error, `429` too many requests.
+
+Rate limits: general API 60/minute per user or IP. Register and login
+10/minute per IP. OTP send 3/minute per user and 20/hour per IP, plus
+service caps of 5 sends per user per hour, 10 per day, and 5 per
+destination (email or phone) per hour. OTP verify 10/minute per user.
+Exceeding a cap returns `429` with a `message`. Password reset and
+email verification resend are throttled the same way on the web.
 
 ## Ethiopian phone numbers
 
@@ -165,7 +171,7 @@ Public. Query parameters:
 
 | Parameter | Meaning |
 | --- | --- |
-| `q` | Search title, description, brand |
+| `q` | Search title, brand, description. Meilisearch in production, database driver locally, typo-tolerant when Meilisearch is on |
 | `category_id` | Only products in this category |
 | `subcategory_id` | Only products in this subcategory |
 | `page` | Page number, default 1 |
@@ -186,7 +192,7 @@ Response `200`:
       "location": "Addis Ababa",
       "subcategory_id": 1,
       "category": { "id": 1, "name": "Electronics", "slug": "electronics" },
-      "images": [{ "url": "/storage/...", "is_primary": true, "position": 0 }],
+      "images": [{ "url": "https://images.example.com/products/a.webp", "thumb_url": "https://images.example.com/products/a-thumb.webp", "medium_url": "https://images.example.com/products/a-medium.webp", "is_primary": true, "position": 0 }],
       "created_at": "2026-12-18T00:00:00+03:00"
     }
   ],
@@ -216,3 +222,13 @@ Public.
   ]
 }
 ```
+
+## Product images
+
+Uploaded images are converted to WebP on a queue job: `url` is the
+full image capped at 1600px wide, `medium_url` is 800px for detail
+pages, `thumb_url` is 400px for grids and lists, all quality 80.
+Use `thumb_url` in lists to save your users' data. In production the
+URLs point at the Cloudflare R2 CDN custom domain; locally they are
+`/storage/...` paths. Variants are null-safe: until processing
+finishes, thumb and medium fall back to the original URL.
