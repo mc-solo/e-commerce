@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class ProductResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'description' => $this->description,
+            'brand' => $this->brand,
+            'price' => (float) $this->price,
+            'currency' => 'ETB',
+            'location' => $this->location,
+            'subcategory_id' => $this->subcategory_id,
+            'category' => $this->whenLoaded('subcategory', fn () => $this->subcategory?->category ? [
+                'id' => $this->subcategory->category->id,
+                'name' => $this->subcategory->category->name,
+                'slug' => $this->subcategory->category->slug,
+            ] : null),
+            'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
+                'url' => $image->url,
+                'thumb_url' => $image->thumb_url,
+                'medium_url' => $image->medium_url,
+                'is_primary' => (bool) $image->is_primary,
+                'position' => $image->position,
+            ])->values()),
+            'seller' => $this->whenLoaded('user', fn () => [
+                'id' => $this->user->id,
+                'name' => $this->user->name,
+                'phone_number' => $this->user->phone_number,
+                'member_since' => $this->user->created_at?->format('Y'),
+            ]),
+            'created_at' => $this->created_at?->toIso8601String(),
+        ];
+    }
+}

@@ -13,7 +13,7 @@ Route::get('/', function () {
 })->name('landing.page');
 
 Route::get('home/{query?}', [HomeController::class, 'index'])->name('home');
-Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::class . ':user'])->group(function () {
+Route::middleware(['auth', 'otp.verified', \App\Http\Middleware\RoleMiddleware::class . ':user'])->group(function () {
 
     // our products home page
 
@@ -33,7 +33,7 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::clas
         'id' => '[0-9]+'
     ]);
 });
-Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::class . ':master_admin'])->group(function () {
+Route::middleware(['auth', 'otp.verified', \App\Http\Middleware\RoleMiddleware::class . ':master_admin'])->group(function () {
     // Admin routes
     Route::get('dashboard', [AdminHomeController::class, 'dashboard'])->name('dashboard');
     Route::get('users', [AdminHomeController::class, 'users'])->name('users');
@@ -42,7 +42,7 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::clas
     Route::delete('/users/{user}', [AdminHomeController::class, 'destroy'])->name('users.destroy');
 });
 
-Route::middleware(['auth', 'verified', \App\Http\Middleware\RoleMiddleware::class . ':moderator'])->group(function () {
+Route::middleware(['auth', 'otp.verified', \App\Http\Middleware\RoleMiddleware::class . ':moderator'])->group(function () {
     // Moderator routes
     Route::get('moderator-dashboard',[ModeratorController::class, 'dashboard'])->name('moderator-dashboard');
 });

@@ -80,8 +80,9 @@ export default function Register() {
                             value={data.phone_number}
                             onChange={(e) => setData('phone_number', e.target.value)}
                             disabled={processing}
-                            placeholder="+1 (555) 123-4567"
+                            placeholder="0912 345 678"
                         />
+                        <p className="text-muted-foreground text-sm">Ethio Telecom 09 or Safaricom 07. We can send your verification code by SMS.</p>
                         <InputError message={errors.phone_number} />
                     </div>
 

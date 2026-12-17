@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Category;
+use App\Support\CatalogCache;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -42,8 +43,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'categories'=> Category::with('subcategories')
-            ->get()
+            'categories'=> CatalogCache::rememberCategories('inertia.categories', 3600, fn () => Category::with('subcategories')->get())
             ->map(function ($category) {
                 return [
                     'id' => $category->id,

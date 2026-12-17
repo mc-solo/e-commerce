@@ -36,6 +36,10 @@ class AuthenticatedSessionController extends Controller
         if (Auth::check()) {
             $user = Auth::user();
 
+            if (! $user->hasVerifiedContact()) {
+                return redirect()->route('otp.verify');
+            }
+
             // Check if user has any roles first
             if ($user->roles->isEmpty()) {
                 return redirect()->route('home');

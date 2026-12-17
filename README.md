@@ -1,0 +1,157 @@
+# ET COM / እጅ በእጅ
+
+A simple, free marketplace for Ethiopia. Browse and post items for sale,
+built with Laravel 12, Inertia, React and TypeScript.
+
+## Run locally
+
+```bash
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
+php artisan storage:link
+npm run build
+php artisan serve
+```
+
+Open http://127.0.0.1:8000. For frontend development use `npm run dev`
+in a second terminal instead of `npm run build`.
+
+## Accounts and OTP verification
+
+New accounts verify with a 6-digit one-time code sent by email or SMS
+(Ethiopian numbers: Ethio Telecom 09, Safaricom 07, also accepted as
++251). Codes expire in 10 minutes, allow 5 attempts, and can be resent
+after 60 seconds. Either channel verified is enough to post items,
+open the dashboard, and use settings. Browsing stays public.
+
+With the default local settings no provider account is needed: email
+uses the `log` mailer and SMS uses the `log` driver, so codes are
+written to `storage/logs/laravel.log`.
+
+### Email codes with Brevo (free tier)
+
+Brevo's free plan sends 300 emails per day. Sign up at brevo.com,
+verify a sender, create an SMTP key (Settings, SMTP & API), then set
+in `.env`:
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp-relay.brevo.com
+MAIL_PORT=587
+MAIL_USERNAME=<your Brevo login email>
+MAIL_PASSWORD=<your Brevo SMTP key>
+MAIL_FROM_ADDRESS=<a sender verified in Brevo>
+```
+
+### SMS codes with AfroMessage
+
+AfroMessage is the Ethiopian SMS provider used here. The Beta Tester
+plan is free for testing (codes only go to verified contacts). Going
+to production needs an Ethiopian business license and a contract with
+AfroMessage; after that SMS is charged per message. Sign up at
+afromessage.com, copy your API token, then set in `.env`:
+
+```env
+SMS_DRIVER=afromessage
+AFROMESSAGE_TOKEN=<your AfroMessage API token>
+AFROMESSAGE_SENDER_ID=<optional approved sender name>
+```
+
+Never commit real keys. `.env.example` only contains empty values.
+SMSHub (smshub.et, no business license, Fayda ID) is a possible
+future SMS driver; it is not implemented yet.
+
+## API
+
+Sanctum token API under `/api/v1`: register, login by email or phone,
+OTP send/verify, current user, logout, and public products and
+categories.
+
+- Human-readable docs: [docs/API.md](docs/API.md)
+- OpenAPI 3 spec: [docs/openapi.yaml](docs/openapi.yaml)
+
+## Tests
+
+```bash
+php artisan test
+```
+
+## Scaling: search, caching, images, rate limits
+
+### Search with Meilisearch
+
+Search runs through Laravel Scout. The default `database` driver
+needs no extra server and is what local development and tests use.
+For production, run Meilisearch and switch the driver:
+
+```bash
+docker run -d --name meilisearch -p 7700:7700 \
+  -e MEILI_MASTER_KEY=<a-long-random-key> \
+  -v meili_data:/meili_data getmeili/meilisearch:latest
+```
+
+```env
+SCOUT_DRIVER=meilisearch
+MEILISEARCH_HOST=http://127.0.0.1:7700
+MEILISEARCH_KEY=<same master key>
+```
+
+```bash
+php artisan scout:sync-index-settings
+php artisan scout:import "App\Models\Product"
+```
+
+Index settings (searchable title/brand/description, filterable
+category/subcategory/user, sortable price/created_at) live in
+`config/scout.php`. Only active products are indexed.
+
+### Caching and indexes
+
+Categories are cached for an hour and product lists for two minutes,
+with versioned cache keys that invalidate on any product, category,
+or subcategory change. This works on any cache store; Redis is
+recommended in production (`CACHE_STORE=redis`). Database indexes
+cover category/subcategory/user plus created_at, price, image
+position, and OTP lookups. `category_id` is denormalized onto
+products and synced from the subcategory on save.
+
+### Images: WebP pipeline and Cloudflare R2 CDN
+
+Uploads are converted by the queued `ProcessProductImage` job to
+WebP quality 80: full max 1600px, medium 800px, thumb 400px. Grids
+use thumbs, detail pages use medium. Run a queue worker in
+production (`php artisan queue:work`); locally the sync driver works.
+
+Production storage is Cloudflare R2: free 10 GB, no egress fees,
+which matters for Ethiopian users on mobile data. Bunny CDN was
+rejected because its Africa bandwidth pricing is expensive.
+
+1. Cloudflare dashboard, R2, create a bucket, for example `et-com-images`.
+2. Create an R2 API token with object read/write on that bucket.
+3. Connect a custom domain, for example `images.yourdomain.com`, to
+   the bucket so Cloudflare cache serves the images.
+4. Set in `.env`:
+
+```env
+IMAGE_DISK=r2
+R2_ACCESS_KEY_ID=<token id>
+R2_SECRET_ACCESS_KEY=<token secret>
+R2_BUCKET=et-com-images
+R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+R2_PUBLIC_URL=https://images.yourdomain.com
+```
+
+Locally keep `IMAGE_DISK=public` and run `php artisan storage:link`.
+
+### Rate limits on email and OTP
+
+Email and SMS sends cost money and attract abuse, so they are capped:
+OTP send 5 per user per hour, 10 per day, 5 per destination per
+hour, plus per-IP route throttles; OTP verify 10/minute; password
+reset 3/hour per email and 10/hour per IP; email verification
+resend 6/minute and 10/hour; register/login 10/minute per IP;
+general API 60/minute. Limits return 429 with a clear message.
