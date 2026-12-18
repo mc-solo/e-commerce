@@ -19,9 +19,9 @@ export default function SearchBar({ searchQuery, onSearchChange, onAddUser }: Se
         />
         <kbd
           aria-hidden="true"
-          className="pointer-events-none absolute right-3 top-1/2 hidden h-6 -translate-y-1/2 items-center gap-[2px] rounded-full bg-black px-2.5 text-white/85 md:inline-flex dark:bg-white/15 dark:text-white/85"
+          className="pointer-events-none absolute right-3 top-1/2 hidden h-6 -translate-y-1/2 items-center gap-[5px] rounded-full bg-black px-2.5 text-white/85 md:inline-flex dark:bg-white/15 dark:text-white/85"
         >
-          <span className="text-[14px] leading-none">⌘</span>
+          <span className="text-[17px] leading-none">⌘</span>
           <span className="text-[13px] leading-none font-medium">K</span>
         </kbd>
       </div>

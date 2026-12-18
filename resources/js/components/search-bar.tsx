@@ -39,8 +39,8 @@ type Row =
 // font size, so size it up and align on center, Linear/Vercel style.
 function CommandK() {
     return (
-        <span className="inline-flex items-center gap-[2px]">
-            <span className="text-[14px] leading-none font-normal">⌘</span>
+        <span className="inline-flex items-center gap-[5px]">
+            <span className="text-[17px] leading-none font-normal">⌘</span>
             <span className="text-[13px] leading-none font-medium">K</span>
         </span>
     );
