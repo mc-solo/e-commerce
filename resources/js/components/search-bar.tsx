@@ -39,9 +39,9 @@ type Row =
 // font size, so size it up and align on center, Linear/Vercel style.
 function CommandK() {
     return (
-        <span className="inline-flex items-center gap-[5px]">
-            <span className="text-[17px] leading-none font-normal">⌘</span>
-            <span className="text-[13px] leading-none font-medium">K</span>
+        <span className="inline-flex items-center gap-[10px]">
+            <span className="text-[22px] leading-none font-normal">⌘</span>
+            <span className="text-[22px] leading-none font-medium">K</span>
         </span>
     );
 }
@@ -268,7 +268,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                 {showShortcutHint && !query && (
                     <kbd
                         aria-hidden="true"
-                        className="pointer-events-none absolute top-1/2 right-3 hidden h-6 -translate-y-1/2 items-center rounded-full bg-black px-2.5 text-white/85 md:inline-flex dark:bg-white/15 dark:text-white/85"
+                        className="pointer-events-none absolute top-1/2 right-3 hidden h-8 -translate-y-1/2 items-center rounded-full bg-black px-3 text-white/85 md:inline-flex dark:bg-white/15 dark:text-white/85"
                     >
                         <CommandK />
                     </kbd>
