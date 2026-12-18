@@ -35,6 +35,7 @@ interface ProductDetail {
     price: number;
     brand: string | null;
     location: string | null;
+    condition: string | null;
     category: { name: string; slug: string | null } | null;
     subcategory: { name: string; slug: string | null } | null;
     posted_at: string | null;
@@ -112,6 +113,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
         ...(product.brand ? [['Brand', product.brand] as [string, string]] : []),
         ...(product.category ? [['Category', product.category.name] as [string, string]] : []),
         ...(product.subcategory ? [['Subcategory', product.subcategory.name] as [string, string]] : []),
+        ...(product.condition ? [['Condition', product.condition.charAt(0).toUpperCase() + product.condition.slice(1)] as [string, string]] : []),
         ...(product.location ? [['Location', product.location] as [string, string]] : []),
         ...(product.posted_ago ? [['Posted', product.posted_ago] as [string, string]] : []),
     ];

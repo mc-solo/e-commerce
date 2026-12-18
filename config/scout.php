@@ -146,7 +146,7 @@ return [
                 // Order matters: title matches outrank brand, which
                 // outranks category, which outranks description.
                 'searchableAttributes' => ['title', 'brand', 'category_name', 'description'],
-                'filterableAttributes' => ['category_id', 'subcategory_id', 'user_id', 'is_active'],
+                'filterableAttributes' => ['category_id', 'subcategory_id', 'user_id', 'is_active', 'location', 'condition', 'price'],
                 'sortableAttributes' => ['price', 'created_at'],
                 'rankingRules' => ['words', 'typo', 'proximity', 'attribute', 'sort', 'exactness'],
                 'typoTolerance' => [

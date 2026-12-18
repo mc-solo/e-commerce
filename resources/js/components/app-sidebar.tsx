@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { type NavItem } from '@/types';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import * as LucideIcons from 'lucide-react';
 import { BookOpen, Briefcase, Car, ChartNoAxesCombined, Heart, Home, LayoutGrid, Shirt, Smartphone, Sofa, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -60,6 +60,26 @@ export function AppSidebar() {
     const { props, url } = usePage<{ categories: NavItem[] }>();
     const categories = useMemo(() => props.categories, [props.categories]);
     const currentPath = url.split('?')[0];
+    const urlParams = new URLSearchParams(url.split('?')[1] ?? '');
+    const activeCategoryId = urlParams.get('category_id');
+    const activeSubcategoryId = urlParams.get('subcategory_id');
+
+    // Category row = whole category (all subcategories). Chevron =
+    // expand only. Subcategory = narrow to that subcategory. Other
+    // active filters in the URL are preserved either way.
+    const goCategory = (categoryId: unknown, subcategoryId?: unknown) => {
+        const kept: Record<string, string> = {};
+        for (const key of ['q', 'location', 'min_price', 'max_price', 'condition', 'sort']) {
+            const v = urlParams.get(key);
+            if (v) kept[key] = v;
+        }
+        setOpenMobile(false);
+        router.get(
+            '/home',
+            { ...kept, category_id: String(categoryId), ...(subcategoryId ? { subcategory_id: String(subcategoryId) } : {}), page: 1 },
+            { preserveState: true, preserveScroll: false, only: ['products', 'pagination', 'search', 'filters'] },
+        );
+    };
 
     const currentItem = useMemo(() => categories.find((i) => i.name === currentSubmenu), [categories, currentSubmenu]);
 
@@ -105,9 +125,7 @@ export function AppSidebar() {
                         <SidebarMenu className="mt-10 space-y-3">
                             {categories.map((item) => {
                                 const Icon = getLucideIcon(typeof item.icon === 'string' ? item.icon : undefined, item.name);
-                                const isActive = item.subcategories
-                                    ? currentPath.startsWith(`/${item.name.toLowerCase()}/`)
-                                    : currentPath === item.href;
+                                const isActive = activeCategoryId !== null && String(item.id) === activeCategoryId;
                                 return (
                                     <SidebarMenuItem key={item.name}>
                                         {item.subcategories ? (
@@ -119,7 +137,7 @@ export function AppSidebar() {
                                                                 if (state === 'collapsed') {
                                                                     toggleSidebar();
                                                                 } else {
-                                                                    setCurrentSubmenu(item.name);
+                                                                    goCategory(item.id);
                                                                 }
                                                             }}
                                                             className={`hover:bg-accent hover:text-accent-foreground w-full justify-between rounded-md pr-3 transition-all duration-100 ${isActive ? 'bg-accent' : ''
@@ -134,7 +152,17 @@ export function AppSidebar() {
                                                                 {state !== 'collapsed' && <span className="text-sm">{item.name}</span>}
                                                             </div>
                                                             {state !== 'collapsed' && (
-                                                                <LucideIcons.ChevronRight className="text-muted-foreground h-4 w-4 transition-transform duration-100 hover:translate-x-1" />
+                                                                <span
+                                                                    role="button"
+                                                                    aria-label={`Show ${item.name} subcategories`}
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        setCurrentSubmenu(item.name);
+                                                                    }}
+                                                                    className="hover:bg-accent-foreground/10 -mr-1 flex h-8 w-8 items-center justify-center rounded-md"
+                                                                >
+                                                                    <LucideIcons.ChevronRight className="text-muted-foreground h-4 w-4 transition-transform duration-100 hover:translate-x-1" />
+                                                                </span>
                                                             )}
                                                         </SidebarMenuButton>
                                                     </TooltipTrigger>
@@ -207,14 +235,15 @@ export function AppSidebar() {
                                     {currentItem?.subcategories?.map((sub) => {
                                         return (
                                             <SidebarMenuItem key={sub.name}>
-                                                <Link
-                                                    href={`/${currentSubmenu.toLowerCase()}/${sub.name.toLowerCase()}/${sub.id}`}
-                                                    className="hover:bg-accent hover:text-accent-foreground w-full rounded-md transition-all duration-200"
+                                                <button
+                                                    type="button"
+                                                    onClick={() => goCategory(currentItem?.id, sub.id)}
+                                                    className={`hover:bg-accent hover:text-accent-foreground w-full rounded-md text-left transition-all duration-200 ${activeSubcategoryId !== null && String(sub.id) === activeSubcategoryId ? 'bg-accent' : ''}`}
                                                 >
                                                     <SidebarMenuButton className="py-2 pr-3 pl-10">
                                                         <span className="text-sm">{sub.name}</span>
                                                     </SidebarMenuButton>
-                                                </Link>
+                                                </button>
                                             </SidebarMenuItem>
                                         )
                                     })}

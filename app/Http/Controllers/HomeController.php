@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Product;
 use App\Support\CatalogCache;
+use App\Support\ProductFilters;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -11,33 +11,20 @@ class HomeController extends Controller
 {
     public function index(Request $request)
     {
-        $data = $request->validate([
-            'q' => 'nullable|string|max:255',
-        ]);
-
-        $term = trim($data['q'] ?? '');
+        // Web is lenient: a bad filter value in a shared link is
+        // dropped, the page still loads. API validates strictly.
+        $filters = ProductFilters::fromRequestLenient($request->only([
+            'q', 'category_id', 'subcategory_id', 'location',
+            'min_price', 'max_price', 'condition', 'sort',
+        ]));
         $page = max(1, (int) $request->input('page', 1));
 
         $paginator = CatalogCache::rememberProducts(
-            'home.'.md5($term).".page{$page}",
+            $filters->cacheKey('home', $page, 30),
             120,
-            function () use ($term, $page) {
-                if ($term !== '') {
-                    // Scout: Meilisearch in production, database driver
-                    // locally, same code path either way.
-                    return Product::search($term)
-                        ->where('is_active', true)
-                        ->query(fn ($query) => $query->select(['id', 'title', 'slug', 'public_id', 'brand', 'price'])->with('images:id,product_id,path,thumb_path,is_primary,position'))
-                        ->paginate(30, 'page', $page)
-                        ->appends(['q' => $term]);
-                }
-
-                return Product::with('images:id,product_id,path,thumb_path,is_primary,position')
-                    ->select(['id', 'title', 'slug', 'public_id', 'brand', 'price', 'created_at'])
-                    ->where('is_active', true)
-                    ->latest()
-                    ->paginate(30, ['*'], 'page', $page);
-            }
+            fn () => $filters->paginate(30, $page,
+                ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'location', 'condition', 'category_id', 'subcategory_id', 'created_at'],
+                ['images:id,product_id,path,thumb_path,is_primary,position'])
         );
 
         return Inertia::render('home', [
@@ -48,7 +35,18 @@ class HomeController extends Controller
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
             ],
-            'search' => $term,
+            'search' => $filters->q,
+            'filters' => [
+                'q' => $filters->q,
+                'category_id' => $filters->categoryId,
+                'subcategory_id' => $filters->subcategoryId,
+                'location' => $filters->location,
+                'min_price' => $filters->minPrice,
+                'max_price' => $filters->maxPrice,
+                'condition' => $filters->condition,
+                'sort' => $filters->sort,
+            ],
+            'facets' => ProductFilters::facets(),
         ]);
     }
 }

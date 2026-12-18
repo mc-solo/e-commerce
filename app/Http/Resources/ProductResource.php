@@ -20,6 +20,7 @@ class ProductResource extends JsonResource
             'price' => (float) $this->price,
             'currency' => 'ETB',
             'location' => $this->location,
+            'condition' => $this->condition,
             'subcategory_id' => $this->subcategory_id,
             'category' => $this->whenLoaded('subcategory', fn () => $this->subcategory?->category ? [
                 'id' => $this->subcategory->category->id,

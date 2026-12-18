@@ -166,7 +166,14 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
             setQuery(clean);
             close();
             onNavigate?.();
-            router.get('/home', { q: clean, page: 1 }, { preserveState: true, preserveScroll: false, only: ['products', 'pagination', 'search'] });
+            // Keep active filters when searching from the header.
+            const params = new URLSearchParams(window.location.search);
+            const kept: Record<string, string> = {};
+            for (const key of ['category_id', 'subcategory_id', 'location', 'min_price', 'max_price', 'condition', 'sort']) {
+                const v = params.get(key);
+                if (v) kept[key] = v;
+            }
+            router.get('/home', { ...kept, q: clean, page: 1 }, { preserveState: true, preserveScroll: false, only: ['products', 'pagination', 'search', 'filters'] });
         },
         [close, onNavigate],
     );
@@ -179,12 +186,27 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                 onNavigate?.();
                 router.visit(row.product.url || `/products/${row.product.slug || row.product.id}`);
             } else if (row.kind === 'category') {
-                submitSearch(row.category.name);
+                // Whole category: every subcategory under it, with the
+                // typed query kept as the search term.
+                saveRecent(trimmed);
+                close();
+                onNavigate?.();
+                const params = new URLSearchParams(window.location.search);
+                const kept: Record<string, string> = {};
+                for (const key of ['location', 'min_price', 'max_price', 'condition', 'sort']) {
+                    const v = params.get(key);
+                    if (v) kept[key] = v;
+                }
+                router.get(
+                    '/home',
+                    { ...kept, q: trimmed, category_id: row.category.id, page: 1 },
+                    { preserveState: true, preserveScroll: false, only: ['products', 'pagination', 'search', 'filters'] },
+                );
             } else {
                 submitSearch(row.label);
             }
         },
-        [close, onNavigate, submitSearch],
+        [close, onNavigate, submitSearch, trimmed],
     );
 
     const onKeyDown = (e: React.KeyboardEvent) => {

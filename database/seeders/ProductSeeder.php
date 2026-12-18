@@ -31,11 +31,41 @@ class ProductSeeder extends Seeder
 
         if (Product::query()->exists()) {
             $this->repairMissingImages();
+            $this->backfillSeedConditionAndLocation();
 
             return;
         }
 
         Product::factory(200)->create();
+    }
+
+    /** Demo rows seeded before condition existed get a deterministic
+     *  condition and Ethiopian city so filters have data to show. */
+    private function backfillSeedConditionAndLocation(): void
+    {
+        $conditions = ['new', 'used', 'new', 'used', 'refurbished'];
+        $cities = \App\Support\EthiopianCities::CITIES;
+        $updated = 0;
+
+        Product::query()
+            ->whereIn('title', ProductFactory::TITLES)
+            ->where(fn ($q) => $q->whereNull('condition')->orWhereNotIn('location', $cities))
+            ->chunkById(200, function ($products) use ($conditions, $cities, &$updated) {
+                foreach ($products as $product) {
+                    $product->forceFill([
+                        'condition' => $product->condition ?? $conditions[$product->id % count($conditions)],
+                        'location' => in_array($product->location, $cities, true)
+                            ? $product->location
+                            : $cities[$product->id % count($cities)],
+                    ])->saveQuietly();
+                    $updated++;
+                }
+            });
+
+        if ($updated > 0) {
+            \App\Support\CatalogCache::bumpProducts();
+            $this->command?->info("Backfilled condition/location on {$updated} seed product(s).");
+        }
     }
 
     private function repairMissingImages(): void

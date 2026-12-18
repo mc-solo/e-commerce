@@ -43,7 +43,7 @@ class CatalogCache
 
     public static function rememberProducts(string $key, int $ttlSeconds, Closure $callback): mixed
     {
-        return Cache::remember(
+        return self::rememberWithLock(
             'products.v'.self::productsVersion().'.'.$key,
             $ttlSeconds,
             $callback
@@ -52,10 +52,48 @@ class CatalogCache
 
     public static function rememberCategories(string $key, int $ttlSeconds, Closure $callback): mixed
     {
-        return Cache::remember(
+        return self::rememberWithLock(
             'categories.v'.self::categoriesVersion().'.'.$key,
             $ttlSeconds,
             $callback
         );
+    }
+
+    /**
+     * Stampede protection: on a cache miss only one request rebuilds
+     * the value (Redis lock in production), the rest wait briefly and
+     * then read the warmed entry. Falls back to plain remember when
+     * the store does not support locks.
+     */
+    public static function rememberWithLock(string $key, int $ttlSeconds, Closure $callback): mixed
+    {
+        $cached = Cache::get($key);
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        try {
+            $lock = Cache::lock($key.':lock', 10);
+        } catch (\Throwable) {
+            return Cache::remember($key, $ttlSeconds, $callback);
+        }
+
+        try {
+            if ($lock->acquire()) {
+                try {
+                    return Cache::remember($key, $ttlSeconds, $callback);
+                } finally {
+                    $lock->release();
+                }
+            }
+
+            // Another request is rebuilding; wait up to 3s for it.
+            $lock->block(3);
+            $lock->release();
+
+            return Cache::remember($key, $ttlSeconds, $callback);
+        } catch (\Throwable) {
+            return Cache::remember($key, $ttlSeconds, $callback);
+        }
     }
 }

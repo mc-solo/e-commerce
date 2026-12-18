@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Product } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
+import { ActiveFilterChips, EMPTY_FILTERS, ProductFilters, applyFilters, filterQuery, type Facets, type FilterState } from '@/components/product-filters';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface HomePageProps {
@@ -13,6 +14,8 @@ interface HomePageProps {
         total?: number;
     };
     search: string;
+    filters?: FilterState;
+    facets?: Facets;
 }
 
 function SkeletonCard() {
@@ -28,22 +31,23 @@ function SkeletonCard() {
     );
 }
 
-export default function Homepage({ products, pagination, search }: HomePageProps) {
+export default function Homepage({ products, pagination, search, filters = EMPTY_FILTERS, facets }: HomePageProps) {
+    const filterKey = JSON.stringify(filters);
     const [items, setItems] = useState<Product[]>(products);
     const [page, setPage] = useState(pagination.current_page);
     const [loading, setLoading] = useState(false);
     const lastPage = pagination.last_page;
     const hasMore = page < lastPage;
-    const searchRef = useRef(search);
+    const searchRef = useRef('');
 
-    // Reset the grid when a new search arrives as page 1.
+    // Reset the grid when a new search or filter set arrives as page 1.
     useEffect(() => {
-        if (searchRef.current !== search || pagination.current_page === 1) {
-            searchRef.current = search;
+        if (searchRef.current !== filterKey || pagination.current_page === 1) {
+            searchRef.current = filterKey;
             setItems(products);
             setPage(pagination.current_page);
         }
-    }, [search, products, pagination.current_page]);
+    }, [filterKey, products, pagination.current_page]);
 
     // Prefetch the next page while the user browses, so Load more
     // feels instant even on slow connections.
@@ -54,14 +58,14 @@ export default function Homepage({ products, pagination, search }: HomePageProps
                 '/home',
                 {
                     method: 'get',
-                    data: { q: search, page: page + 1 },
-                    only: ['products', 'pagination', 'search'],
+                    data: { ...filterQuery(filters), page: page + 1 },
+                    only: ['products', 'pagination', 'search', 'filters'],
                 },
                 { cacheFor: '30s' },
             );
         }, 800);
         return () => clearTimeout(timer);
-    }, [page, hasMore, search]);
+    }, [page, hasMore, filterKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const loadMore = useCallback(() => {
         if (loading || !hasMore) return;
@@ -69,11 +73,11 @@ export default function Homepage({ products, pagination, search }: HomePageProps
 
         router.get(
             '/home',
-            { q: search, page: page + 1 },
+            { ...filterQuery(filters), page: page + 1 },
             {
                 preserveState: true,
                 preserveScroll: true,
-                only: ['products', 'pagination', 'search'],
+                only: ['products', 'pagination', 'search', 'filters'],
                 onSuccess: (visit: any) => {
                     const newProducts: Product[] = visit.props.products;
                     setItems((prev) => {
@@ -85,18 +89,35 @@ export default function Homepage({ products, pagination, search }: HomePageProps
                 onFinish: () => setLoading(false),
             },
         );
-    }, [loading, hasMore, page, search]);
+    }, [loading, hasMore, page, filterKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
     return (
         <AppLayout>
             <AppSidebarHeader />
             <Head title="Home" />
 
-            <div className="flex h-full flex-1 flex-col p-6">
+            <div className="flex h-full flex-1 flex-col p-4 sm:p-6">
+                {/* Filter bar on top, AfroTie/Airbnb style */}
+                <div className="mb-4 flex flex-wrap items-center gap-3">
+                    {facets && <ProductFilters filters={filters} facets={facets} />}
+                    {facets && <ActiveFilterChips filters={filters} facets={facets} />}
+                    <span className="text-muted-foreground ml-auto text-sm">
+                        {pagination.total !== undefined ? `${pagination.total.toLocaleString()} listings` : ''}
+                    </span>
+                </div>
+
                 {items.length === 0 && !loading && (
-                    <p className="py-10 text-center text-gray-500">
-                        No items found matching “<strong>{search}</strong>”
-                    </p>
+                    <div className="py-16 text-center">
+                        <p className="text-lg font-medium">No listings match these filters</p>
+                        <p className="text-muted-foreground mt-1 text-sm">Try a wider price range or another location.</p>
+                        <button
+                            type="button"
+                            onClick={() => applyFilters({ ...EMPTY_FILTERS })}
+                            className="mt-5 min-h-11 rounded-full bg-black px-6 text-sm font-semibold text-white dark:bg-white dark:text-black"
+                        >
+                            Clear filters
+                        </button>
+                    </div>
                 )}
 
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">

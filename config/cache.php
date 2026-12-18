@@ -18,6 +18,12 @@ return [
     'default' => env('CACHE_STORE', 'database'),
 
     /*
+    | Rate limiter store. Production: CACHE_LIMITER_STORE=redis so
+    | OTP/auth/search limits are shared across every app server.
+    */
+    'limiter' => env('CACHE_LIMITER_STORE'),
+
+    /*
     |--------------------------------------------------------------------------
     | Cache Stores
     |--------------------------------------------------------------------------

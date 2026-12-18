@@ -17,7 +17,7 @@ class Product extends Model
 
     protected $fillable = [
         'user_id',
-        // 'condition',
+        'condition',
         'location',
         'title',
         'slug',
@@ -98,6 +98,8 @@ class Product extends Model
             'description' => $this->description,
             'category_id' => $this->category_id ? (int) $this->category_id : null,
             'category_name' => $this->category_name ?? $this->category?->name,
+            'location' => $this->location,
+            'condition' => $this->condition,
             'subcategory_id' => $this->subcategory_id ? (int) $this->subcategory_id : null,
             'price' => (float) $this->price,
             'user_id' => (int) $this->user_id,
@@ -181,5 +183,6 @@ class Product extends Model
 
         static::saved(fn () => CatalogCache::bumpProducts());
         static::deleted(fn () => CatalogCache::bumpProducts());
+        static::restored(fn () => CatalogCache::bumpProducts());
     }
 }

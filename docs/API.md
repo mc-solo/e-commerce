@@ -236,8 +236,13 @@ Public. Query parameters:
 | Parameter | Meaning |
 | --- | --- |
 | `q` | Search title, brand, description. Meilisearch in production, database driver locally, typo-tolerant when Meilisearch is on |
-| `category_id` | Only products in this category |
-| `subcategory_id` | Only products in this subcategory |
+| `category_id` | Whole category: products from every subcategory under it |
+| `subcategory_id` | Narrow to this subcategory |
+| `location` | Exact city, for example `Addis Ababa` (see facets) |
+| `min_price` | Minimum price in ETB |
+| `max_price` | Maximum price in ETB |
+| `condition` | `new`, `used`, or `refurbished` |
+| `sort` | `newest` (default), `price_asc`, or `price_desc` |
 | `page` | Page number, default 1 |
 | `per_page` | Page size, default 30, max 50 |
 
@@ -257,6 +262,7 @@ Response `200`:
       "price": 15000,
       "currency": "ETB",
       "location": "Addis Ababa",
+      "condition": "used",
       "subcategory_id": 1,
       "category": { "id": 1, "name": "Electronics", "slug": "electronics" },
       "images": [{ "url": "https://images.example.com/products/a.webp", "thumb_url": "https://images.example.com/products/a-thumb.webp", "medium_url": "https://images.example.com/products/a-medium.webp", "is_primary": true, "position": 0 }],
@@ -264,6 +270,32 @@ Response `200`:
     }
   ],
   "meta": { "current_page": 1, "per_page": 30, "total": 1, "last_page": 1 }
+}
+```
+
+Invalid `sort` or `condition` values return 422. Filters combine
+with `q` search and with each other, and the same filters drive the
+web home grid, so web and API results always match. Example:
+`GET /products?category_id=1&location=Addis%20Ababa&max_price=10000&condition=used&sort=price_asc`
+
+### GET /products/facets
+
+Public. Everything a filter UI needs in one cached call: Ethiopian
+city locations (merged with locations sellers actually used),
+categories with active product counts and their subcategories,
+condition options, and sort options.
+
+```json
+{
+  "data": {
+    "locations": ["Adama", "Addis Ababa", "Hawassa"],
+    "categories": [
+      { "id": 1, "name": "Electronics", "slug": "electronics", "products_count": 42,
+        "subcategories": [{ "id": 1, "name": "Phones" }] }
+    ],
+    "conditions": ["new", "used", "refurbished"],
+    "sorts": ["newest", "price_asc", "price_desc"]
+  }
 }
 ```
 

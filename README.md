@@ -157,15 +157,59 @@ It should still return headphone products. The web search box uses
 this endpoint for its suggestions dropdown, and Ctrl+K (Cmd+K on
 Mac) opens the same search as a command palette on desktop.
 
-### Caching and indexes
+### Filters
 
-Categories are cached for an hour and product lists for two minutes,
-with versioned cache keys that invalidate on any product, category,
-or subcategory change. This works on any cache store; Redis is
-recommended in production (`CACHE_STORE=redis`). Database indexes
-cover category/subcategory/user plus created_at, price, image
-position, and OTP lookups. `category_id` is denormalized onto
-products and synced from the subcategory on save.
+The Filters button on top of the home grid (bottom sheet on mobile,
+side panel on desktop) filters by category, subcategory, location,
+price range in ETB, condition, and sort. Clicking a category in the
+sidebar or the sheet shows the whole category, every subcategory
+under it; the chevron only expands the subcategory list, and picking
+a subcategory narrows the results. Active filters show as removable
+chips and live in the URL, so filtered views are shareable. The API
+accepts the same parameters on `GET /api/v1/products` plus
+`GET /api/v1/products/facets` for locations and category counts.
+One shared filter implementation (`app/Support/ProductFilters.php`)
+serves web and API, with Meilisearch filterable attributes for
+location, condition, and price in production.
+
+### Redis and caching
+
+Production runs Redis heavily: cache, sessions, queue, and rate
+limits all live there, so every app server shares one state.
+
+```bash
+docker run -d --name redis -p 6379:6379 -v redis_data:/data redis:7-alpine redis-server --appendonly yes
+```
+
+```env
+CACHE_STORE=redis
+SESSION_DRIVER=redis
+QUEUE_CONNECTION=redis
+CACHE_LIMITER_STORE=redis
+REDIS_CLIENT=phpredis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+```
+
+`phpredis` needs the php-redis extension (fastest). `predis/predis`
+is bundled as a pure PHP fallback: set `REDIS_CLIENT=predis` if the
+extension is not available.
+
+What is cached, all with versioned keys that invalidate on any
+product, category, or subcategory change, and lock-based stampede
+protection so one request rebuilds while others wait:
+
+- Product lists per exact filter set plus page: 120 seconds
+- Product detail, web and API: 300 seconds
+- Filter facets (locations, category counts): 3600 seconds
+- Categories: 3600 seconds
+- Search suggestions: 60 seconds
+
+Local development needs none of this: the file cache and sync queue
+defaults in `.env.example` work as is. Database indexes cover
+category/subcategory/user plus created_at, price, condition,
+location, image position, and OTP lookups. `category_id` is
+denormalized onto products and synced from the subcategory on save.
 
 ### Images: WebP pipeline and Cloudflare R2 CDN
 

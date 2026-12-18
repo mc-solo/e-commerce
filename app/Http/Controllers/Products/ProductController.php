@@ -48,17 +48,20 @@ class ProductController extends Controller
             return redirect()->to($product->url, 301);
         }
 
-        $product->load([
-            'images',
-            'subcategory:id,category_id,name,slug',
-            'subcategory.category:id,name,slug',
-            'user:id,name,email,phone_number,email_verified_at,phone_verified_at,created_at',
-        ]);
+        // Public payload cached 300s (Redis in production), version
+        // bumped on save/delete/restore. is_owner is per viewer, so
+        // it is added after the cache, never inside it.
+        $payload = CatalogCache::rememberProducts('web.detail.'.$product->id, 300, function () use ($product) {
+            $product->load([
+                'images',
+                'subcategory:id,category_id,name,slug',
+                'subcategory.category:id,name,slug',
+                'user:id,name,email,phone_number,email_verified_at,phone_verified_at,created_at',
+            ]);
 
-        $seller = $product->user;
+            $seller = $product->user;
 
-        return Inertia::render('Products/ProductDetails', [
-            'product' => [
+            return [
                 'id' => $product->id,
                 'slug' => $product->slug,
                 'public_id' => $product->public_id,
@@ -68,6 +71,7 @@ class ProductController extends Controller
                 'price' => (float) $product->price,
                 'brand' => $product->brand,
                 'location' => $product->location,
+                'condition' => $product->condition,
                 'category' => $product->subcategory?->category ? [
                     'name' => $product->subcategory->category->name,
                     'slug' => $product->subcategory->category->slug,
@@ -78,7 +82,6 @@ class ProductController extends Controller
                 ] : null,
                 'posted_at' => $product->created_at?->toIso8601String(),
                 'posted_ago' => $product->created_at?->diffForHumans(),
-                'is_owner' => Auth::check() && Auth::id() === $product->user_id,
                 'seller' => [
                     'name' => $seller?->name,
                     'phone_number' => $seller?->phone_number,
@@ -93,6 +96,13 @@ class ProductController extends Controller
                     'is_primary' => (bool) $img->is_primary,
                     'position' => $img->position,
                 ])->values()->all(),
+            ];
+        });
+
+        return Inertia::render('Products/ProductDetails', [
+            'product' => [
+                ...$payload,
+                'is_owner' => Auth::check() && Auth::id() === $product->user_id,
             ],
         ]);
     }

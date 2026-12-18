@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function () {
     // Public browsing
     Route::get('products', [ProductController::class, 'index'])->name('api.v1.products.index');
+    Route::get('products/facets', [ProductController::class, 'facets'])->name('api.v1.products.facets');
     Route::get('products/{product}', [ProductController::class, 'show'])->name('api.v1.products.show');
     Route::get('categories', [CategoryController::class, 'index'])->name('api.v1.categories.index');
     Route::get('search/suggestions', [SearchController::class, 'suggestions'])
