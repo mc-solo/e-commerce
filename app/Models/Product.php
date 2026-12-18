@@ -19,6 +19,7 @@ class Product extends Model
         'location',
         'title',
         'category_id',
+        'category_name',
         'subcategory_id',
         'brand',
         'price',
@@ -90,6 +91,7 @@ class Product extends Model
             'brand' => $this->brand,
             'description' => $this->description,
             'category_id' => $this->category_id ? (int) $this->category_id : null,
+            'category_name' => $this->category_name ?? $this->category?->name,
             'subcategory_id' => $this->subcategory_id ? (int) $this->subcategory_id : null,
             'price' => (float) $this->price,
             'user_id' => (int) $this->user_id,
@@ -108,6 +110,10 @@ class Product extends Model
         static::saving(function (Product $product) {
             if ($product->subcategory_id && ($product->isDirty('subcategory_id') || ! $product->category_id)) {
                 $product->category_id = Subcategory::whereKey($product->subcategory_id)->value('category_id');
+            }
+
+            if ($product->category_id && ($product->isDirty('category_id') || ! $product->category_name)) {
+                $product->category_name = Category::whereKey($product->category_id)->value('name');
             }
         });
 

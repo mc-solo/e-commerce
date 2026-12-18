@@ -114,9 +114,34 @@ php artisan scout:sync-index-settings
 php artisan scout:import "App\Models\Product"
 ```
 
-Index settings (searchable title/brand/description, filterable
-category/subcategory/user, sortable price/created_at) live in
-`config/scout.php`. Only active products are indexed.
+No Docker? Download the official binary instead:
+
+```bash
+curl -L -o meilisearch https://github.com/meilisearch/meilisearch/releases/download/v1.11.3/meilisearch-linux-amd64
+chmod +x meilisearch
+MEILI_MASTER_KEY=<a-long-random-key> ./meilisearch --http-addr 127.0.0.1:7700
+```
+
+Index settings live in `config/scout.php`: searchable
+title/brand/category_name/description (in that ranking order),
+filterable category/subcategory/user/is_active, sortable
+price/created_at, typo tolerance on, and marketplace synonyms
+(phone/mobile/smartphone, tv/television, laptop/notebook,
+car/vehicle, house/home, fridge/refrigerator, sofa/couch).
+Settings apply when you run `scout:sync-index-settings`; rerun it
+after changing them. Only active products are indexed. Keep a queue
+worker running in production (`php artisan queue:work`) so product
+changes sync to the index and image jobs process.
+
+Verify typo search works after import:
+
+```bash
+curl "http://127.0.0.1:8000/api/v1/search/suggestions?q=hedphones"
+```
+
+It should still return headphone products. The web search box uses
+this endpoint for its suggestions dropdown, and Ctrl+K (Cmd+K on
+Mac) opens the same search as a command palette on desktop.
 
 ### Caching and indexes
 

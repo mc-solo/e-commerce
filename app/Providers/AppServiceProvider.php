@@ -78,6 +78,9 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(10)->by($request->user()?->id ?: $request->ip()),
         ]);
 
+        // Autocomplete fires while typing: generous per minute, still capped.
+        RateLimiter::for('search-suggestions', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
     }
 }

@@ -287,6 +287,25 @@ Public.
 }
 ```
 
+### GET /search/suggestions?q=head
+
+Public, rate limited to 120/minute per IP. `q` is required, 2 to 255
+characters. One response for the autocomplete dropdown: query
+suggestions, product previews with image and price, and category
+scopes. Works on Meilisearch (typo tolerant, synonyms like
+phone/mobile) and the database driver locally. Cached 60 seconds.
+
+```json
+{
+  "suggestions": ["Wireless Headphones Pro"],
+  "products": [
+    { "id": 12, "title": "Wireless Headphones Pro", "brand": "AudioMaster",
+      "price": 2999, "thumb_url": "/storage/.../thumb.webp", "category": "Electronics" }
+  ],
+  "categories": [{ "id": 1, "name": "Electronics", "slug": "electronics" }]
+}
+```
+
 ## Product images
 
 Uploaded images are converted to WebP on a queue job: `url` is the

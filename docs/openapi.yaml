@@ -348,6 +348,51 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Category'
+  /search/suggestions:
+    get:
+      summary: Search suggestions with product previews (public, rate limited)
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 255
+      responses:
+        '200':
+          description: Suggestions, product previews and category scopes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  suggestions:
+                    type: array
+                    items:
+                      type: string
+                  products:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        title: { type: string }
+                        brand: { type: string, nullable: true }
+                        price: { type: number }
+                        thumb_url: { type: string, nullable: true }
+                        category: { type: string, nullable: true }
+                  categories:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        slug: { type: string, nullable: true }
+        '422':
+          description: Query too short or missing
 components:
   securitySchemes:
     bearerAuth:

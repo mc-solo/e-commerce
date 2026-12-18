@@ -143,9 +143,35 @@ return [
         'key' => env('MEILISEARCH_KEY'),
         'index-settings' => [
             'products' => [
-                'searchableAttributes' => ['title', 'brand', 'description'],
+                // Order matters: title matches outrank brand, which
+                // outranks category, which outranks description.
+                'searchableAttributes' => ['title', 'brand', 'category_name', 'description'],
                 'filterableAttributes' => ['category_id', 'subcategory_id', 'user_id', 'is_active'],
                 'sortableAttributes' => ['price', 'created_at'],
+                'rankingRules' => ['words', 'typo', 'proximity', 'attribute', 'sort', 'exactness'],
+                'typoTolerance' => [
+                    'enabled' => true,
+                    'minWordSizeForTypos' => ['oneTypo' => 4, 'twoTypos' => 8],
+                ],
+                // Ethiopian marketplace vocabulary: buyers search with
+                // whichever word they know, sellers list with the other.
+                'synonyms' => [
+                    'phone' => ['mobile', 'smartphone'],
+                    'mobile' => ['phone', 'smartphone'],
+                    'smartphone' => ['phone', 'mobile'],
+                    'tv' => ['television'],
+                    'television' => ['tv'],
+                    'laptop' => ['notebook'],
+                    'notebook' => ['laptop'],
+                    'car' => ['vehicle'],
+                    'vehicle' => ['car'],
+                    'house' => ['home'],
+                    'home' => ['house'],
+                    'fridge' => ['refrigerator'],
+                    'refrigerator' => ['fridge'],
+                    'sofa' => ['couch'],
+                    'couch' => ['sofa'],
+                ],
             ],
         ],
         'model-settings' => [
