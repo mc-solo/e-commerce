@@ -103,7 +103,10 @@ export default function AuthFlow({ canResetPassword = true }: { canResetPassword
     }, [step]);
 
     const valid = isValidIdentifier(channel, identifier);
-    const showIdentifierError = touched && !valid;
+    // Only scold after the user typed something and left the field.
+    // An empty field (e.g. right after switching Phone/Email tabs) stays clean:
+    // the disabled Continue button already says what is missing.
+    const showIdentifierError = touched && identifier.trim().length > 0 && !valid;
 
     const goTo = (next: Step, dir: 'forward' | 'back' = 'forward') => {
         setDirection(dir);
