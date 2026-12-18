@@ -24,7 +24,6 @@ Route::middleware(['auth', 'otp.verified', \App\Http\Middleware\RoleMiddleware::
     // Product routes
     Route::get('products/create', [ProductController::class, 'create'])->middleware('profile.complete')->name('products.create');
     Route::post('products', [ProductController::class, 'store'])->middleware('profile.complete')->name('products.store');
-    Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
     Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
     Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
     Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
@@ -33,6 +32,11 @@ Route::middleware(['auth', 'otp.verified', \App\Http\Middleware\RoleMiddleware::
         'id' => '[0-9]+'
     ]);
 });
+// Public listing detail (issue #34): guests can open shared links.
+// Canonical URL is /products/{title-slug}-{public_id}; legacy numeric
+// and wrong-slug URLs 301 to it, deleted listings answer 410.
+Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
+
 Route::middleware(['auth', 'otp.verified', \App\Http\Middleware\RoleMiddleware::class . ':master_admin'])->group(function () {
     // Admin routes
     Route::get('dashboard', [AdminHomeController::class, 'dashboard'])->name('dashboard');

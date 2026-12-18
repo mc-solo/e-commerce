@@ -47,12 +47,19 @@ class SeedProductImage
 
     public static function pathFor(?string $title): string
     {
+        // The owner's black headphones photo is the dev image for
+        // this title; -photo suffix so existing generated art in
+        // older databases is replaced by the repair seeder.
+        if (self::slugFor($title) === 'wireless-bluetooth-headphones') {
+            return self::DIRECTORY.'/wireless-bluetooth-headphones-photo.jpg';
+        }
+
         return self::DIRECTORY.'/'.self::slugFor($title).'.jpg';
     }
 
     public static function thumbPathFor(?string $title): string
     {
-        return self::DIRECTORY.'/'.self::slugFor($title).'-thumb.jpg';
+        return str_replace('.jpg', '-thumb.jpg', self::pathFor($title));
     }
 
     /**
@@ -70,7 +77,8 @@ class SeedProductImage
         $thumbPath = self::thumbPathFor($title);
         $values = ['path' => $path, 'thumb_path' => $thumbPath, 'medium_path' => $path];
 
-        $cacheKey = ProductImage::disk().':'.$path;
+        try { $root = Storage::disk(ProductImage::disk())->path(''); } catch (Throwable) { $root = ''; }
+        $cacheKey = ProductImage::disk().':'.$root.':'.$path;
         if (isset(self::$ensured[$cacheKey])) {
             return self::$ensured[$cacheKey];
         }
@@ -104,6 +112,13 @@ class SeedProductImage
     {
         if (! function_exists('imagecreatetruecolor')) {
             return [null, null];
+        }
+
+        if (self::slugFor($title) === 'wireless-bluetooth-headphones') {
+            $photo = self::renderHeadphonesPhoto();
+            if ($photo !== [null, null]) {
+                return $photo;
+            }
         }
 
         $size = 800;
@@ -188,6 +203,49 @@ class SeedProductImage
         imagedestroy($image);
 
         return [$main, $thumb];
+    }
+
+
+    /**
+     * Center-crop public/headPhones.jpg (the owner's black
+     * headphones) to optimized 800px and 400px square JPEGs.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private static function renderHeadphonesPhoto(): array
+    {
+        $source = public_path('headPhones.jpg');
+        if (! is_file($source)) {
+            return [null, null];
+        }
+
+        $original = @imagecreatefromjpeg($source);
+        if ($original === false) {
+            return [null, null];
+        }
+
+        $width = imagesx($original);
+        $height = imagesy($original);
+        $side = min($width, $height);
+        $srcX = (int) (($width - $side) / 2);
+        $srcY = (int) (($height - $side) / 2);
+
+        $make = function (int $size, int $quality) use ($original, $srcX, $srcY, $side): ?string {
+            $canvas = imagecreatetruecolor($size, $size);
+            if ($canvas === false) {
+                return null;
+            }
+            imagecopyresampled($canvas, $original, 0, 0, $srcX, $srcY, $size, $size, $side, $side);
+            $bytes = self::jpegBytes($canvas, $quality);
+            imagedestroy($canvas);
+
+            return $bytes;
+        };
+
+        $result = [$make(800, 85), $make(400, 82)];
+        imagedestroy($original);
+
+        return $result;
     }
 
     private static function jpegBytes(\GdImage $image, int $quality): ?string

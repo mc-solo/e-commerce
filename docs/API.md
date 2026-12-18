@@ -248,6 +248,9 @@ Response `200`:
   "data": [
     {
       "id": 1,
+      "slug": "samsung-galaxy-phone-a1b2c3d4",
+      "public_id": "a1b2c3d4",
+      "url": "/products/samsung-galaxy-phone-a1b2c3d4",
       "title": "Samsung Galaxy Phone",
       "description": "Good phone",
       "brand": "Samsung",
@@ -264,10 +267,21 @@ Response `200`:
 }
 ```
 
-### GET /products/{id}
+### GET /products/{slug}
 
-Public. Same product shape as the list, plus `seller`
-(`id`, `name`, `phone_number`, `member_since`). Unknown id returns 404.
+Public. Canonical product URL is `/products/{title-slug}-{public_id}`,
+for example `/products/samsung-galaxy-phone-a1b2c3d4`. The `public_id`
+is a random 8-character code that is never reused, so URLs are not
+guessable by counting. This endpoint also accepts the bare
+`public_id`, a wrong slug ending in the `public_id`, or the legacy
+numeric id. On the web, numeric and wrong-slug URLs 301 redirect to
+the canonical slug.
+
+Same product shape as the list, plus `seller`
+(`id`, `name`, `phone_number`, `member_since`). Unknown listing
+returns 404. A deleted or inactive listing returns **410 Gone**
+with `slug` and `public_id`; its URL never points to a different
+post.
 
 ### GET /categories
 
@@ -299,8 +313,9 @@ phone/mobile) and the database driver locally. Cached 60 seconds.
 {
   "suggestions": ["Wireless Headphones Pro"],
   "products": [
-    { "id": 12, "title": "Wireless Headphones Pro", "brand": "AudioMaster",
-      "price": 2999, "thumb_url": "/storage/.../thumb.webp", "category": "Electronics" }
+    { "id": 12, "slug": "wireless-headphones-pro-x7k2p9qa", "public_id": "x7k2p9qa",
+      "url": "/products/wireless-headphones-pro-x7k2p9qa", "title": "Wireless Headphones Pro",
+      "brand": "AudioMaster", "price": 2999, "thumb_url": "/storage/.../thumb.webp", "category": "Electronics" }
   ],
   "categories": [{ "id": 1, "name": "Electronics", "slug": "electronics" }]
 }

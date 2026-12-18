@@ -1,450 +1,401 @@
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import AppLayout from '@/layouts/app-layout';
-import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { Head, Link, router } from '@inertiajs/react';
 import {
-  ChevronLeft as ChevronLeftIcon,
-  ChevronRight as ChevronRightIcon,
-  Download as ArrowDownTrayIcon,
-  Expand as ArrowsPointingOutIcon,
-  Heart as HeartIcon,
-  Home as HomeIcon,
-  MessageCircle as ChatBubbleLeftIcon,
-  X as XMarkIcon,
+    BadgeCheck,
+    ChevronLeft,
+    ChevronRight,
+    Heart,
+    MapPin,
+    MessageCircle,
+    Pencil,
+    Phone,
+    Share2,
+    ShieldCheck,
+    Trash2,
+    X,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Link } from '@inertiajs/react';
+import { useCallback, useEffect, useState } from 'react';
 
-const ProductDetails: React.FC<{ product: any }> = ({ product: serverProduct }) => {
-  const [isFavorite, setIsFavorite] = useState(false);
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [showZoomedImage, setShowZoomedImage] = useState(false);
-  // Removed comment state as Q&A section is no longer needed
-  const [showFullContact, setShowFullContact] = useState({ phone: false, email: false });
-  const [isClient, setIsClient] = useState(false);
-  const [hoverPreview, setHoverPreview] = useState<number | null>(null);
-  const galleryRef = useRef<HTMLDivElement>(null);
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const modalRef = useRef<HTMLDivElement>(null);
-  const thumbnailsRef = useRef<HTMLDivElement>(null);
+interface ProductImage {
+    thumb_url: string | null;
+    medium_url: string | null;
+    url: string | null;
+    is_primary: boolean;
+    position: number;
+}
 
-  useEffect(() => {
-    setIsClient(true);
+interface ProductDetail {
+    id: number;
+    slug: string;
+    public_id: string;
+    url: string;
+    title: string;
+    description: string | null;
+    price: number;
+    brand: string | null;
+    location: string | null;
+    category: { name: string; slug: string | null } | null;
+    subcategory: { name: string; slug: string | null } | null;
+    posted_at: string | null;
+    posted_ago: string | null;
+    is_owner: boolean;
+    seller: {
+        name: string | null;
+        phone_number: string | null;
+        member_since: string | null;
+        listings_count: number;
+        is_verified: boolean;
+    };
+    images: ProductImage[];
+}
 
-    const handleEscKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowZoomedImage(false);
+const formatPrice = (price: number) => `ETB ${price.toLocaleString('en-US', { maximumFractionDigits: price % 1 === 0 ? 0 : 2 })}`;
+
+const initials = (name: string | null) =>
+    (name || 'ET')
+        .split(' ')
+        .map((part) => part[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase();
+
+export default function ProductDetails({ product }: { product: ProductDetail }) {
+    const images = product.images.length > 0 ? product.images : [{ thumb_url: null, medium_url: '/headPhones.jpg', url: '/headPhones.jpg', is_primary: true, position: 0 }];
+    const [index, setIndex] = useState(0);
+    const [lightbox, setLightbox] = useState(false);
+    const [saved, setSaved] = useState(false);
+    const [copied, setCopied] = useState(false);
+    const [touchX, setTouchX] = useState<number | null>(null);
+
+    const prev = useCallback(() => setIndex((i) => (i - 1 + images.length) % images.length), [images.length]);
+    const next = useCallback(() => setIndex((i) => (i + 1) % images.length), [images.length]);
+
+    useEffect(() => {
+        if (!lightbox) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setLightbox(false);
+            if (e.key === 'ArrowLeft') prev();
+            if (e.key === 'ArrowRight') next();
+        };
+        document.addEventListener('keydown', onKey);
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            document.body.style.overflow = '';
+        };
+    }, [lightbox, prev, next]);
+
+    const phone = product.seller.phone_number;
+    const phoneDigits = phone ? phone.replace(/[^0-9]/g, '') : null;
+    const shareUrl = typeof window !== 'undefined' ? window.location.href : product.url;
+
+    const share = async () => {
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: product.title, url: shareUrl });
+                return;
+            }
+            throw new Error('no share');
+        } catch {
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            } catch {
+                // clipboard unavailable
+            }
+        }
     };
 
-    window.addEventListener('keydown', handleEscKey);
-    return () => window.removeEventListener('keydown', handleEscKey);
-  }, []);
+    const specs: Array<[string, string]> = [
+        ...(product.brand ? [['Brand', product.brand] as [string, string]] : []),
+        ...(product.category ? [['Category', product.category.name] as [string, string]] : []),
+        ...(product.subcategory ? [['Subcategory', product.subcategory.name] as [string, string]] : []),
+        ...(product.location ? [['Location', product.location] as [string, string]] : []),
+        ...(product.posted_ago ? [['Posted', product.posted_ago] as [string, string]] : []),
+    ];
 
-  const product = {
-    id: serverProduct.id,
-    title: serverProduct.title,
-    price: serverProduct.price,
-    description: serverProduct.description,
-    condition: serverProduct.condition,
-    location: serverProduct.location,
-    category: serverProduct.category,
-    images: serverProduct.image?.map((img: any) => img.path) || [],
-    postedAt: 'Just now',
-    seller: {
-      name: serverProduct.seller_info.name,
-      avatar: 'https://picsum.photos/seed/seller/100/100 ',
-      rating: 0,
-      listings: 0,
-      phone: '+251 912 345 678',
-      email: serverProduct.seller_info.email,
-      memberSince: serverProduct.seller_info.member_since,
-    },
-  };
+    return (
+        <AppLayout>
+            <AppSidebarHeader />
+            <Head title={product.title} />
 
+            <div className="mx-auto w-full max-w-6xl px-4 pb-28 md:px-6 md:pb-12">
+                {/* Breadcrumbs */}
+                <nav aria-label="Breadcrumb" className="text-muted-foreground flex flex-wrap items-center gap-1.5 py-4 text-sm">
+                    <Link href="/home" className="hover:text-foreground">
+                        Home
+                    </Link>
+                    {product.category && (
+                        <>
+                            <ChevronRight className="h-3.5 w-3.5" />
+                            <Link href={`/home?q=${encodeURIComponent(product.category.name)}`} className="hover:text-foreground">
+                                {product.category.name}
+                            </Link>
+                        </>
+                    )}
+                    {product.subcategory && (
+                        <>
+                            <ChevronRight className="h-3.5 w-3.5" />
+                            <span>{product.subcategory.name}</span>
+                        </>
+                    )}
+                </nav>
 
-  const handleGalleryScroll = (direction: 'left' | 'right') => {
-    if (thumbnailsRef.current) {
-      const scrollAmount = direction === 'left' ? -200 : 200;
-      thumbnailsRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-    }
-  };
+                <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
+                    {/* Gallery + description */}
+                    <div>
+                        <div
+                            className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-gray-100 dark:bg-gray-800"
+                            onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
+                            onTouchEnd={(e) => {
+                                if (touchX === null) return;
+                                const delta = e.changedTouches[0].clientX - touchX;
+                                if (delta > 40) prev();
+                                if (delta < -40) next();
+                                setTouchX(null);
+                            }}
+                        >
+                            <button type="button" className="h-full w-full cursor-zoom-in" onClick={() => setLightbox(true)} aria-label="Open image viewer">
+                                <img
+                                    src={images[index].medium_url || images[index].url || '/headPhones.jpg'}
+                                    alt={product.title}
+                                    className="h-full w-full object-cover"
+                                />
+                            </button>
+                            {images.length > 1 && (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={prev}
+                                        aria-label="Previous image"
+                                        className="absolute top-1/2 left-3 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-black shadow transition hover:bg-white"
+                                    >
+                                        <ChevronLeft className="h-5 w-5" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={next}
+                                        aria-label="Next image"
+                                        className="absolute top-1/2 right-3 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-black shadow transition hover:bg-white"
+                                    >
+                                        <ChevronRight className="h-5 w-5" />
+                                    </button>
+                                    <span className="absolute right-3 bottom-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white">
+                                        {index + 1} / {images.length}
+                                    </span>
+                                </>
+                            )}
+                        </div>
 
-  const handleCarouselNavigation = (direction: 'prev' | 'next') => {
-    const newIndex =
-      direction === 'prev'
-        ? (activeImageIndex - 1 + product.images.length) % product.images.length
-        : (activeImageIndex + 1) % product.images.length;
-    setActiveImageIndex(newIndex);
-  };
-
-  // Removed comment submission handler as Q&A section is no longer needed
-
-  const toggleContactVisibility = (type: 'phone' | 'email') => {
-    setShowFullContact((prev) => ({ ...prev, [type]: !prev[type] }));
-  };
-
-  const handleDownloadImage = (imageUrl: string) => {
-    if (!isClient) return;
-
-    const link = document.createElement('a');
-    link.href = imageUrl;
-    link.download = imageUrl.split('/').pop() || 'image.jpg';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const openImageModal = () => {
-    setShowZoomedImage(true);
-    if (document.body) document.body.style.overflow = 'hidden';
-  };
-
-  const closeImageModal = () => {
-    setShowZoomedImage(false);
-    if (document.body) document.body.style.overflow = '';
-  };
-
-  return (
-    <AppLayout>
-      <div className="min-h-screen bg-white/10 dark:bg-background">
-        {/* Image Modal - Portal Implementation */}
-        {showZoomedImage &&
-          isClient &&
-          createPortal(
-            <AnimatePresence>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                ref={modalRef}
-                className="fixed inset-0 z-[9999] flex items-center justify-center bg-black p-4 backdrop-blur-sm"
-                onClick={closeImageModal}
-              >
-                <motion.div
-                  initial={{ scale: 0.9, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.9, opacity: 0 }}
-                  transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-                  className="relative max-h-[90vh] max-w-[90vw] overflow-hidden rounded-xl"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <img
-                    src={product.images[activeImageIndex]}
-                    alt={`${product.title} - Zoomed View`}
-                    className="max-h-[90vh] max-w-[90vw] object-contain"
-                  />
-
-                  {/* Navigation in modal */}
-                  <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center justify-between px-4">
-                    <motion.button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleCarouselNavigation('prev');
-                      }}
-                      className="rounded-full bg-white/10 p-3 backdrop-blur-md transition-all"
-                    >
-                      <ChevronLeftIcon className="h-6 w-6 text-white" />
-                    </motion.button>
-                    <motion.button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleCarouselNavigation('next');
-                      }}
-                      className="rounded-full bg-white/10 p-3 backdrop-blur-md transition-all"
-                    >
-                      <ChevronRightIcon className="h-6 w-6 text-white" />
-                    </motion.button>
-                  </div>
-
-                  {/* Controls */}
-                  <div className="absolute inset-x-0 top-0 flex items-center justify-end p-4 space-x-2">
-                    <motion.button
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.9 }}
-                      className="rounded-full bg-white/10 p-2 backdrop-blur-md transition-all hover:bg-white/20"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDownloadImage(product.images[activeImageIndex]);
-                      }}
-                    >
-                      <ArrowDownTrayIcon className="h-5 w-5 text-white" />
-                    </motion.button>
-                    <motion.button
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.9 }}
-                      className="rounded-full bg-white/10 p-2 backdrop-blur-md transition-all hover:bg-white/20"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        closeImageModal();
-                      }}
-                    >
-                      <XMarkIcon className="h-5 w-5 text-white" />
-                    </motion.button>
-                  </div>
-
-                  {/* Image counter */}
-                  <div className="absolute bottom-4 left-4 rounded-full bg-black/50 px-3 py-1 text-sm text-white backdrop-blur-sm">
-                    {activeImageIndex + 1} / {product.images.length}
-                  </div>
-                </motion.div>
-              </motion.div>
-            </AnimatePresence>,
-            document.body
-          )}
-
-        {/* Header */}
-        <header className="sticky top-0 z-50 border-b border-black/10 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-background">
-          <div className="container mx-auto flex h-16 items-center justify-between px-4">
-            <Link href={route('home')} prefetch>
-              <button className="rounded-lg p-2 transition-all hover:bg-black/5 dark:hover:bg-white/10">
-                <HomeIcon className="h-6 w-6 text-black dark:text-white" />
-              </button>
-            </Link>
-            <h1 className="max-w-[50vw] truncate text-3xl font-medium text-black dark:text-white">{product.title}</h1>
-            <button
-              onClick={() => setIsFavorite(!isFavorite)}
-              className="rounded-lg p-2 transition-all hover:bg-black/5 dark:hover:bg-white/10"
-            >
-              <HeartIcon
-                className={`h-6 w-6 transition-colors ${isFavorite ? 'fill-current text-red-500' : 'text-black dark:text-white'
-                  }`}
-              />
-            </button>
-          </div>
-        </header>
-
-        <main className="container mx-auto px-4 py-8">
-          {/* Full-width Gallery */}
-          <div className="w-full mb-8">
-            {/* Enhanced Image Gallery */}
-            <div className="group relative overflow-hidden rounded-2xl bg-white dark:bg-background" style={{ isolation: 'isolate' }}>
-              {/* Main Image Display */}
-              <div
-                className="relative h-[600px] w-full overflow-hidden flex items-center justify-center"
-              >
-                {product.images.length > 0 ? (
-                  <AnimatePresence mode="wait">
-                    <motion.img
-                      key={`main-image-${activeImageIndex}`}
-                      initial={{ opacity: 0, scale: 1.05 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.15 }}
-                      src={product.images[activeImageIndex]}
-                      alt={`${product.title} - View ${activeImageIndex + 1}`}
-                      className="h-full w-full object-contain p-8 transition-all will-change-transform"
-                      onError={(e) => {
-                        e.currentTarget.src = '/headPhones.jpg';
-                      }}
-                    />
-                  </AnimatePresence>
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-white">No images available</div>
-                )}
-
-                {/* Image Controls */}
-                {product.images.length > 0 && (
-                  <div className="absolute top-4 right-4 flex space-x-2">
-                    <motion.button
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.9 }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openImageModal();
-                      }}
-                      className="rounded-full bg-white/10 p-2 backdrop-blur-md transition-all hover:bg-white/20"
-                      aria-label="View fullscreen"
-                    >
-                      <ArrowsPointingOutIcon className="h-5 w-5 text-white" />
-                    </motion.button>
-                    <motion.button
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.9 }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDownloadImage(product.images[activeImageIndex]);
-                      }}
-                      className="rounded-full bg-white/10 p-2 backdrop-blur-md transition-all hover:bg-white/20"
-                      aria-label="Download image"
-                    >
-                      <ArrowDownTrayIcon className="h-5 w-5 text-white" />
-                    </motion.button>
-                  </div>
-                )}
-
-                {/* Image counter */}
-                {product.images.length > 1 && (
-                  <div className="absolute bottom-4 left-4 rounded-full bg-card px-3 py-1 text-sm text-white backdrop-blur-sm">
-                    {activeImageIndex + 1} / {product.images.length}
-                  </div>
-                )}
-              </div>
-
-              {/* Enhanced Navigation Arrows */}
-              {product.images.length > 1 && (
-                <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-between px-4 pointer-events-none">
-                  <motion.button
-                    onClick={() => handleCarouselNavigation('prev')}
-                    className="rounded-full dark:bg-card bg-black/50 p-3 backdrop-blur-md transition-all pointer-events-auto"
-                    aria-label="Previous image"
-                  >
-                    <ChevronLeftIcon className="h-6 w-6  text-white" />
-                  </motion.button>
-                  <motion.button
-                    onClick={() => handleCarouselNavigation('next')}
-                    className="rounded-full dark:bg-card bg-black/50 p-3 backdrop-blur-md transition-all pointer-events-auto"
-                    aria-label="Next image"
-                  >
-                    <ChevronRightIcon className="h-6 w-6 text-white" />
-                  </motion.button>
-                </div>
-              )}
-
-              {/* Enhanced Thumbnails Gallery */}
-              {product.images.length > 1 && (
-                <div className="relative mt-4 pb-4 ">
-                  {/* Thumbnails Scroll Controls */}
-                  {product.images.length > 5 && (
-                    <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-between pointer-events-none">
-                      <motion.button
-                        onClick={() => handleGalleryScroll('left')}
-                        className="ml-2 rounded-full bg-white/10 p-2 backdrop-blur-md transition-all pointer-events-auto"
-                        aria-label="Scroll thumbnails left"
-                      >
-                        <ChevronLeftIcon className="h-4 w-4 text-white" />
-                      </motion.button>
-                      <motion.button
-                        onClick={() => handleGalleryScroll('right')}
-                        className="mr-2 rounded-full bg-white/10 p-2 backdrop-blur-md transition-all pointer-events-auto"
-                        aria-label="Scroll thumbnails right"
-                      >
-                        <ChevronRightIcon className="h-4 w-4 text-white" />
-                      </motion.button>
-                    </div>
-                  )}
-
-                  {/* Thumbnails Container */}
-                  <div
-                    ref={thumbnailsRef}
-                    className="flex items-center justify-center gap-2 overflow-x-auto px-4 py-2 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent snap-x"
-                    style={{ overscrollBehavior: 'contain' }}
-                  >
-                    {product.images.map((image: string, index: number) => (
-                      <motion.button
-                        key={index}
-                        whileHover={{ y: -2 }}
-                        whileTap={{ y: 1 }}
-                        onClick={() => setActiveImageIndex(index)}
-                        onMouseEnter={() => setHoverPreview(index)}
-                        onMouseLeave={() => setHoverPreview(null)}
-                        className={`relative h-20 w-20 flex-shrink-0 snap-start overflow-hidden rounded-lg transition-all ${activeImageIndex === index
-                            ? 'ring-2 ring-white ring-offset-1 ring-offset-black'
-                            : 'ring-1 ring-white/30 opacity-70 hover:opacity-100'
-                          }`}
-                        aria-label={`Select image ${index + 1}`}
-                      >
-                        <img
-                          src={image}
-                          className="h-full w-full object-cover"
-                          alt={`Thumbnail ${index + 1}`}
-                        />
-                        {hoverPreview === index && index !== activeImageIndex && (
-                          <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                          </div>
+                        {images.length > 1 && (
+                            <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                                {images.map((image, i) => (
+                                    <button
+                                        key={i}
+                                        type="button"
+                                        onClick={() => setIndex(i)}
+                                        aria-label={`Image ${i + 1}`}
+                                        className={`h-16 w-20 shrink-0 overflow-hidden rounded-lg ring-2 transition ${i === index ? 'ring-primary' : 'ring-transparent opacity-70 hover:opacity-100'}`}
+                                    >
+                                        <img src={image.thumb_url || image.medium_url || '/headPhones.jpg'} alt="" className="h-full w-full object-cover" loading="lazy" />
+                                    </button>
+                                ))}
+                            </div>
                         )}
-                      </motion.button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
 
-          {/* Description and Seller Card side by side (65%/35%) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8">
-            {/* Description - Takes 65% on desktop */}
-            <div className="lg:col-span-8 space-y-6 dark:bg-card p-6 lg:p-10 rounded-2xl border border-black/10 dark:border-white/10">
-              <div className="border-b border-black/10 pb-6 dark:border-white/10">
-                <div className="justify-center mt-4 flex items-center gap-4">
-                  <span className="mx-auto text-4xl font-semibold text-black dark:text-white">ETB {product.price}</span>
-                  <span className="rounded-lg bg-black/10 px-3 py-1 text-sm dark:bg-white/10">
-                    {product.condition}
-                  </span>
+                        <h1 className="mt-6 text-2xl font-bold tracking-tight md:text-3xl">{product.title}</h1>
+                        <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                            {product.location && (
+                                <span className="inline-flex items-center gap-1">
+                                    <MapPin className="h-4 w-4" /> {product.location}
+                                </span>
+                            )}
+                            {product.posted_ago && <span>Posted {product.posted_ago}</span>}
+                        </p>
+
+                        {product.description && (
+                            <section className="mt-8">
+                                <h2 className="text-lg font-semibold">Description</h2>
+                                <p className="text-foreground/85 mt-2 leading-relaxed whitespace-pre-line">{product.description}</p>
+                            </section>
+                        )}
+
+                        {specs.length > 0 && (
+                            <section className="mt-8">
+                                <h2 className="text-lg font-semibold">Details</h2>
+                                <dl className="border-border mt-3 grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl border p-4 sm:grid-cols-3">
+                                    {specs.map(([label, value]) => (
+                                        <div key={label}>
+                                            <dt className="text-muted-foreground text-xs tracking-wide uppercase">{label}</dt>
+                                            <dd className="mt-0.5 font-medium">{value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </section>
+                        )}
+                    </div>
+
+                    {/* Seller card */}
+                    <aside className="lg:sticky lg:top-24 lg:self-start">
+                        <div className="border-border bg-card rounded-2xl border p-5 shadow-sm">
+                            <div className="flex items-start justify-between gap-3">
+                                <p className="text-3xl font-bold tracking-tight">{formatPrice(product.price)}</p>
+                                <div className="flex gap-1">
+                                    <button
+                                        type="button"
+                                        onClick={share}
+                                        aria-label="Share listing"
+                                        className="hover:bg-accent flex h-10 w-10 items-center justify-center rounded-full transition"
+                                    >
+                                        <Share2 className="h-5 w-5" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSaved((v) => !v)}
+                                        aria-label="Save listing"
+                                        aria-pressed={saved}
+                                        className="hover:bg-accent flex h-10 w-10 items-center justify-center rounded-full transition"
+                                    >
+                                        <Heart className={`h-5 w-5 ${saved ? 'fill-red-500 text-red-500' : ''}`} />
+                                    </button>
+                                </div>
+                            </div>
+                            {copied && <p className="mt-1 text-sm text-green-600">Link copied</p>}
+
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                {product.brand && <span className="bg-muted rounded-full px-3 py-1 text-xs font-medium">{product.brand}</span>}
+                                {product.category && <span className="bg-muted rounded-full px-3 py-1 text-xs font-medium">{product.category.name}</span>}
+                            </div>
+
+                            <div className="border-border mt-5 flex items-center gap-3 border-t pt-5">
+                                <div className="bg-primary text-primary-foreground flex h-12 w-12 shrink-0 items-center justify-center rounded-full font-semibold">
+                                    {initials(product.seller.name)}
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="flex items-center gap-1.5 font-semibold">
+                                        <span className="truncate">{product.seller.name || 'ET COM seller'}</span>
+                                        {product.seller.is_verified && <BadgeCheck className="h-4.5 w-4.5 shrink-0 text-sky-500" aria-label="Verified seller" />}
+                                    </p>
+                                    <p className="text-muted-foreground text-sm">
+                                        {product.seller.member_since && <>Member since {product.seller.member_since} · </>}
+                                        {product.seller.listings_count} {product.seller.listings_count === 1 ? 'listing' : 'listings'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {product.is_owner ? (
+                                <div className="mt-5 grid grid-cols-2 gap-2">
+                                    <Link
+                                        href={`/products/${product.slug}/edit`}
+                                        className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-h-12 items-center justify-center gap-2 rounded-full font-medium transition"
+                                    >
+                                        <Pencil className="h-4 w-4" /> Edit
+                                    </Link>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (confirm('Delete this listing? Its link will stop working for everyone.')) {
+                                                router.delete(`/products/${product.slug}`);
+                                            }
+                                        }}
+                                        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-red-600 font-medium text-white transition hover:bg-red-700"
+                                    >
+                                        <Trash2 className="h-4 w-4" /> Delete
+                                    </button>
+                                </div>
+                            ) : phone ? (
+                                <div className="mt-5 space-y-2">
+                                    <a
+                                        href={`tel:${phone}`}
+                                        className="bg-primary text-primary-foreground hover:bg-primary/90 flex min-h-12 items-center justify-center gap-2 rounded-full font-semibold transition"
+                                    >
+                                        <Phone className="h-5 w-5" /> Call seller
+                                    </a>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <a
+                                            href={`https://wa.me/${phoneDigits}?text=${encodeURIComponent(`Hi, is "${product.title}" still available? ${shareUrl}`)}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="border-border hover:bg-accent inline-flex min-h-11 items-center justify-center gap-2 rounded-full border font-medium transition"
+                                        >
+                                            <MessageCircle className="h-4 w-4" /> WhatsApp
+                                        </a>
+                                        <a
+                                            href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(product.title)}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="border-border hover:bg-accent inline-flex min-h-11 items-center justify-center gap-2 rounded-full border font-medium transition"
+                                        >
+                                            <Share2 className="h-4 w-4" /> Telegram
+                                        </a>
+                                    </div>
+                                    <p className="text-muted-foreground pt-1 text-center text-sm">{phone}</p>
+                                </div>
+                            ) : (
+                                <p className="text-muted-foreground mt-5 text-sm">Seller phone is not available for this listing.</p>
+                            )}
+
+                            <p className="text-muted-foreground mt-5 flex gap-2 text-xs leading-relaxed">
+                                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                                Meet in a public place, check the item before paying, and never send money in advance.
+                            </p>
+                        </div>
+                    </aside>
                 </div>
-              </div>
-              <div className="space-y-6">
-                <section>
-                  <h2 className="mb-4 text-2xl font-semibold text-black dark:text-white">Description</h2>
-                  <p className="text-black/80 dark:text-white/80">{product.description}</p>
-                </section>
-                <section>
-                  <h2 className="mb-4 text-2xl font-semibold text-black dark:text-white">Features</h2>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {['Bluetooth 5.0', 'Noise Cancellation', '24h Battery', 'Touch Controls'].map((feature, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center gap-3 rounded-lg border border-black/10 p-4 dark:border-white/10"
-                      >
-                        <div className="h-2 w-2 rounded-full bg-black/50 dark:bg-white" />
-                        <span className="text-black dark:text-white">{feature}</span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </div>
             </div>
 
-            {/* Seller Card - Takes 35% on desktop */}
-            <div className="lg:col-span-4 rounded-2xl border border-black/10 p-6 dark:border-white/10 dark:bg-card h-fit">
-              <h2 className="mb-6 text-2xl font-semibold text-black dark:text-white">Seller</h2>
-              <div className="flex items-center gap-4">
-                <div className="relative">
-                  <img
-                    src={product.seller.avatar}
-                    alt={product.seller.name}
-                    className="h-16 w-16 rounded-full border-2 border-black/10 dark:border-white/10"
-                  />
-                </div>
-                <div>
-                  <p className="text-lg font-medium text-black dark:text-white">{product.seller.name}</p>
-                  <p className="text-black/80 dark:text-white/80">{product.location}</p>
-                </div>
-              </div>
-              <div className="mt-6 space-y-4">
-                <div className="rounded-lg border border-black/10 p-4 dark:border-white/10">
-                  <div className="flex items-center justify-between">
-                    <span className="text-black/80 dark:text-white/80">Phone</span>
-                    <button
-                      onClick={() => toggleContactVisibility('phone')}
-                      className="text-black dark:text-white"
+            {/* Mobile sticky bar */}
+            {!product.is_owner && phone && (
+                <div className="border-border bg-background/95 fixed right-0 bottom-0 left-0 z-40 flex items-center gap-3 border-t px-4 py-3 backdrop-blur lg:hidden">
+                    <p className="text-lg font-bold whitespace-nowrap">{formatPrice(product.price)}</p>
+                    <a
+                        href={`tel:${phone}`}
+                        className="bg-primary text-primary-foreground flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full font-semibold"
                     >
-                      {showFullContact.phone ? product.seller.phone : 'Show'}
-                    </button>
-                  </div>
+                        <Phone className="h-5 w-5" /> Call seller
+                    </a>
                 </div>
-                <div className="rounded-lg border border-black/10 p-4 dark:border-white/10">
-                  <div className="flex items-center justify-between">
-                    <span className="text-black/80 dark:text-white/80">Email</span>
-                    <button
-                      onClick={() => toggleContactVisibility('email')}
-                      className="text-black dark:text-white"
-                    >
-                      {showFullContact.email ? product.seller.email : 'Show'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <Button className="mt-6 h-12 w-full rounded-lg bg-black text-white hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/80">
-                <ChatBubbleLeftIcon className="mr-2 h-5 w-5" />
-                Message Seller
-              </Button>
-            </div>
-          </div>
-        </main>
-      </div>
-    </AppLayout>
-  );
-};
+            )}
 
-export default ProductDetails;
+            {/* Lightbox */}
+            {lightbox && (
+                <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/95 p-4" role="dialog" aria-modal="true" aria-label="Image viewer">
+                    <button
+                        type="button"
+                        onClick={() => setLightbox(false)}
+                        aria-label="Close image viewer"
+                        className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+                    >
+                        <X className="h-6 w-6" />
+                    </button>
+                    {images.length > 1 && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={prev}
+                                aria-label="Previous image"
+                                className="absolute left-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+                            >
+                                <ChevronLeft className="h-6 w-6" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={next}
+                                aria-label="Next image"
+                                className="absolute right-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+                            >
+                                <ChevronRight className="h-6 w-6" />
+                            </button>
+                        </>
+                    )}
+                    <img src={images[index].url || images[index].medium_url || '/headPhones.jpg'} alt={product.title} className="max-h-[90vh] max-w-full rounded-xl object-contain" />
+                    <span className="absolute bottom-5 rounded-full bg-white/10 px-3 py-1 text-sm text-white">
+                        {index + 1} / {images.length}
+                    </span>
+                </div>
+            )}
+        </AppLayout>
+    );
+}

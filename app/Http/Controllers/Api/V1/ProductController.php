@@ -42,7 +42,7 @@ class ProductController extends Controller
             if ($term !== '') {
                 $search = Product::search($term)
                     ->where('is_active', true)
-                    ->query(fn ($query) => $query->with(['images', 'subcategory.category']));
+                    ->query(fn ($query) => $query->select(['id', 'title', 'slug', 'public_id', 'brand', 'price', 'location', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at'])->with(['images:id,product_id,path,thumb_path,medium_path,is_primary,position', 'subcategory:id,category_id,name,slug', 'subcategory.category:id,name,slug']));
 
                 if (! empty($validated['subcategory_id'])) {
                     $search->where('subcategory_id', (int) $validated['subcategory_id']);
@@ -55,7 +55,8 @@ class ProductController extends Controller
                 return $search->paginate($perPage, 'page', $page);
             }
 
-            $query = Product::with(['images', 'subcategory.category'])
+            $query = Product::with(['images:id,product_id,path,thumb_path,medium_path,is_primary,position', 'subcategory:id,category_id,name,slug', 'subcategory.category:id,name,slug'])
+                ->select(['id', 'title', 'slug', 'public_id', 'brand', 'price', 'location', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at'])
                 ->where('is_active', true)
                 ->latest();
 
@@ -81,12 +82,35 @@ class ProductController extends Controller
         ]);
     }
 
-    public function show(Product $product): JsonResponse
+    /**
+     * Accepts canonical slug, bare public_id, wrong slug ending in
+     * public_id, or legacy numeric id. Deleted/inactive: 410.
+     */
+    public function show(string $product): JsonResponse
     {
-        $product->load(['images', 'user', 'subcategory.category']);
+        $model = (new Product)->resolveRouteBinding($product)
+            ?? Product::withTrashed()
+                ->where(fn ($q) => $q->where('slug', $product)->orWhere('public_id', $product)
+                    ->orWhere('public_id', \Illuminate\Support\Str::afterLast($product, '-'))
+                    ->when(is_numeric($product), fn ($q) => $q->orWhere('id', (int) $product)))
+                ->first();
+
+        if (! $model) {
+            return response()->json(['message' => 'Listing not found.'], 404);
+        }
+
+        if ($model->trashed() || ! $model->is_active) {
+            return response()->json([
+                'message' => 'This listing is no longer available.',
+                'slug' => $model->slug,
+                'public_id' => $model->public_id,
+            ], 410);
+        }
+
+        $model->load(['images', 'user', 'subcategory.category']);
 
         return response()->json([
-            'data' => new ProductResource($product),
+            'data' => new ProductResource($model),
         ]);
     }
 }

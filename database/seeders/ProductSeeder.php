@@ -56,13 +56,15 @@ class ProductSeeder extends Seeder
                         continue;
                     }
 
+                    $expected = SeedProductImage::ensureForTitle($title);
                     $missing = ! $image->path
                         || ! $disk->exists($image->path)
                         || ! $image->thumb_path
-                        || ! $disk->exists($image->thumb_path);
+                        || ! $disk->exists($image->thumb_path)
+                        || $image->path !== $expected['path'];
 
                     if ($missing) {
-                        $image->update(SeedProductImage::ensureForTitle($title));
+                        $image->update($expected);
                         $repaired++;
                     }
                 }

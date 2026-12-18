@@ -104,6 +104,9 @@ export interface UserFormData {
 
 export interface Product {
   id: number;
+  slug?: string | null;
+  public_id?: string | null;
+  url?: string | null;
   title: string;
   price: number;
   images: Array<{ url: string }>;

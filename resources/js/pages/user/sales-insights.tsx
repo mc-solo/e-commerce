@@ -1,6 +1,6 @@
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { ChevronDown, Eye, Heart, Pen, Trash2, Zap } from 'lucide-react';
 import { useState } from 'react';
 
@@ -21,6 +21,8 @@ interface ProductImage {
 
 interface Product {
     id: number;
+    slug?: string | null;
+    url?: string | null;
     title: string;
     description: string;
     price: number;
@@ -128,7 +130,7 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
                                                 onClick={() => setIsExpanded(!isExpanded)}
                                             >
                                                 <div className="flex-1 space-y-1">
-                                                    <h4 className="text-base font-medium sm:text-lg">{item.title}</h4>
+                                                    <h4 className="text-base font-medium sm:text-lg"><a href={item.url || `/products/${item.slug || item.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{item.title}</a></h4>
                                                     <p className="text-muted-foreground text-sm">Posted: {formatDate(item.created_at)}</p>
                                                 </div>
                                                 <div className="flex items-center gap-2">
@@ -159,13 +161,20 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
 
                                                     {/* Action Buttons */}
                                                     <div className="flex flex-wrap items-center gap-2">
-                                                        <a href={route('products.edit', item.id)}>
+                                                        <a href={`/products/${item.slug || item.id}/edit`}>
                                                             <button className="flex cursor-pointer items-center gap-1.5 rounded-md bg-blue-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-600 focus:ring-2 focus:ring-blue-500/50 focus:outline-none">
                                                                 <Pen className="h-3.5 w-3.5" />
                                                                 <span>Update</span>
                                                             </button>
                                                         </a>
-                                                        <button className="flex cursor-pointer items-center gap-1.5 rounded-md bg-red-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-600 focus:ring-2 focus:ring-red-500/50 focus:outline-none">
+                                                        <button
+                                                            onClick={() => {
+                                                                if (confirm('Delete this listing? Its link will stop working for everyone.')) {
+                                                                    router.delete(`/products/${item.slug || item.id}`);
+                                                                }
+                                                            }}
+                                                            className="flex cursor-pointer items-center gap-1.5 rounded-md bg-red-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-600 focus:ring-2 focus:ring-red-500/50 focus:outline-none"
+                                                        >
                                                             <Trash2 className="h-3.5 w-3.5" />
                                                             <span>Delete</span>
                                                         </button>

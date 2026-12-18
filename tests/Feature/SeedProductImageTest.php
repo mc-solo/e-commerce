@@ -18,8 +18,8 @@ beforeEach(function () {
 test('seed image is generated once per title with a thumb', function () {
     $values = SeedProductImage::ensureForTitle('Wireless Bluetooth Headphones');
 
-    expect($values['path'])->toBe('products/seed/wireless-bluetooth-headphones.jpg')
-        ->and($values['thumb_path'])->toBe('products/seed/wireless-bluetooth-headphones-thumb.jpg')
+    expect($values['path'])->toBe('products/seed/wireless-bluetooth-headphones-photo.jpg')
+        ->and($values['thumb_path'])->toBe('products/seed/wireless-bluetooth-headphones-photo-thumb.jpg')
         ->and($values['medium_path'])->toBe($values['path']);
 
     Storage::disk('public')->assertExists($values['path']);

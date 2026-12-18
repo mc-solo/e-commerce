@@ -31,45 +31,69 @@ class ProductController extends Controller
     }
 
     /**
-     * Display product details page
+     * Public product detail. Canonical URL is the slug; legacy numeric
+     * ids and wrong slugs 301 to it. Deleted or inactive listings
+     * answer 410 Gone, never a different post.
      */
-    public function show(Product $product)
+    public function show(Request $request, Product $product)
     {
-        // eager load the user and images relationship
-        $product->load(['user', 'images']);
+        if ($product->trashed() || ! $product->is_active) {
+            return Inertia::render('Products/Gone', [
+                'title' => $product->title,
+            ])->toResponse($request)->setStatusCode(410);
+        }
 
-        $formattedProduct = [
-            'id' => $product->id,
-            'title' => $product->title,
-            'description' => $product->description,
-            'price' => $product->price,
-            // 'condition' => $product->condition,
-            'category' => $product->category,
-            'location' => $product->location,
-            'seller_info' => [
-                'name' => $product->user->name,
-                'email' => $product->user->email,
-                'phone_number' => $product->user->phone_number,
-                'member_since' => $product->user->created_at->format('Y'),
-            ],
+        $segment = $request->segment(2);
+        if ($segment !== $product->slug) {
+            return redirect()->to($product->url, 301);
+        }
 
-            // dd($product->images),
-            'image' => $product->images->map(function ($img) {
-                return [
-                    'path' => $img->medium_url,
+        $product->load([
+            'images',
+            'subcategory:id,category_id,name,slug',
+            'subcategory.category:id,name,slug',
+            'user:id,name,email,phone_number,email_verified_at,phone_verified_at,created_at',
+        ]);
+
+        $seller = $product->user;
+
+        return Inertia::render('Products/ProductDetails', [
+            'product' => [
+                'id' => $product->id,
+                'slug' => $product->slug,
+                'public_id' => $product->public_id,
+                'url' => $product->url,
+                'title' => $product->title,
+                'description' => $product->description,
+                'price' => (float) $product->price,
+                'brand' => $product->brand,
+                'location' => $product->location,
+                'category' => $product->subcategory?->category ? [
+                    'name' => $product->subcategory->category->name,
+                    'slug' => $product->subcategory->category->slug,
+                ] : null,
+                'subcategory' => $product->subcategory ? [
+                    'name' => $product->subcategory->name,
+                    'slug' => $product->subcategory->slug,
+                ] : null,
+                'posted_at' => $product->created_at?->toIso8601String(),
+                'posted_ago' => $product->created_at?->diffForHumans(),
+                'is_owner' => Auth::check() && Auth::id() === $product->user_id,
+                'seller' => [
+                    'name' => $seller?->name,
+                    'phone_number' => $seller?->phone_number,
+                    'member_since' => $seller?->created_at?->format('Y'),
+                    'listings_count' => $seller ? Product::where('user_id', $seller->id)->where('is_active', true)->count() : 0,
+                    'is_verified' => (bool) ($seller && ($seller->email_verified_at || $seller->phone_verified_at)),
+                ],
+                'images' => $product->images->map(fn ($img) => [
                     'thumb_url' => $img->thumb_url,
                     'medium_url' => $img->medium_url,
                     'url' => $img->url,
-                    'is_primary' => $img->is_primary,
+                    'is_primary' => (bool) $img->is_primary,
                     'position' => $img->position,
-                ];
-            })->all(),
-        ];
-
-        // dd($formattedProduct);
-
-        return Inertia::render('Products/ProductDetails', [
-            'product' => $formattedProduct,
+                ])->values()->all(),
+            ],
         ]);
     }
 
@@ -261,20 +285,20 @@ class ProductController extends Controller
     }
 
     /**
-     * Delete product
+     * Soft delete a listing. The row and its public_id stay reserved
+     * forever, the public URL answers 410 Gone, and no other post
+     * can ever take its place.
      */
-    // public function destroy(Product $product)
-    // {
-    //     $this->authorize('delete', $product);
+    public function destroy(Product $product)
+    {
+        if (! Auth::check() || Auth::id() !== $product->user_id) {
+            abort(403, 'Unauthorized action.');
+        }
 
-    //     // Extract relative path from image_url
-    //     $relativePath = str_replace(asset('storage/'), '', $product->image_url);
-    //     Storage::delete($relativePath);
+        $product->delete();
 
-    //     $product->delete();
-
-    //     return redirect()->route('home')->with('success', 'Product deleted');
-    // }
+        return redirect()->route('sales-insights')->with('success', 'Listing deleted.');
+    }
 
     public function showSubcategory($category, $subcategory,$id)
     {

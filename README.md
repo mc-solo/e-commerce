@@ -203,3 +203,12 @@ hour, plus per-IP route throttles; OTP verify 10/minute; password
 reset 3/hour per email and 10/hour per IP; email verification
 resend 6/minute and 10/hour; register/login 10/minute per IP;
 general API 60/minute. Limits return 429 with a clear message.
+
+
+## Product URLs
+
+Canonical listing URL: `/products/{title-slug}-{public_id}` where
+`public_id` is a random 8-character code, never reused. Legacy numeric
+URLs and wrong slugs 301 to the canonical URL. Deleted or inactive
+listings answer 410 Gone and never point to a different post. Guests
+can open listing pages. Search uses ⌘K (Ctrl+K and Cmd+K both work).

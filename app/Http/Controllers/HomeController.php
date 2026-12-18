@@ -27,12 +27,13 @@ class HomeController extends Controller
                     // locally, same code path either way.
                     return Product::search($term)
                         ->where('is_active', true)
-                        ->query(fn ($query) => $query->with('images'))
+                        ->query(fn ($query) => $query->select(['id', 'title', 'slug', 'public_id', 'brand', 'price'])->with('images:id,product_id,path,thumb_path,is_primary,position'))
                         ->paginate(30, 'page', $page)
                         ->appends(['q' => $term]);
                 }
 
-                return Product::with('images')
+                return Product::with('images:id,product_id,path,thumb_path,is_primary,position')
+                    ->select(['id', 'title', 'slug', 'public_id', 'brand', 'price', 'created_at'])
                     ->where('is_active', true)
                     ->latest()
                     ->paginate(30, ['*'], 'page', $page);

@@ -310,16 +310,17 @@ paths:
                       $ref: '#/components/schemas/Product'
                   meta:
                     $ref: '#/components/schemas/PaginationMeta'
-  /products/{id}:
+  /products/{slug}:
     get:
-      summary: Product detail (public)
+      summary: Product detail by slug, public_id, or legacy numeric id (public)
       security: []
       parameters:
-        - name: id
+        - name: slug
           in: path
           required: true
           schema:
-            type: integer
+            type: string
+          description: Canonical slug (title-slug-public_id), bare public_id, or legacy numeric id
       responses:
         '200':
           description: The product, including seller contact
@@ -332,6 +333,16 @@ paths:
                     $ref: '#/components/schemas/Product'
         '404':
           $ref: '#/components/responses/NotFound'
+        '410':
+          description: Listing deleted or inactive, URL never reused
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  slug: { type: string, nullable: true }
+                  public_id: { type: string, nullable: true }
   /categories:
     get:
       summary: List categories with subcategories (public)
@@ -378,6 +389,9 @@ paths:
                       type: object
                       properties:
                         id: { type: integer }
+                        slug: { type: string, nullable: true }
+                        public_id: { type: string, nullable: true }
+                        url: { type: string, nullable: true }
                         title: { type: string }
                         brand: { type: string, nullable: true }
                         price: { type: number }
@@ -546,6 +560,17 @@ components:
       properties:
         id:
           type: integer
+        slug:
+          type: string
+          nullable: true
+          example: samsung-galaxy-phone-a1b2c3d4
+        public_id:
+          type: string
+          nullable: true
+          example: a1b2c3d4
+        url:
+          type: string
+          example: /products/samsung-galaxy-phone-a1b2c3d4
         title:
           type: string
         description:

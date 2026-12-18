@@ -5,6 +5,9 @@ import { createPortal } from 'react-dom';
 
 interface SuggestionProduct {
     id: number;
+    slug?: string | null;
+    public_id?: string | null;
+    url?: string | null;
     title: string;
     brand: string | null;
     price: number;
@@ -30,8 +33,9 @@ type Row =
     | { kind: 'product'; product: SuggestionProduct }
     | { kind: 'category'; category: SuggestionCategory };
 
-const shortcutLabel = () =>
-    typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K';
+// ⌘ is the symbol everywhere, on every platform, by design.
+// Both Ctrl+K and Cmd+K open the palette.
+const shortcutLabel = () => '⌘K';
 
 const RECENT_KEY = 'etcom:recent-searches';
 const MAX_RECENT = 8;
@@ -164,7 +168,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                 saveRecent(row.product.title);
                 close();
                 onNavigate?.();
-                router.visit(`/products/${row.product.id}`);
+                router.visit(row.product.url || `/products/${row.product.slug || row.product.id}`);
             } else if (row.kind === 'category') {
                 submitSearch(row.category.name);
             } else {
@@ -255,7 +259,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                 {showShortcutHint && !query && (
                     <kbd
                         aria-hidden="true"
-                        className="border-foreground/30 bg-foreground text-background pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border px-2 py-1 text-[11px] leading-none font-semibold tracking-wide shadow-sm md:block"
+                        className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-black/10 bg-white/90 px-2 py-1 text-[12px] leading-none font-medium text-black/60 shadow-[0_1px_0_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(0,0,0,0.12)] md:block dark:border-white/15 dark:bg-white/10 dark:text-white/70"
                     >
                         {shortcutLabel()}
                     </kbd>
@@ -426,7 +430,16 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
     );
 }
 
-/** Ctrl+K / Cmd+K command palette, desktop pattern from Linear/GitHub. */
+/** macOS-style keycap: light face, bottom edge shadow. */
+function KeyCap({ children }: { children: React.ReactNode }) {
+    return (
+        <kbd className="inline-flex min-w-5 items-center justify-center rounded-[5px] border border-black/10 bg-white/90 px-1 py-0.5 text-[11px] leading-none font-medium text-black/60 shadow-[0_1px_0_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(0,0,0,0.12)] dark:border-white/15 dark:bg-white/10 dark:text-white/70">
+            {children}
+        </kbd>
+    );
+}
+
+/** ⌘K command palette, macOS Spotlight style. Ctrl+K and Cmd+K both open it. */
 function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
     useEffect(() => {
         if (!open) return;
@@ -445,10 +458,27 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
 
     return createPortal(
         <div className="fixed inset-0 z-[100] flex items-start justify-center px-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Search">
-            <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-            <div className="command-palette-panel bg-popover text-popover-foreground border-border relative w-full max-w-xl rounded-2xl border p-3 shadow-2xl ring-1 ring-black/10">
+            <div className="absolute inset-0 bg-black/25" onClick={onClose} />
+            <div
+                className="command-palette-panel relative w-full max-w-xl rounded-[20px] border border-white/50 bg-white/80 p-3 text-black shadow-[0_24px_70px_rgba(0,0,0,0.35)] ring-1 ring-black/10 backdrop-blur-xl backdrop-saturate-150 dark:border-white/15 dark:bg-black/70 dark:text-white"
+                style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif' }}
+            >
                 <SearchAutocomplete autoFocus large onNavigate={onClose} />
-                <p className="text-muted-foreground px-2 pt-2 pb-1 text-xs">↑↓ navigate · Enter select · Esc close</p>
+                <div className="flex items-center gap-4 px-2 pt-3 pb-1 text-[11px] text-black/50 dark:text-white/50">
+                    <span className="inline-flex items-center gap-1">
+                        <KeyCap>⌘K</KeyCap> search
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                        <KeyCap>↑</KeyCap>
+                        <KeyCap>↓</KeyCap> navigate
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                        <KeyCap>↵</KeyCap> select
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                        <KeyCap>esc</KeyCap> close
+                    </span>
+                </div>
             </div>
         </div>,
         document.body,
@@ -459,10 +489,24 @@ interface SearchBoxProps {
     initial?: string;
 }
 
+let paletteMounts = 0;
+
 const SearchBox: React.FC<SearchBoxProps> = ({ initial = '' }) => {
     const [paletteOpen, setPaletteOpen] = useState(false);
+    const [ownsPalette, setOwnsPalette] = useState(false);
+
+    // Header renders SearchBox twice (mobile + desktop); only the
+    // first instance owns the global ⌘K palette so it opens once.
+    useEffect(() => {
+        paletteMounts += 1;
+        setOwnsPalette(paletteMounts === 1);
+        return () => {
+            paletteMounts -= 1;
+        };
+    }, []);
 
     useEffect(() => {
+        if (!ownsPalette) return;
         const onKey = (e: KeyboardEvent) => {
             const isPaletteShortcut = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
             if (isPaletteShortcut) {
@@ -482,12 +526,12 @@ const SearchBox: React.FC<SearchBoxProps> = ({ initial = '' }) => {
         };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
-    }, []);
+    }, [ownsPalette]);
 
     return (
         <>
             <SearchAutocomplete initial={initial} showShortcutHint />
-            <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+            {ownsPalette && <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />}
         </>
     );
 };

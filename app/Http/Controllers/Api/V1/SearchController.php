@@ -28,9 +28,17 @@ class SearchController extends Controller
         $cacheKey = 'search.suggestions.'.md5(mb_strtolower($term));
 
         $payload = Cache::remember($cacheKey, 60, function () use ($term) {
-            $products = Product::search($term)
-                ->where('is_active', true)
-                ->query(fn ($query) => $query->with(['images', 'category']))
+            $search = Product::search($term)->where('is_active', true);
+
+            // Meilisearch: only retrieve fields the dropdown renders.
+            if (config('scout.driver') === 'meilisearch') {
+                $search->options(['attributesToRetrieve' => ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'category_name']]);
+            }
+
+            $products = $search
+                ->query(fn ($query) => $query
+                    ->select(['id', 'title', 'slug', 'public_id', 'brand', 'price', 'category_name'])
+                    ->with(['images:id,product_id,path,thumb_path,is_primary,position']))
                 ->take(5)
                 ->get();
 
@@ -52,7 +60,7 @@ class SearchController extends Controller
             $categories = Category::query()
                 ->where('is_active', true)
                 ->where('name', 'like', '%'.$term.'%')
-                ->withCount(['subcategories'])
+                ->select(['id', 'name', 'slug'])
                 ->orderBy('position')
                 ->take(3)
                 ->get()
@@ -71,7 +79,10 @@ class SearchController extends Controller
                     'brand' => $product->brand,
                     'price' => (float) $product->price,
                     'thumb_url' => $product->images->first()?->thumb_url,
-                    'category' => $product->category?->name,
+                    'category' => $product->category_name,
+                    'slug' => $product->slug,
+                    'public_id' => $product->public_id,
+                    'url' => $product->url,
                 ])->values()->all(),
                 'categories' => $categories->all(),
             ];

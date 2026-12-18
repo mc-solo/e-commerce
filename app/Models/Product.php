@@ -5,19 +5,23 @@ namespace App\Models;
 use App\Support\CatalogCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 use Laravel\Scout\Searchable;
 
 class Product extends Model
 {
-    use HasFactory, Searchable;
+    use HasFactory, Searchable, SoftDeletes;
 
-    protected $appends = ['image_url'];
+    protected $appends = ['image_url', 'url'];
 
     protected $fillable = [
         'user_id',
         // 'condition',
         'location',
         'title',
+        'slug',
+        'public_id',
         'category_id',
         'category_name',
         'subcategory_id',
@@ -88,6 +92,8 @@ class Product extends Model
         return [
             'id' => $this->id,
             'title' => $this->title,
+            'slug' => $this->slug,
+            'public_id' => $this->public_id,
             'brand' => $this->brand,
             'description' => $this->description,
             'category_id' => $this->category_id ? (int) $this->category_id : null,
@@ -102,11 +108,67 @@ class Product extends Model
 
     public function shouldBeSearchable(): bool
     {
-        return (bool) $this->is_active;
+        return (bool) $this->is_active && ! $this->trashed();
+    }
+
+
+    /** Canonical public path segment: {title-slug}-{public_id}. */
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    public function getUrlAttribute(): string
+    {
+        return '/products/'.($this->slug ?: $this->id);
+    }
+
+    /**
+     * Resolve /products/{segment} where segment may be the canonical
+     * slug, a wrong/old slug ending in the public_id, the bare
+     * public_id, or a legacy numeric id. Trashed listings only
+     * resolve for the public detail page so it can answer 410 Gone
+     * instead of silently pointing at a different post.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $query = static::query();
+        if (request()->route()?->getName() === 'products.show') {
+            $query->withTrashed();
+        }
+
+        if (is_numeric($value)) {
+            return $query->whereKey((int) $value)->first();
+        }
+
+        $code = Str::afterLast((string) $value, '-');
+
+        return $query->where('slug', $value)
+            ->orWhere('public_id', $value)
+            ->orWhere('public_id', $code)
+            ->first();
+    }
+
+    /** Generate a never-reused public_id and canonical slug. */
+    public function ensureSlugAndPublicId(): void
+    {
+        if (! $this->public_id) {
+            do {
+                $candidate = Str::lower(Str::random(8));
+            } while (static::withTrashed()->where('public_id', $candidate)->exists());
+            $this->public_id = $candidate;
+        }
+
+        if (! $this->slug) {
+            $base = Str::slug((string) $this->title);
+            $this->slug = ($base !== '' ? $base : 'listing').'-'.$this->public_id;
+        }
     }
 
     protected static function booted()
     {
+        static::creating(fn (Product $product) => $product->ensureSlugAndPublicId());
+
         static::saving(function (Product $product) {
             if ($product->subcategory_id && ($product->isDirty('subcategory_id') || ! $product->category_id)) {
                 $product->category_id = Subcategory::whereKey($product->subcategory_id)->value('category_id');

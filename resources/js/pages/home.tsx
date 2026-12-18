@@ -103,7 +103,7 @@ export default function Homepage({ products, pagination, search }: HomePageProps
                     {items.map((product) => (
                         <a
                             key={product.id}
-                            href={`/products/${product.id}`}
+                            href={product.url || `/products/${product.slug || product.id}`}
                             className="group relative overflow-hidden rounded-xl transition-all duration-200 hover:shadow-lg"
                         >
                             <div className="border-border/50 dark:border-border/80 aspect-square w-full overflow-hidden rounded-xl border bg-white dark:bg-gray-800">

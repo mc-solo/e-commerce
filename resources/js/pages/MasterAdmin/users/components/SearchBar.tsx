@@ -13,10 +13,16 @@ export default function SearchBar({ searchQuery, onSearchChange, onAddUser }: Se
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <input
           placeholder="Search users..."
-          className="pl-9 w-full md:w-[300px] h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="pl-9 pr-14 w-full md:w-[300px] h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
         />
+        <kbd
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-black/10 bg-white/90 px-2 py-1 text-[12px] leading-none font-medium text-black/60 shadow-[0_1px_0_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(0,0,0,0.12)] md:block dark:border-white/15 dark:bg-white/10 dark:text-white/70"
+        >
+          ⌘K
+        </kbd>
       </div>
       <button
         onClick={onAddUser}
