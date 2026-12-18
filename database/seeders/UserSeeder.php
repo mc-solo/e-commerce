@@ -2,17 +2,46 @@
 
 namespace Database\Seeders;
 
+use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
     /**
      * Run the database seeds.
+     *
+     * Known local development accounts (password: "password"):
+     *   admin@etcom.test     master_admin
+     *   moderator@etcom.test moderator
+     *   user@etcom.test      user
+     * Change or remove these before any real deployment.
      */
     public function run(): void
     {
-        \Faker\Factory::create()->unique(true); 
-        $users = \App\Models\User::factory()
+        $accounts = [
+            ['name' => 'ET COM Admin', 'email' => 'admin@etcom.test', 'phone_number' => '+251911000001', 'role' => 'master_admin'],
+            ['name' => 'ET COM Moderator', 'email' => 'moderator@etcom.test', 'phone_number' => '+251911000002', 'role' => 'moderator'],
+            ['name' => 'ET COM User', 'email' => 'user@etcom.test', 'phone_number' => '+251911000003', 'role' => 'user'],
+        ];
+
+        foreach ($accounts as $account) {
+            $user = User::updateOrCreate(
+                ['email' => $account['email']],
+                [
+                    'name' => $account['name'],
+                    'phone_number' => $account['phone_number'],
+                    'password' => Hash::make('password'),
+                    'email_verified_at' => now(),
+                    'phone_verified_at' => now(),
+                ]
+            );
+
+            $user->syncRoles([$account['role']]);
+        }
+
+        \Faker\Factory::create()->unique(true);
+        $users = User::factory()
             ->count(10)
             ->create();
 
