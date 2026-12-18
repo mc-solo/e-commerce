@@ -14,6 +14,7 @@ class OtpCode extends Model
     protected $fillable = [
         'user_id',
         'channel',
+        'purpose',
         'destination',
         'code_hash',
         'expires_at',

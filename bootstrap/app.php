@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'otp.verified' => \App\Http\Middleware\EnsureOtpVerified::class,
+            'profile.complete' => \App\Http\Middleware\EnsureProfileCompleteForPosting::class,
         ]);
 
         $middleware->web(append: [

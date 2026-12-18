@@ -10,6 +10,8 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\OtpVerificationController;
+use App\Http\Controllers\Auth\CompleteProfileController;
+use App\Http\Controllers\Auth\AuthFlowController;
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
@@ -23,6 +25,23 @@ Route::middleware('guest')->group(function () {
 
     Route::post('login', [AuthenticatedSessionController::class, 'store'])
         ->middleware('throttle:login');
+
+    // Combined log in or sign up flow (Airbnb/Uber pattern)
+    Route::post('auth/identifier-check', [AuthFlowController::class, 'identifierCheck'])
+        ->middleware('throttle:api-auth')
+        ->name('auth.identifier-check');
+
+    Route::post('auth/otp/start', [AuthFlowController::class, 'otpStart'])
+        ->middleware('throttle:otp-send')
+        ->name('auth.otp.start');
+
+    Route::post('auth/otp/verify', [AuthFlowController::class, 'otpVerify'])
+        ->middleware('throttle:otp-verify')
+        ->name('auth.otp.verify');
+
+    Route::post('auth/set-password', [AuthFlowController::class, 'setPassword'])
+        ->middleware('throttle:api-auth')
+        ->name('auth.set-password');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
@@ -49,6 +68,14 @@ Route::middleware('auth')->group(function () {
     Route::post('verify-otp', [OtpVerificationController::class, 'verify'])
         ->middleware('throttle:otp-verify')
         ->name('otp.confirm');
+
+    Route::get('complete-profile', [CompleteProfileController::class, 'show'])
+        ->middleware('otp.verified')
+        ->name('profile.complete');
+
+    Route::post('complete-profile', [CompleteProfileController::class, 'update'])
+        ->middleware('otp.verified')
+        ->name('profile.complete.update');
 
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');

@@ -149,6 +149,117 @@ class OtpService
         return $otp->channel;
     }
 
+
+    /**
+     * Send a code to a phone/email identifier before an account exists
+     * (signup) or for passwordless login. Channel here is the auth
+     * channel: 'phone' or 'email'. Destination must already be
+     * normalized (+251... for phone, lowercase for email).
+     *
+     * @throws OtpException on cooldown, limits, or delivery failure
+     */
+    public function sendToIdentifier(string $authChannel, string $destination, string $purpose = 'auth'): OtpCode
+    {
+        $channel = $authChannel === 'phone' ? OtpCode::CHANNEL_SMS : OtpCode::CHANNEL_EMAIL;
+
+        $lastSent = OtpCode::where('destination', $destination)
+            ->where('channel', $channel)
+            ->latest()
+            ->first();
+
+        if ($lastSent && $lastSent->created_at->gt(now()->subSeconds(self::RESEND_COOLDOWN_SECONDS))) {
+            $wait = self::RESEND_COOLDOWN_SECONDS - (int) $lastSent->created_at->diffInSeconds(now());
+
+            throw new OtpException("Please wait {$wait} seconds before requesting another code.");
+        }
+
+        $destinationKey = 'otp-send:destination:'.sha1(strtolower($destination)).':hour';
+        if (RateLimiter::tooManyAttempts($destinationKey, self::MAX_SENDS_PER_DESTINATION_PER_HOUR)) {
+            throw new OtpException('Too many codes requested. Please wait and try again.', 429);
+        }
+
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+
+        $existingUser = $channel === OtpCode::CHANNEL_SMS
+            ? User::where('phone_number', $destination)->first()
+            : User::where('email', $destination)->first();
+
+        $otp = OtpCode::create([
+            'user_id' => $existingUser?->id,
+            'channel' => $channel,
+            'purpose' => $purpose,
+            'destination' => $destination,
+            'code_hash' => Hash::make($code),
+            'expires_at' => now()->addMinutes(self::EXPIRY_MINUTES),
+            'attempts' => 0,
+        ]);
+
+        try {
+            $this->deliver($channel, $destination, $code);
+        } catch (Throwable $e) {
+            $otp->delete();
+
+            throw $e instanceof OtpException
+                ? $e
+                : new OtpException('We could not send your code right now. Please try again.');
+        }
+
+        RateLimiter::hit($destinationKey, 3600);
+
+        OtpCode::where('destination', $destination)
+            ->where('channel', $channel)
+            ->whereNull('consumed_at')
+            ->whereKeyNot($otp->id)
+            ->update(['consumed_at' => now()]);
+
+        return $otp;
+    }
+
+    /**
+     * Verify a code sent to an identifier. Returns true on success.
+     * Does not log anyone in or create an account; callers decide.
+     *
+     * @throws OtpException with a user-facing message on any failure
+     */
+    public function verifyIdentifierCode(string $authChannel, string $destination, string $code): bool
+    {
+        $channel = $authChannel === 'phone' ? OtpCode::CHANNEL_SMS : OtpCode::CHANNEL_EMAIL;
+
+        $otp = OtpCode::where('destination', $destination)
+            ->where('channel', $channel)
+            ->whereNull('consumed_at')
+            ->latest()
+            ->first();
+
+        if (! $otp) {
+            throw new OtpException('Request a new code first, then enter it here.');
+        }
+
+        if ($otp->isExpired() || $otp->attempts >= self::MAX_ATTEMPTS) {
+            $otp->update(['consumed_at' => now()]);
+
+            throw new OtpException(
+                $otp->isExpired()
+                    ? 'That code has expired. Request a new one.'
+                    : 'Too many wrong attempts. Request a new code.'
+            );
+        }
+
+        if (! Hash::check($code, $otp->code_hash)) {
+            $otp->increment('attempts');
+
+            if ($otp->attempts >= self::MAX_ATTEMPTS) {
+                $otp->update(['consumed_at' => now()]);
+            }
+
+            throw new OtpException('That code is not correct. Check it and try again.');
+        }
+
+        $otp->update(['consumed_at' => now()]);
+
+        return true;
+    }
+
     /**
      * Email and SMS both cost money and attract abuse, so sends are
      * capped per user and per destination on top of the resend

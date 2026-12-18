@@ -22,8 +22,8 @@ Route::middleware(['auth', 'otp.verified', \App\Http\Middleware\RoleMiddleware::
 
 
     // Product routes
-    Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
-    Route::post('products', [ProductController::class, 'store'])->name('products.store');
+    Route::get('products/create', [ProductController::class, 'create'])->middleware('profile.complete')->name('products.create');
+    Route::post('products', [ProductController::class, 'store'])->middleware('profile.complete')->name('products.store');
     Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
     Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
     Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');

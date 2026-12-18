@@ -50,6 +50,24 @@ Accepted everywhere a phone number is taken (spaces and dashes tolerated):
 
 Anything else is rejected with a 422. Phone numbers are unique per account.
 
+## Combined log in or sign up flow
+
+The web app uses one entry screen, and the API mirrors it:
+
+1. `POST /auth/identifier-check` with `channel: "phone"` or `"email"`
+   and `identifier`. Returns whether the account `exists` and a
+   `masked_destination` for display, for example `+251 91 ••• ••78`.
+2. Existing account: `POST /auth/login` with password, or passwordless
+   via `POST /auth/otp/start` then `POST /auth/otp/login` with the code.
+3. New account: `POST /auth/otp/start` sends a code to the identifier,
+   then `POST /auth/otp/login` with `code` and `password` creates the
+   account already verified. Name and the other identifier are
+   collected afterwards with `PATCH /auth/profile`.
+4. Minimal direct signup is also available: `POST /auth/register` with
+   `channel`, `identifier`, `password` only. The old
+   name/email/phone/password_confirmation payload still works.
+   `name` and `email` may be `null` in user objects.
+
 ## OTP verification flow
 
 1. Register or log in, keep the returned token. The user object has
@@ -68,7 +86,55 @@ See the README for provider setup.
 
 ## Endpoints
 
+### POST /auth/identifier-check
+
+```json
+{ "channel": "phone", "identifier": "0912 345 678" }
+```
+
+Response `200`:
+`{ "data": { "exists": true, "channel": "phone", "masked_destination": "+251 91 ••• ••78" } }`.
+Rate limited.
+
+### POST /auth/otp/start
+
+Sends a code to the identifier, whether or not the account exists yet.
+Rate limited (cooldown, per-destination caps).
+
+```json
+{ "channel": "phone", "identifier": "0912 345 678" }
+```
+
+### POST /auth/otp/login
+
+Passwordless login for an existing account. For a new identifier,
+include `password` and the account is created after the code checks out.
+
+```json
+{ "channel": "phone", "identifier": "0912 345 678", "code": "123456" }
+```
+
+Response `200`: same `data` shape as register (`user`, `token`, `token_type`).
+
+### PATCH /auth/profile
+
+Authenticated. Complete the profile after minimal signup. Any of
+`name`, `email`, `phone_number`. Changing email or phone resets that
+contact's verification timestamp.
+
+```json
+{ "name": "Abebe Kebede", "email": "abebe@example.com" }
+```
+
 ### POST /auth/register
+
+Minimal signup, phone or email plus password only:
+
+```json
+{ "channel": "phone", "identifier": "0912 345 678", "password": "password123" }
+```
+
+Old payload still accepted:
 
 ```json
 {
@@ -79,8 +145,6 @@ See the README for provider setup.
   "password_confirmation": "password"
 }
 ```
-
-`phone_number` is optional but recommended for SMS verification.
 
 Response `201`:
 

@@ -6,9 +6,9 @@ export function UserInfo({ user, showEmail = false, collapsed = false }: { user:
     const getInitials = useInitials();
     const isAuthenticated = Boolean(user);
 
-    const displayName = isAuthenticated ? user.name || 'Guest' : 'Guest';
+    const displayName = isAuthenticated ? user.name || user.phone_number || user.email || 'Guest' : 'Guest';
     const avatarFallback = isAuthenticated
-        ? getInitials(user?.name || 'Guest')
+        ? getInitials(displayName)
         : 'G';
 
     return (
@@ -23,7 +23,7 @@ export function UserInfo({ user, showEmail = false, collapsed = false }: { user:
                 <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{displayName}</span>
                     {showEmail && isAuthenticated && (
-                        <span className="text-muted-foreground truncate text-xs">{user?.email}</span>
+                        <span className="text-muted-foreground truncate text-xs">{user?.email || user?.phone_number}</span>
                     )}
                 </div>
             )}

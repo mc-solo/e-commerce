@@ -26,9 +26,13 @@ class OtpVerificationController extends Controller
             return redirect()->route('home');
         }
 
+        $defaultChannel = $request->session()->get('otp_channel')
+            ?? ($user->phone_number ? OtpCode::CHANNEL_SMS : OtpCode::CHANNEL_EMAIL);
+
         return Inertia::render('auth/verify-otp', [
             'email' => $user->email,
             'phoneNumber' => $user->phone_number,
+            'defaultChannel' => $defaultChannel,
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -58,6 +62,12 @@ class OtpVerificationController extends Controller
             $this->otpService->verify($request->user(), $validated['code']);
         } catch (OtpException $e) {
             return back()->withErrors(['code' => $e->getMessage()]);
+        }
+
+        $user = $request->user();
+
+        if (empty($user->name) || empty($user->email) || empty($user->phone_number)) {
+            return redirect()->route('profile.complete');
         }
 
         return redirect()->intended(route('home'));

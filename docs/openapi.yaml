@@ -34,6 +34,105 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /auth/identifier-check:
+    post:
+      summary: Check whether a phone or email identifier has an account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentifierRequest'
+      responses:
+        '200':
+          description: Exists flag and masked destination
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      exists: { type: boolean }
+                      channel: { type: string, enum: [phone, email] }
+                      masked_destination: { type: string, example: '+251 91 ••• ••78' }
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/otp/start:
+    post:
+      summary: Send an OTP code to a phone or email identifier (login or signup)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentifierRequest'
+      responses:
+        '200':
+          description: Code sent
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/otp/login:
+    post:
+      summary: Passwordless OTP login, or create account for a new identifier with password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel, identifier, code]
+              properties:
+                channel: { type: string, enum: [phone, email] }
+                identifier: { type: string, example: '0912 345 678' }
+                code: { type: string, example: '123456' }
+                password: { type: string, description: Required only when creating a new account }
+      responses:
+        '200':
+          description: Logged in or account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/profile:
+    patch:
+      summary: Complete profile after minimal signup (name, email, phone)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, example: 'Abebe Kebede' }
+                email: { type: string, nullable: true, example: 'abebe@example.com' }
+                phone_number: { type: string, nullable: true, example: '0912 345 678' }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
   /auth/login:
     post:
       summary: Log in with email or Ethiopian phone number
@@ -299,16 +398,31 @@ components:
       properties:
         message:
           type: string
+    IdentifierRequest:
+      type: object
+      required: [channel, identifier]
+      properties:
+        channel: { type: string, enum: [phone, email] }
+        identifier: { type: string, example: '0912 345 678' }
     RegisterRequest:
       type: object
-      required: [name, email, password, password_confirmation]
+      description: Minimal signup (channel, identifier, password) or legacy payload (name, email, phone_number, password, password_confirmation)
+      required: [password]
       properties:
+        channel:
+          type: string
+          enum: [phone, email]
+        identifier:
+          type: string
+          example: '0912 345 678'
         name:
           type: string
+          nullable: true
           example: Abebe Kebede
         email:
           type: string
           format: email
+          nullable: true
           example: abebe@example.com
         phone_number:
           type: string
@@ -359,9 +473,11 @@ components:
           type: integer
         name:
           type: string
+          nullable: true
         email:
           type: string
           format: email
+          nullable: true
         phone_number:
           type: string
           nullable: true

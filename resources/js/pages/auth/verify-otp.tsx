@@ -14,13 +14,15 @@ type Channel = 'email' | 'sms';
 export default function VerifyOtp({
     email,
     phoneNumber,
+    defaultChannel,
     status,
 }: {
-    email: string;
+    email: string | null;
     phoneNumber: string | null;
+    defaultChannel?: Channel;
     status?: string;
 }) {
-    const [channel, setChannel] = useState<Channel>('email');
+    const [channel, setChannel] = useState<Channel>(defaultChannel ?? (phoneNumber ? 'sms' : 'email'));
     const [sentTo, setSentTo] = useState<Channel | null>(null);
     const [cooldown, setCooldown] = useState(0);
     const [sending, setSending] = useState(false);
@@ -81,6 +83,7 @@ export default function VerifyOtp({
                         type="button"
                         variant={channel === 'email' ? 'default' : 'outline'}
                         onClick={() => chooseChannel('email')}
+                        disabled={!email}
                     >
                         <Mail className="h-4 w-4" />
                         Email
@@ -99,6 +102,11 @@ export default function VerifyOtp({
                 {!phoneNumber && (
                     <p className="text-muted-foreground text-center text-sm">
                         SMS is available when you add a phone number. For now, verify by email.
+                    </p>
+                )}
+                {!email && (
+                    <p className="text-muted-foreground text-center text-sm">
+                        Email is available when you add an email address. For now, verify by SMS.
                     </p>
                 )}
 

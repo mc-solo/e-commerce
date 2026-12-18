@@ -22,6 +22,15 @@ in a second terminal instead of `npm run build`.
 
 ## Accounts and OTP verification
 
+Auth follows the Airbnb/Uber pattern: one "Log in or sign up" screen
+with Phone | Email tabs (phone first, last used tab remembered).
+Enter an identifier, then existing accounts get a password step with
+an OTP "try another way" option, and new accounts verify an OTP code
+first, set a password, and only then are asked for name and the other
+identifier on a skippable complete-profile page. Posting an item
+requires name and phone. Minimal signup means `name` and `email` can
+be null until profile completion.
+
 New accounts verify with a 6-digit one-time code sent by email or SMS
 (Ethiopian numbers: Ethio Telecom 09, Safaricom 07, also accepted as
 +251). Codes expire in 10 minutes, allow 5 attempts, and can be resent

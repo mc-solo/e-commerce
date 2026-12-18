@@ -1,0 +1,415 @@
+import { Head, router, useForm } from '@inertiajs/react';
+import { ArrowLeft, LoaderCircle } from 'lucide-react';
+import { FormEventHandler, useEffect, useRef, useState } from 'react';
+
+import IdentifierTabs, { AuthChannel } from '@/components/auth/identifier-tabs';
+import PasswordField from '@/components/auth/password-field';
+import InputError from '@/components/input-error';
+import TextLink from '@/components/text-link';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import AuthLayout from '@/layouts/auth-layout';
+import { cn } from '@/lib/utils';
+
+type Step = 'identifier' | 'password' | 'otp' | 'set-password';
+
+const CHANNEL_STORAGE_KEY = 'etcom-auth-channel';
+
+function isValidIdentifier(channel: AuthChannel, value: string): boolean {
+    const trimmed = value.trim();
+    if (channel === 'phone') {
+        const clean = trimmed.replace(/[\s\-()]+/g, '');
+        return /^(\+251|251|0)?[79]\d{8}$/.test(clean);
+    }
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+}
+
+function identifierError(channel: AuthChannel, value: string): string {
+    if (!value.trim()) {
+        return channel === 'phone' ? 'Enter your phone number.' : 'Enter your email address.';
+    }
+    return channel === 'phone'
+        ? 'Enter a valid Ethiopian number, for example 912 345 678.'
+        : 'Enter a valid email address.';
+}
+
+async function postJson(url: string, body: Record<string, unknown>): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
+    const xsrf = document.cookie
+        .split('; ')
+        .find((row) => row.startsWith('XSRF-TOKEN='))
+        ?.split('=')[1];
+
+    const response = await fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            ...(xsrf ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) } : {}),
+        },
+        body: JSON.stringify(body),
+    });
+
+    const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    return { ok: response.ok, status: response.status, data };
+}
+
+function firstError(data: Record<string, unknown>): string {
+    const errors = data.errors as Record<string, string[]> | undefined;
+    if (errors) {
+        const first = Object.values(errors)[0];
+        if (first?.[0]) return first[0];
+    }
+    return typeof data.message === 'string' ? data.message : 'Something went wrong. Please try again.';
+}
+
+export default function AuthFlow({ canResetPassword = true }: { canResetPassword?: boolean }) {
+    const [channel, setChannel] = useState<AuthChannel>('phone');
+    const [step, setStep] = useState<Step>('identifier');
+    const [direction, setDirection] = useState<'forward' | 'back'>('forward');
+    const [identifier, setIdentifier] = useState('');
+    const [touched, setTouched] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [flowError, setFlowError] = useState<string | null>(null);
+    const [maskedDestination, setMaskedDestination] = useState('');
+    const [code, setCode] = useState('');
+    const [cooldown, setCooldown] = useState(0);
+    const [exists, setExists] = useState(false);
+    const codeInputRef = useRef<HTMLInputElement>(null);
+
+    const passwordForm = useForm({ login: '', password: '', remember: false });
+    const setPasswordForm = useForm({ password: '' });
+
+    // Remember the last used tab (Revolut pattern). Never store passwords.
+    useEffect(() => {
+        const saved = window.localStorage.getItem(CHANNEL_STORAGE_KEY);
+        if (saved === 'phone' || saved === 'email') {
+            setChannel(saved);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (cooldown <= 0) return;
+        const timer = setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+        return () => clearInterval(timer);
+    }, [cooldown]);
+
+    useEffect(() => {
+        if (step === 'otp') {
+            codeInputRef.current?.focus();
+        }
+    }, [step]);
+
+    const valid = isValidIdentifier(channel, identifier);
+    const showIdentifierError = touched && !valid;
+
+    const goTo = (next: Step, dir: 'forward' | 'back' = 'forward') => {
+        setDirection(dir);
+        setFlowError(null);
+        setStep(next);
+    };
+
+    const switchChannel = (next: AuthChannel) => {
+        setChannel(next);
+        setIdentifier('');
+        setTouched(false);
+        window.localStorage.setItem(CHANNEL_STORAGE_KEY, next);
+    };
+
+    const startOtp = async (): Promise<boolean> => {
+        const result = await postJson(route('auth.otp.start'), { channel, identifier: identifier.trim() });
+        if (!result.ok) {
+            setFlowError(firstError(result.data));
+            return false;
+        }
+        setMaskedDestination(String(result.data.masked_destination ?? ''));
+        setCooldown(Number(result.data.resend_after_seconds ?? 60));
+        setCode('');
+        return true;
+    };
+
+    const continueFromIdentifier: FormEventHandler = async (e) => {
+        e.preventDefault();
+        setTouched(true);
+        if (!valid || busy) return;
+
+        setBusy(true);
+        setFlowError(null);
+        try {
+            const check = await postJson(route('auth.identifier-check'), { channel, identifier: identifier.trim() });
+            if (!check.ok) {
+                setFlowError(firstError(check.data));
+                return;
+            }
+
+            const accountExists = Boolean(check.data.exists);
+            setExists(accountExists);
+            setMaskedDestination(String(check.data.masked_destination ?? ''));
+
+            if (accountExists) {
+                passwordForm.setData('login', identifier.trim());
+                goTo('password');
+            } else if (await startOtp()) {
+                goTo('otp');
+            }
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const submitPassword: FormEventHandler = (e) => {
+        e.preventDefault();
+        passwordForm.post(route('login'), {
+            onFinish: () => passwordForm.reset('password'),
+        });
+    };
+
+    const tryAnotherWay = async () => {
+        if (busy) return;
+        setBusy(true);
+        try {
+            if (await startOtp()) {
+                goTo('otp');
+            }
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const submitCode: FormEventHandler = async (e) => {
+        e.preventDefault();
+        if (code.length !== 6 || busy) return;
+
+        setBusy(true);
+        setFlowError(null);
+        try {
+            const result = await postJson(route('auth.otp.verify'), { code });
+            if (!result.ok) {
+                setFlowError(firstError(result.data));
+                return;
+            }
+
+            if (result.data.next === 'set-password') {
+                goTo('set-password');
+                return;
+            }
+
+            router.visit(String(result.data.redirect ?? route('home')));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const resendCode = async () => {
+        if (cooldown > 0 || busy) return;
+        setBusy(true);
+        try {
+            await startOtp();
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const submitSetPassword: FormEventHandler = async (e) => {
+        e.preventDefault();
+        if (busy) return;
+
+        setBusy(true);
+        setFlowError(null);
+        try {
+            const result = await postJson(route('auth.set-password'), { password: setPasswordForm.data.password });
+            if (!result.ok) {
+                setFlowError(firstError(result.data));
+                return;
+            }
+            router.visit(String(result.data.redirect ?? route('home')));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const titles: Record<Step, { title: string; description: string }> = {
+        identifier: {
+            title: 'Log in or sign up',
+            description: channel === 'phone' ? 'Use your phone number to continue' : 'Use your email to continue',
+        },
+        password: {
+            title: 'Welcome back',
+            description: `Enter your password for ${maskedDestination || identifier}`,
+        },
+        otp: {
+            title: exists ? 'Enter your code' : 'Confirm your ' + (channel === 'phone' ? 'number' : 'email'),
+            description: `We sent a 6-digit code to ${maskedDestination || identifier}`,
+        },
+        'set-password': {
+            title: 'Create a password',
+            description: 'You will use this to log in next time. At least 8 characters.',
+        },
+    };
+
+    return (
+        <AuthLayout title={titles[step].title} description={titles[step].description}>
+            <Head title="Log in or sign up" />
+
+            {step !== 'identifier' && (
+                <button
+                    type="button"
+                    onClick={() => goTo(step === 'set-password' ? 'otp' : 'identifier', 'back')}
+                    className="text-muted-foreground hover:text-foreground mb-4 flex items-center gap-1 text-sm transition-colors"
+                >
+                    <ArrowLeft className="h-4 w-4" />
+                    Back
+                </button>
+            )}
+
+            <div
+                key={step}
+                className={cn('auth-step', direction === 'back' && 'auth-step-back')}
+            >
+                {step === 'identifier' && (
+                    <form className="flex flex-col gap-6" onSubmit={continueFromIdentifier} noValidate>
+                        <div
+                            onBlur={() => setTouched(true)}
+                            className={cn(showIdentifierError && '[&_input]:border-destructive')}
+                        >
+                            <IdentifierTabs
+                                channel={channel}
+                                onChannelChange={switchChannel}
+                                identifier={identifier}
+                                onIdentifierChange={setIdentifier}
+                                error={showIdentifierError ? identifierError(channel, identifier) : undefined}
+                                disabled={busy}
+                            />
+                        </div>
+
+                        <InputError message={flowError ?? undefined} />
+
+                        <Button
+                            type="submit"
+                            className="sticky bottom-4 h-12 w-full text-base sm:static"
+                            disabled={!valid || busy}
+                        >
+                            {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                            Continue
+                        </Button>
+
+                        <p className="text-muted-foreground text-center text-sm">
+                            New here? We will create your account after verifying your {channel === 'phone' ? 'number' : 'email'}.
+                        </p>
+                    </form>
+                )}
+
+                {step === 'password' && (
+                    <form className="flex flex-col gap-6" onSubmit={submitPassword}>
+                        <div className="grid gap-6">
+                            <PasswordField
+                                value={passwordForm.data.password}
+                                onChange={(value) => passwordForm.setData('password', value)}
+                                error={passwordForm.errors.password ?? passwordForm.errors.login}
+                                disabled={passwordForm.processing}
+                                labelAction={
+                                    canResetPassword ? (
+                                        <TextLink href={route('password.request')} className="ml-auto text-sm" tabIndex={5}>
+                                            Forgot password?
+                                        </TextLink>
+                                    ) : undefined
+                                }
+                            />
+
+                            <div className="flex items-center space-x-3">
+                                <Checkbox
+                                    id="remember"
+                                    name="remember"
+                                    checked={passwordForm.data.remember}
+                                    onClick={() => passwordForm.setData('remember', !passwordForm.data.remember)}
+                                    tabIndex={3}
+                                />
+                                <Label htmlFor="remember">Remember me</Label>
+                            </div>
+
+                            <Button type="submit" className="sticky bottom-4 h-12 w-full text-base sm:static" disabled={passwordForm.processing}>
+                                {passwordForm.processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                                Log in
+                            </Button>
+
+                            <button
+                                type="button"
+                                onClick={tryAnotherWay}
+                                disabled={busy}
+                                className="text-sm font-medium underline-offset-4 hover:underline"
+                            >
+                                {busy ? 'Sending code...' : `Try another way: get a code by ${channel === 'phone' ? 'SMS' : 'email'}`}
+                            </button>
+                            <InputError message={flowError ?? undefined} />
+                        </div>
+                    </form>
+                )}
+
+                {step === 'otp' && (
+                    <form className="flex flex-col gap-6" onSubmit={submitCode}>
+                        <div className="grid gap-6">
+                            <div className="grid gap-2">
+                                <Label htmlFor="code">6-digit code</Label>
+                                <Input
+                                    id="code"
+                                    ref={codeInputRef}
+                                    type="text"
+                                    inputMode="numeric"
+                                    autoComplete="one-time-code"
+                                    pattern="[0-9]{6}"
+                                    maxLength={6}
+                                    required
+                                    value={code}
+                                    onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                    disabled={busy}
+                                    placeholder="123456"
+                                    className="h-12 text-center text-lg tracking-[0.5em]"
+                                />
+                                <InputError message={flowError ?? undefined} />
+                            </div>
+
+                            <Button type="submit" className="sticky bottom-4 h-12 w-full text-base sm:static" disabled={busy || code.length !== 6}>
+                                {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                                Continue
+                            </Button>
+
+                            <button
+                                type="button"
+                                onClick={resendCode}
+                                disabled={cooldown > 0 || busy}
+                                className="text-muted-foreground text-sm font-medium underline-offset-4 enabled:hover:underline disabled:opacity-60"
+                            >
+                                {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
+                            </button>
+                        </div>
+                    </form>
+                )}
+
+                {step === 'set-password' && (
+                    <form className="flex flex-col gap-6" onSubmit={submitSetPassword}>
+                        <div className="grid gap-6">
+                            <PasswordField
+                                value={setPasswordForm.data.password}
+                                onChange={(value) => setPasswordForm.setData('password', value)}
+                                error={flowError ?? undefined}
+                                disabled={busy}
+                                autoComplete="new-password"
+                            />
+
+                            <Button
+                                type="submit"
+                                className="sticky bottom-4 h-12 w-full text-base sm:static"
+                                disabled={busy || setPasswordForm.data.password.length < 8}
+                            >
+                                {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                                Create account
+                            </Button>
+                        </div>
+                    </form>
+                )}
+            </div>
+        </AuthLayout>
+    );
+}

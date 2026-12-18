@@ -16,8 +16,8 @@ export default function Homepage({ users, roles }: HomePageProps) {
   // Client-side filtering (optional - you might want server-side instead)
   const filteredUsers = users.data.filter(
     (user) =>
-      user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (user.name ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (user.email ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (user.phone_number && user.phone_number.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 

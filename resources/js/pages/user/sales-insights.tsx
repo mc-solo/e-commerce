@@ -111,7 +111,7 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
                         <div className="space-y-3">
                             {item_data.items.data.length === 0 ? (
                                 <div className="py-10 text-center">
-                                    <p className="text-muted-foreground text-lg">Dear {auth.user.name}, you currently have no active listings.</p>
+                                    <p className="text-muted-foreground text-lg">Dear {auth.user.name || 'seller'}, you currently have no active listings.</p>
                                     <p className="text-muted-foreground mt-2">Start by creating your first product listing!</p>
                                 </div>
                             ) : (
