@@ -172,6 +172,25 @@ One shared filter implementation (`app/Support/ProductFilters.php`)
 serves web and API, with Meilisearch filterable attributes for
 location, condition, and price in production.
 
+### Posting an item
+
+Four steps: Photos, Details, Price and location, Review. Max 6
+photos, first is the cover, drag or use arrows to reorder. Photos
+are compressed in the browser before upload (long edge 1600px,
+WebP quality 0.82, JPEG fallback on Safari, EXIF and GPS stripped),
+so a 6 MB phone photo uploads as roughly 300 to 500 KB. The server
+still validates type and size (max 4 MB each) and queues
+400/800/1600px WebP variants. Image files live on disk locally or
+Cloudflare R2 in production (`IMAGE_DISK=r2` plus the `R2_` env
+values); the database stores only paths and order, never image
+bytes. Drafts autosave on the device, including compressed photos
+when they fit, so closing the page does not lose work. Name and
+phone are asked at publish time only. The same flow edits existing
+listings, and `POST /api/v1/products` plus
+`POST /api/v1/products/{id}` give Android the identical rules.
+One shared implementation: `app/Support/ProductPosting.php`.
+
+
 ### Redis and caching
 
 Production runs Redis heavily: cache, sessions, queue, and rate

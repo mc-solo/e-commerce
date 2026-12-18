@@ -4,29 +4,44 @@ namespace App\Http\Controllers\Products;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
-use App\Models\ProductImage;
-use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
-use Illuminate\Support\Arr;
-use App\Jobs\ProcessProductImage;
 use App\Support\CatalogCache;
+use App\Support\EthiopianCities;
+use App\Support\ProductPosting;
 
 class ProductController extends Controller
 {
     /**
      * Show the form for creating a new product
      */
-    public function create()
+    public function create(Request $request)
     {
-        // Eager-load categories with their subcategories
-        $categories = CatalogCache::rememberCategories('create-form.categories', 3600, fn () => Category::with('subcategories:id,category_id,name')->get(['id', 'name']));
-        // dd($categories);
+        // Gate is at publish (store), not here: sellers can fill the
+        // flow first, draft autosaves, then add name and phone.
         return Inertia::render('Products/CreateForm', [
-            'categories' => $categories,
+            'cities' => EthiopianCities::all(),
+            'can_post' => ProductPosting::canPost($request->user()),
+        ]);
+    }
+
+    /** Success screen after publish, with share link. Owner only. */
+    public function posted(Request $request, Product $product)
+    {
+        if (! Auth::check() || Auth::id() !== $product->user_id) {
+            abort(403, 'Unauthorized action.');
+        }
+        $product->load('images');
+
+        return Inertia::render('Products/Posted', [
+            'product' => [
+                'title' => $product->title,
+                'price' => (float) $product->price,
+                'negotiable' => (bool) $product->negotiable,
+                'url' => $product->url,
+                'image_url' => $product->images->first()?->medium_url ?? $product->images->first()?->url,
+            ],
         ]);
     }
 
@@ -69,6 +84,7 @@ class ProductController extends Controller
                 'title' => $product->title,
                 'description' => $product->description,
                 'price' => (float) $product->price,
+                'negotiable' => (bool) $product->negotiable,
                 'brand' => $product->brand,
                 'location' => $product->location,
                 'condition' => $product->condition,
@@ -112,58 +128,10 @@ class ProductController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'subcategory_id' => 'required|integer|exists:subcategories,id',
-            'brand' => 'required|string|max:255',
-            'price' => 'required|numeric|min:0',
-            'description' => 'nullable|string',
-            'images' => 'required|array|max:10',
-            'images.*' => 'image|max:4096',  // each image must be an image file and max 4MB
-            'condition' => 'required|in:new,used,refurbished',
-            'location' => 'required|string|max:255',
-        ]);
+        $validated = $request->validate(ProductPosting::storeRules());
+        $product = ProductPosting::create($request->user(), $validated);
 
-        // create the product
-        if (!Auth::check()) {
-            abort(401, 'You must be logged in to post an item');
-        }
-        ;
-
-        // partial failures must be rolled back
-        $product = DB::transaction(function () use ($validated) {
-            $product = Auth::user()->products()->create([
-                'title' => $validated['title'],
-                'subcategory_id' => $validated['subcategory_id'],
-                'brand' => $validated['brand'],
-                'price' => $validated['price'],
-                'description' => $validated['description'],
-                'condition' => $validated['condition'],
-                'location' => $validated['location'],
-            ]);
-
-            // Update user's total items count
-            Auth::user()->increment('total_items_posted_so_far');
-
-            // save multiple image uploads to product_images table
-            foreach ($validated['images'] as $idx => $file) {
-                $path = $file->store('products', ProductImage::disk());
-                $image = $product->images()->create([
-                    'path' => $path,
-                    'position' => $idx,
-                    'is_primary' => $idx === 0,  // first image is primary
-                ]);
-                // WebP variants on the queue so posting stays fast.
-                ProcessProductImage::dispatch($image->id)->afterCommit();
-            }
-
-            return $product;
-        });
-
-
-        return redirect()
-            ->route('products.show', $product)
-            ->with('success', 'Item listed successfully!');
+        return redirect()->route('products.posted', $product);
     }
 
     /**
@@ -171,126 +139,49 @@ class ProductController extends Controller
      */
     public function update(Request $request, Product $product)
     {
-        $is_owner = Auth::check() && Auth::id() === $product->user_id;
-        if (!$is_owner) {
+        if (! Auth::check() || Auth::id() !== $product->user_id) {
             abort(403, 'Unauthorized action.');
         }
 
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'category' => 'required|exists:categories,id',
-            'brand' => 'required|string|max:255',
-            'price' => 'required|numeric|min:0',
-            'description' => 'nullable|string',
-            'condition' => 'required|in:new,used,refurbished',
-            'location' => 'required|string|max:255',
-            'images.*' => 'nullable|image|max:4096',
-            'removed_images.*' => 'nullable|integer|exists:product_images,id',
-        ]);
+        $validated = $request->validate(ProductPosting::updateRules());
+        ProductPosting::update($product, $validated, $request);
 
-        DB::transaction(function () use ($validated, $request, $product) {
-            $product->update([
-                'title' => Arr::get($validated, 'title', $product->title),
-                'category' => Arr::get($validated, 'category', $product->category),
-                'brand' => Arr::get($validated, 'brand', $product->brand),
-                'price' => Arr::get($validated, 'price', $product->price),
-                'description' => Arr::get($validated, 'description', $product->description),
-                'condition' => Arr::get($validated, 'condition', $product->condition),
-                'location' => Arr::get($validated, 'location', $product->location),
-            ]);
-
-            // Handle image removal
-            if (!empty($validated['removed_images'])) {
-                $imagesToDelete = $product->images()->whereIn('id', $validated['removed_images'])->get();
-                
-                // Delete files from storage first
-                foreach ($imagesToDelete as $image) {
-                    try {
-                        Storage::disk(ProductImage::disk())->delete(array_filter([$image->path, $image->thumb_path, $image->medium_path]));
-                    } catch (\Exception $e) {
-                        // Log the error but continue with database deletion
-                        \Log::error("Failed to delete image file: " . $image->path . " - " . $e->getMessage());
-                    }
-                }
-                
-                // Then delete from database
-                $product->images()->whereIn('id', $validated['removed_images'])->delete();
-            }
-
-            // Add new images
-            if ($request->hasFile('images')) {
-                $maxPosition = $product->images()->max('position') ?? -1;
-                foreach ($request->file('images') as $idx => $file) {
-                    $path = $file->store('products', ProductImage::disk());
-                    $image = $product->images()->create([
-                        'path' => $path,
-                        'position' => $maxPosition + $idx + 1,
-                        'is_primary' => false,
-                    ]);
-                    ProcessProductImage::dispatch($image->id)->afterCommit();
-                }
-            }
-            
-            // Ensure at least one image remains and set primary
-            $remainingImages = $product->images()->orderBy('position')->get();
-            if ($remainingImages->isEmpty()) {
-                throw new \Exception('Product must have at least one image.');
-            }
-            if (!$remainingImages->where('is_primary', true)->count()) {
-                $firstImage = $remainingImages->first();
-                $firstImage->update(['is_primary' => true]);
-            }
-
-            // Reindex positions
-            foreach ($remainingImages as $index => $image) {
-                $image->update(['position' => $index]);
-            }
-        });
-
-        return redirect(route('sales-insights'))->with('success', 'Product updated!');
+        return redirect()->to($product->url)->with('success', 'Listing updated.');
     }
-
 
     /**
      * Show the form for editing a product
      */
-    public function edit(Product $product)
+    public function edit(Request $request, Product $product)
     {
-        // checks if the authenticated user is the owner of the product
-        $is_owner = Auth::check() && Auth::id() === $product->user_id;
-        if (!$is_owner) {
+        if (! Auth::check() || Auth::id() !== $product->user_id) {
             abort(403, 'Unauthorized action.');
         }
 
-        $product->load([
-            'images' => function ($query) {
-                $query->orderBy('position'); // ensure images are ordered by position
-            }
-        ]);
-
-        $product->images = $product->images->map(function ($img) {
-            return [
-                'path' => Storage::url($img->path),
-                'is_primary' => $img->is_primary,
-                'position' => $img->position,
-                'id' => $img->id,  // include ID for removal
-            ];
-        })->all();
+        $product->load(['images', 'subcategory:id,category_id,name']);
 
         return Inertia::render('Products/edit-form', [
-            'product' => array_merge(
-                $product->only([
-                    'id',
-                    'title',
-                    'category',
-                    'brand',
-                    'price',
-                    'description',
-                    'condition',
-                    'location',
-                ]),
-                ['images' => $product->images]
-            ),
+            'cities' => EthiopianCities::all(),
+            'can_post' => true,
+            'product' => [
+                'id' => $product->id,
+                'title' => $product->title,
+                'subcategory_id' => $product->subcategory_id,
+                'category_id' => $product->subcategory?->category_id,
+                'brand' => $product->brand,
+                'price' => (float) $product->price,
+                'negotiable' => (bool) $product->negotiable,
+                'description' => $product->description,
+                'condition' => $product->condition ?? 'used',
+                'location' => $product->location,
+                'url' => $product->url,
+                'images' => $product->images->map(fn ($img) => [
+                    'id' => $img->id,
+                    'url' => $img->medium_url ?? $img->url,
+                    'is_primary' => (bool) $img->is_primary,
+                    'position' => $img->position,
+                ])->values()->all(),
+            ],
         ]);
     }
 

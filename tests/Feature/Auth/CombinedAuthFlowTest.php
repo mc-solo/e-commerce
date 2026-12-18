@@ -110,7 +110,7 @@ test('profile completion saves name and missing identifier', function () {
         ->and($user->fresh()->email)->toBe('abebe@example.com');
 });
 
-test('posting is gated until name and phone are present', function () {
+test('post flow opens, publish is gated until name and phone are present', function () {
     $user = User::factory()->create([
         'name' => null,
         'phone_number' => null,
@@ -118,8 +118,11 @@ test('posting is gated until name and phone are present', function () {
     ]);
     $user->assignRole(\Spatie\Permission\Models\Role::firstOrCreate(['name' => 'user']));
 
+    // Issue #50: sellers fill the flow first, gate is at publish.
+    $this->withoutVite();
+    $this->actingAs($user)->get('/products/create')->assertOk();
     $this->actingAs($user)
-        ->get('/products/create')
+        ->post('/products', [])
         ->assertRedirect(route('profile.complete', absolute: false));
 });
 

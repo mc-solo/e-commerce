@@ -27,6 +27,7 @@ class Product extends Model
         'subcategory_id',
         'brand',
         'price',
+        'negotiable',
         'description',
         'stock_quantity',
         'is_active',
@@ -40,6 +41,7 @@ class Product extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'negotiable' => 'boolean',
         'price' => 'decimal:2',
     ];
 

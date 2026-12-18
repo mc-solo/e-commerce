@@ -33,6 +33,7 @@ interface ProductDetail {
     title: string;
     description: string | null;
     price: number;
+    negotiable: boolean;
     brand: string | null;
     location: string | null;
     condition: string | null;
@@ -114,6 +115,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
         ...(product.category ? [['Category', product.category.name] as [string, string]] : []),
         ...(product.subcategory ? [['Subcategory', product.subcategory.name] as [string, string]] : []),
         ...(product.condition ? [['Condition', product.condition.charAt(0).toUpperCase() + product.condition.slice(1)] as [string, string]] : []),
+        ['Price', product.negotiable ? 'Negotiable' : 'Fixed'] as [string, string],
         ...(product.location ? [['Location', product.location] as [string, string]] : []),
         ...(product.posted_ago ? [['Posted', product.posted_ago] as [string, string]] : []),
     ];
@@ -269,6 +271,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                             <div className="mt-3 flex flex-wrap gap-2">
                                 {product.brand && <span className="bg-muted rounded-full px-3 py-1 text-xs font-medium">{product.brand}</span>}
                                 {product.category && <span className="bg-muted rounded-full px-3 py-1 text-xs font-medium">{product.category.name}</span>}
+                                <span className="bg-muted rounded-full px-3 py-1 text-xs font-medium">{product.negotiable ? 'Negotiable' : 'Fixed price'}</span>
                             </div>
 
                             <div className="border-border mt-5 flex items-center gap-3 border-t pt-5">

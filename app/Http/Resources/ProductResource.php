@@ -19,6 +19,7 @@ class ProductResource extends JsonResource
             'brand' => $this->brand,
             'price' => (float) $this->price,
             'currency' => 'ETB',
+            'negotiable' => (bool) $this->negotiable,
             'location' => $this->location,
             'condition' => $this->condition,
             'subcategory_id' => $this->subcategory_id,

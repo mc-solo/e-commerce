@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Support;
+
+use App\Jobs\ProcessProductImage;
+use App\Models\Product;
+use App\Models\ProductImage;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * One posting implementation for web and API v1 (issue #50).
+ * Max 6 photos: enough to trust a listing, light on mobile data.
+ * Images are files on disk or R2, never database blobs. The
+ * database only stores paths and order in product_images.
+ */
+class ProductPosting
+{
+    public const MAX_IMAGES = 6;
+    public const MAX_IMAGE_KB = 4096;
+
+    /** Validation rules shared by create (web + API). */
+    public static function storeRules(): array
+    {
+        return [
+            'title' => 'required|string|min:3|max:255',
+            'subcategory_id' => 'required|integer|exists:subcategories,id',
+            'brand' => 'nullable|string|max:255',
+            'price' => 'required|numeric|min:0|max:999999999',
+            'negotiable' => 'nullable|boolean',
+            'description' => 'nullable|string|max:5000',
+            'condition' => 'required|in:new,used,refurbished',
+            'location' => 'required|string|max:255',
+            'images' => 'required|array|min:1|max:'.self::MAX_IMAGES,
+            'images.*' => 'image|max:'.self::MAX_IMAGE_KB,
+        ];
+    }
+
+    /** Validation rules shared by update (web + API). */
+    public static function updateRules(): array
+    {
+        return [
+            'title' => 'required|string|min:3|max:255',
+            'subcategory_id' => 'required|integer|exists:subcategories,id',
+            'brand' => 'nullable|string|max:255',
+            'price' => 'required|numeric|min:0|max:999999999',
+            'negotiable' => 'nullable|boolean',
+            'description' => 'nullable|string|max:5000',
+            'condition' => 'required|in:new,used,refurbished',
+            'location' => 'required|string|max:255',
+            'images' => 'nullable|array|max:'.self::MAX_IMAGES,
+            'images.*' => 'image|max:'.self::MAX_IMAGE_KB,
+            'removed_images' => 'nullable|array',
+            'removed_images.*' => 'integer|exists:product_images,id',
+            // Ordered tokens: "existing:{id}" or "new:{index into images}".
+            'image_order' => 'nullable|array|max:'.self::MAX_IMAGES,
+            'image_order.*' => 'string|max:32',
+        ];
+    }
+
+    private static function fields(array $validated): array
+    {
+        return [
+            'title' => trim($validated['title']),
+            'subcategory_id' => $validated['subcategory_id'],
+            'brand' => filled($validated['brand'] ?? null) ? trim($validated['brand']) : null,
+            'price' => $validated['price'],
+            'negotiable' => (bool) ($validated['negotiable'] ?? false),
+            'description' => filled($validated['description'] ?? null) ? trim($validated['description']) : null,
+            'condition' => $validated['condition'],
+            'location' => trim($validated['location']),
+        ];
+    }
+
+    public static function create(User $user, array $validated): Product
+    {
+        return DB::transaction(function () use ($user, $validated) {
+            $product = $user->products()->create(self::fields($validated));
+            $user->increment('total_items_posted_so_far');
+
+            foreach (array_values($validated['images']) as $idx => $file) {
+                self::storeImage($product, $file, $idx);
+            }
+
+            return $product;
+        });
+    }
+
+    public static function update(Product $product, array $validated, Request $request): Product
+    {
+        return DB::transaction(function () use ($product, $validated, $request) {
+            $product->update(self::fields($validated));
+
+            $removed = collect($validated['removed_images'] ?? [])
+                ->map(fn ($id) => (int) $id)->all();
+
+            if ($removed) {
+                $toDelete = $product->images()->whereIn('id', $removed)->get();
+                foreach ($toDelete as $image) {
+                    Storage::disk(ProductImage::disk())->delete(
+                        array_filter([$image->path, $image->thumb_path, $image->medium_path])
+                    );
+                }
+                $product->images()->whereIn('id', $removed)->delete();
+            }
+
+            $newFiles = array_values($request->file('images') ?? []);
+            $order = $validated['image_order'] ?? null;
+
+            if ($order) {
+                // Apply the exact order the seller arranged. First is cover.
+                $kept = $product->images()->get()->keyBy('id');
+                $position = 0;
+                $usedNew = [];
+
+                foreach ($order as $token) {
+                    if (str_starts_with($token, 'existing:')) {
+                        $id = (int) substr($token, 9);
+                        if ($kept->has($id)) {
+                            $kept[$id]->update(['position' => $position, 'is_primary' => $position === 0]);
+                            $position++;
+                        }
+                    } elseif (str_starts_with($token, 'new:')) {
+                        $idx = (int) substr($token, 4);
+                        if (isset($newFiles[$idx]) && ! isset($usedNew[$idx])) {
+                            self::storeImage($product, $newFiles[$idx], $position);
+                            $usedNew[$idx] = true;
+                            $position++;
+                        }
+                    }
+                }
+
+                // Any new file the order missed still gets appended.
+                foreach ($newFiles as $idx => $file) {
+                    if (! isset($usedNew[$idx])) {
+                        self::storeImage($product, $file, $position++);
+                    }
+                }
+            } else {
+                $next = (int) ($product->images()->max('position') ?? -1) + 1;
+                foreach ($newFiles as $file) {
+                    self::storeImage($product, $file, $next++);
+                }
+            }
+
+            $remaining = $product->images()->orderBy('position')->get();
+            if ($remaining->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'images' => 'Add at least one photo.',
+                ]);
+            }
+            if ($remaining->count() > self::MAX_IMAGES) {
+                throw ValidationException::withMessages([
+                    'images' => 'A listing can have at most '.self::MAX_IMAGES.' photos.',
+                ]);
+            }
+
+            foreach ($remaining as $index => $image) {
+                $image->update(['position' => $index, 'is_primary' => $index === 0]);
+            }
+
+            return $product->refresh();
+        });
+    }
+
+    private static function storeImage(Product $product, $file, int $position): void
+    {
+        $path = $file->store('products', ProductImage::disk());
+        $image = $product->images()->create([
+            'path' => $path,
+            'position' => $position,
+            'is_primary' => $position === 0,
+        ]);
+        // WebP variants (400/800/1600) on the queue, posting stays fast.
+        ProcessProductImage::dispatch($image->id)->afterCommit();
+    }
+
+    /** Posting gate: name plus phone, checked at publish time. */
+    public static function canPost(?User $user): bool
+    {
+        return $user && filled($user->name) && filled($user->phone_number);
+    }
+}

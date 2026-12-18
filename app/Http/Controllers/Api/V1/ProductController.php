@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use App\Support\CatalogCache;
+use App\Support\ProductPosting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -34,7 +35,7 @@ class ProductController extends Controller
             $filters->cacheKey('api.products', $page, $perPage),
             120,
             fn () => $filters->paginate($perPage, $page,
-                ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'location', 'condition', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at'],
+                ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'negotiable', 'location', 'condition', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at'],
                 ['images:id,product_id,path,thumb_path,medium_path,is_primary,position', 'subcategory:id,category_id,name,slug', 'subcategory.category:id,name,slug'])
         );
 
@@ -90,5 +91,46 @@ class ProductController extends Controller
         });
 
         return response()->json(['data' => $data]);
+    }
+
+    /**
+     * Create a listing (auth, multipart). Max 6 images, each max
+     * 4 MB. Clients should compress first: long edge 1600px,
+     * WebP quality 0.82. Server makes 400/800/1600 WebP variants
+     * on the queue. Posting needs name plus phone on the account.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        if (! ProductPosting::canPost($request->user())) {
+            return response()->json([
+                'message' => 'Add your name and phone number before posting an item, so buyers can reach you.',
+                'code' => 'profile_incomplete',
+            ], 422);
+        }
+
+        $validated = $request->validate(ProductPosting::storeRules());
+        $product = ProductPosting::create($request->user(), $validated);
+        $product->load(['images', 'user', 'subcategory.category']);
+
+        return response()->json(['data' => new ProductResource($product)], 201);
+    }
+
+    /**
+     * Update own listing (auth, multipart POST or PUT). Send
+     * removed_images[] to delete, image_order[] tokens
+     * existing:{id} and new:{index} to set exact photo order,
+     * first token is the cover photo. Total stays max 6.
+     */
+    public function update(Request $request, Product $product): JsonResponse
+    {
+        if ($product->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Unauthorized action.'], 403);
+        }
+
+        $validated = $request->validate(ProductPosting::updateRules());
+        ProductPosting::update($product, $validated, $request);
+        $product->load(['images', 'user', 'subcategory.category']);
+
+        return response()->json(['data' => new ProductResource($product)]);
     }
 }

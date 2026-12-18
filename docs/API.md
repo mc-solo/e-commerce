@@ -315,6 +315,47 @@ returns 404. A deleted or inactive listing returns **410 Gone**
 with `slug` and `public_id`; its URL never points to a different
 post.
 
+### POST /products
+
+Auth (Sanctum bearer), `multipart/form-data`. Creates a listing.
+Posting needs a name and phone number on the account; without them
+the response is 422 with `code: profile_incomplete`. Ask for those
+at publish time, not before the seller fills the form.
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `title` | yes | 3 to 255 characters. Brand plus item plus model works best |
+| `subcategory_id` | yes | From `GET /categories` |
+| `brand` | no | |
+| `price` | yes | ETB, 0 or more |
+| `negotiable` | no | `1` or `0`, default fixed price |
+| `description` | no | Up to 5000 characters |
+| `condition` | yes | `new`, `used`, or `refurbished` |
+| `location` | yes | City, for example `Addis Ababa` |
+| `images[]` | yes | 1 to 6 image files, each max 4 MB. First is the cover |
+
+Compress photos on the client before upload: resize the long edge
+to 1600px, encode WebP quality 0.82 (JPEG fallback), strip EXIF.
+A 6 MB phone photo becomes roughly 300 to 500 KB. The server
+validates type and size anyway and queues 400/800/1600px WebP
+variants. Image bytes live on disk or Cloudflare R2, never in the
+database; only paths and order are stored.
+
+Returns 201 with the product shape, including `negotiable` and
+`images` with `thumb_url`, `medium_url`, `url`, `is_primary`,
+`position`.
+
+### POST /products/{id} (update)
+
+Auth, owner only (403 otherwise), `multipart/form-data`. Same
+fields as create. `images[]` adds new photos,
+`removed_images[]` deletes existing image ids, and
+`image_order[]` sets the exact photo order with tokens
+`existing:{id}` and `new:{index into images[]}`. First token is
+the cover. The total after the update must stay between 1 and 6
+photos. PUT with the same body also works.
+
+
 ### GET /categories
 
 Public.
@@ -355,7 +396,9 @@ phone/mobile) and the database driver locally. Cached 60 seconds.
 
 ## Product images
 
-Uploaded images are converted to WebP on a queue job: `url` is the
+Clients compress before upload (1600px long edge, WebP quality
+0.82, EXIF stripped). Uploaded images are then converted to WebP
+variants on a queue job: `url` is the
 full image capped at 1600px wide, `medium_url` is 800px for detail
 pages, `thumb_url` is 400px for grids and lists, all quality 80.
 Use `thumb_url` in lists to save your users' data. In production the

@@ -337,6 +337,34 @@ paths:
                       $ref: '#/components/schemas/Product'
                   meta:
                     $ref: '#/components/schemas/PaginationMeta'
+
+    post:
+      summary: Create a listing (auth, multipart, max 6 photos)
+      description: >-
+        Posting needs name and phone on the account, otherwise 422
+        with code profile_incomplete. Compress photos on the client
+        first, long edge 1600px, WebP quality 0.82, EXIF stripped.
+        Server validates and queues 400/800/1600px WebP variants.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductWrite'
+      responses:
+        '201':
+          description: Created listing
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          description: Validation failed or profile incomplete
   /products/facets:
     get:
       summary: Filter facets, locations and categories with counts (public)
@@ -397,6 +425,51 @@ paths:
                   message: { type: string }
                   slug: { type: string, nullable: true }
                   public_id: { type: string, nullable: true }
+
+  /products/{id}:
+    post:
+      summary: Update own listing (auth, multipart, owner only)
+      description: >-
+        POST with multipart body (PUT also works). removed_images[] deletes photos,
+        image_order[] tokens existing:{id} and new:{index} set the
+        exact order, first token is the cover. Total stays 1 to 6.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/ProductWrite'
+                - type: object
+                  properties:
+                    removed_images:
+                      type: array
+                      items: { type: integer }
+                    image_order:
+                      type: array
+                      maxItems: 6
+                      items: { type: string }
+                      example: ['existing:12', 'new:0']
+      responses:
+        '200':
+          description: Updated listing
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '403':
+          description: Not the owner
+        '422':
+          description: Validation failed
   /categories:
     get:
       summary: List categories with subcategories (public)
@@ -609,6 +682,27 @@ components:
         created_at:
           type: string
           format: date-time
+
+    ProductWrite:
+      type: object
+      required: [title, subcategory_id, price, condition, location, images]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 255 }
+        subcategory_id: { type: integer }
+        brand: { type: string, nullable: true, maxLength: 255 }
+        price: { type: number, minimum: 0 }
+        negotiable: { type: boolean, default: false }
+        description: { type: string, nullable: true, maxLength: 5000 }
+        condition: { type: string, enum: [new, used, refurbished] }
+        location: { type: string, example: Addis Ababa }
+        images:
+          type: array
+          minItems: 1
+          maxItems: 6
+          description: Image files, each max 4 MB, first is the cover
+          items:
+            type: string
+            format: binary
     Product:
       type: object
       properties:
@@ -639,6 +733,9 @@ components:
         currency:
           type: string
           example: ETB
+        negotiable:
+          type: boolean
+          description: True when the seller accepts offers, false means fixed price
         location:
           type: string
           nullable: true

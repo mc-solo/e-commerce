@@ -32,6 +32,10 @@ Route::prefix('v1')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
         Route::patch('auth/profile', [AuthController::class, 'updateProfile'])->name('api.v1.auth.profile');
 
+        Route::post('products', [ProductController::class, 'store'])->name('api.v1.products.store');
+        Route::post('products/{product}', [ProductController::class, 'update'])->name('api.v1.products.update');
+        Route::put('products/{product}', [ProductController::class, 'update']);
+
         Route::post('auth/otp/send', [OtpController::class, 'send'])
             ->middleware('throttle:otp-send')->name('api.v1.auth.otp.send');
         Route::post('auth/otp/verify', [OtpController::class, 'verify'])

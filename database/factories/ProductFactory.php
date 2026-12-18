@@ -54,6 +54,7 @@ class ProductFactory extends Factory
             'subcategory_id' => $this->faker->randomElement($categories),
             'brand' => $this->faker->randomElement($brands),
             'price' => $this->faker->randomFloat(2, 10, 1000),
+            'negotiable' => $this->faker->boolean(40),
             'description' => $this->faker->text(200),
             'is_active' => true,
             'rating' => $this->faker->randomFloat(1, 0, 5),
