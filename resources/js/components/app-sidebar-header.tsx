@@ -2,7 +2,7 @@ import { Breadcrumbs } from '@/components/breadcrumbs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type BreadcrumbItem as BreadcrumbItemType } from '@/types';
-import { BellIcon, ChatBubbleLeftIcon, MagnifyingGlassIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { Bell as BellIcon, MessageCircle as ChatBubbleLeftIcon, Plus as PlusIcon, Search as MagnifyingGlassIcon } from 'lucide-react';
 import { PageProps } from '@inertiajs/core';
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';

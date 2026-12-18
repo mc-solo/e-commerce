@@ -28,7 +28,6 @@
     },
     "dependencies": {
         "@headlessui/react": "^2.2.0",
-        "@heroicons/react": "^2.2.0",
         "@inertiajs/react": "^2.0.0",
         "@mui/icons-material": "^7.1.0",
         "@radix-ui/react-avatar": "^1.1.9",

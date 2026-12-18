@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Support\SeedProductImage;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\ProductImage>
@@ -17,17 +17,19 @@ class ProductImageFactory extends Factory
      */
     public function definition(): array
     {
-        // Use a random placeholder image from picsum.photos (free service)
-        // $width = 300;
-        // $height = 200;
-        // // $randomId = rand(1, 100); // some services accept IDs
-
+        // Locally generated seed art that actually exists on disk.
+        // ProductFactory overrides this with title-matched art.
         return [
             'product_id' => null,
-            'path' => "products/PRXatXHBohGQHPqhowrXrnOvuqDJEsAxBnlj7PZI.jpg", // low-res placeholder
+            ...SeedProductImage::ensureForTitle(null),
             'position' => $this->faker->randomFloat(0, 0, 5),
             'is_primary' => false,
         ];
+    }
+
+    public function forTitle(?string $title): static
+    {
+        return $this->state(fn (array $attributes) => SeedProductImage::ensureForTitle($title));
     }
 
     public function primary(): static {

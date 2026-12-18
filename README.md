@@ -20,6 +20,20 @@ php artisan serve
 Open http://127.0.0.1:8000. For frontend development use `npm run dev`
 in a second terminal instead of `npm run build`.
 
+Seed product images are generated locally on seed (gradient art per
+product title under `storage/app/public/products/seed/`), no network
+needed, so the dev grid, product pages and search suggestions show
+real images. On an existing database with broken seeded images, fix
+them without reseeding everything:
+
+```bash
+php artisan db:seed --class=ProductSeeder
+```
+
+That only repairs image rows pointing at missing files; it does not
+duplicate products. For a clean start use
+`php artisan migrate:fresh --seed`.
+
 ## Accounts and OTP verification
 
 Auth follows the Airbnb/Uber pattern: one "Log in or sign up" screen

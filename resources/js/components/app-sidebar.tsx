@@ -17,7 +17,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { type NavItem } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import * as LucideIcons from 'lucide-react';
-import { Binoculars, CandlestickChart } from 'lucide-react';
+import { BookOpen, Briefcase, Car, ChartNoAxesCombined, Heart, Home, LayoutGrid, Shirt, Smartphone, Sofa, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import AppLogo from './app-logo';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -26,19 +26,32 @@ const footerNavItems: NavItem[] = [
     {
         name: 'Watchlist',
         href: '/user/watchlist',
-        icon: CandlestickChart,
+        icon: Heart,
     },
     {
         name: 'Sales Insights',
         href: '/user/sales-insights',
-        icon: Binoculars,
+        icon: ChartNoAxesCombined,
     },
 ];
 
-function getLucideIcon(name?: string) {
-    if (!name) return null;
+const CATEGORY_ICONS: Record<string, LucideIcons.LucideIcon> = {
+    Electronics: Smartphone,
+    'Fashion & Beauty': Shirt,
+    Automotives: Car,
+    Houses: Home,
+    'Furniture & Appliances': Sofa,
+    Services: Wrench,
+    Jobs: Briefcase,
+    Books: BookOpen,
+    Others: LayoutGrid,
+};
+
+function getLucideIcon(name?: string, categoryName?: string) {
+    if (categoryName && CATEGORY_ICONS[categoryName]) return CATEGORY_ICONS[categoryName];
+    if (!name) return LayoutGrid;
     // @ts-ignore
-    return LucideIcons[name] || null;
+    return LucideIcons[name] || LayoutGrid;
 }
 
 export function AppSidebar() {
@@ -91,7 +104,7 @@ export function AppSidebar() {
                         }`}>
                         <SidebarMenu className="mt-10 space-y-3">
                             {categories.map((item) => {
-                                const Icon = getLucideIcon(typeof item.icon === 'string' ? item.icon : undefined);
+                                const Icon = getLucideIcon(typeof item.icon === 'string' ? item.icon : undefined, item.name);
                                 const isActive = item.subcategories
                                     ? currentPath.startsWith(`/${item.name.toLowerCase()}/`)
                                     : currentPath === item.href;
@@ -115,7 +128,7 @@ export function AppSidebar() {
                                                             <div className="flex items-center gap-4">
                                                                 {Icon && (
                                                                     <div className="text-muted-foreground cursor-pointer rounded-sm flex items-center justify-center">
-                                                                        <Icon className="h-8 w-8" />
+                                                                        <Icon className="h-6 w-6" strokeWidth={1.75} />
                                                                     </div>
                                                                 )}
                                                                 {state !== 'collapsed' && <span className="text-sm">{item.name}</span>}
@@ -142,7 +155,7 @@ export function AppSidebar() {
                                                             <SidebarMenuButton className="gap-4">
                                                                 {Icon && (
                                                                     <div className="bg-muted/20 text-muted-foreground rounded-sm p-1 flex items-center justify-center">
-                                                                        <Icon className="h-4 w-4" />
+                                                                        <Icon className="h-5 w-5" strokeWidth={1.75} />
                                                                     </div>
                                                                 )}
                                                                 {state !== 'collapsed' && <span className="text-sm">{item.name}</span>}
@@ -180,10 +193,10 @@ export function AppSidebar() {
                             <SidebarMenu>
                                 <div className="text-muted-foreground border-border bg-muted/10 flex items-center gap-3 border-b px-4 py-2 text-sm font-medium">
                                     {(() => {
-                                        const Icon = getLucideIcon(typeof currentItem?.icon === 'string' ? currentItem.icon : undefined);
+                                        const Icon = getLucideIcon(typeof currentItem?.icon === 'string' ? currentItem.icon : undefined, currentItem?.name);
                                         return Icon ? (
                                             <div className="bg-muted/20 text-muted-foreground rounded-sm ">
-                                                <Icon className="h-4 w-4" />
+                                                <Icon className="h-5 w-5" strokeWidth={1.75} />
                                             </div>
                                         ) : null;
                                     })()}

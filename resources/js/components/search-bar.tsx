@@ -30,6 +30,9 @@ type Row =
     | { kind: 'product'; product: SuggestionProduct }
     | { kind: 'category'; category: SuggestionCategory };
 
+const shortcutLabel = () =>
+    typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K';
+
 const RECENT_KEY = 'etcom:recent-searches';
 const MAX_RECENT = 8;
 
@@ -230,7 +233,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                     onBlur={() => setTimeout(close, 150)}
                     onKeyDown={onKeyDown}
                     placeholder="Search products, brands and categories"
-                    className={`border-input bg-background focus:ring-ring w-full rounded-full border pr-16 pl-10 focus:ring-2 focus:outline-none ${
+                    className={`border-input bg-background focus:ring-ring w-full rounded-full border pr-20 pl-10 focus:ring-2 focus:outline-none ${
                         large ? 'h-14 text-lg' : 'h-11 text-base'
                     }`}
                 />
@@ -250,8 +253,11 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                     </button>
                 )}
                 {showShortcutHint && !query && (
-                    <kbd className="border-border bg-muted text-muted-foreground pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border px-1.5 py-0.5 text-[11px] font-medium md:block">
-                        Ctrl K
+                    <kbd
+                        aria-hidden="true"
+                        className="border-foreground/30 bg-foreground text-background pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border px-2 py-1 text-[11px] leading-none font-semibold tracking-wide shadow-sm md:block"
+                    >
+                        {shortcutLabel()}
                     </kbd>
                 )}
             </div>
@@ -260,7 +266,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                 <div
                     id={listId}
                     role="listbox"
-                    className="bg-popover text-popover-foreground border-border absolute right-0 left-0 z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border shadow-xl"
+                    className="bg-popover text-popover-foreground border-border absolute right-0 left-0 z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border shadow-2xl ring-1 ring-black/10"
                 >
                     <div className={loading && data ? 'opacity-60 transition-opacity' : ''}>
                         {showRecent && (
@@ -439,8 +445,8 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
 
     return createPortal(
         <div className="fixed inset-0 z-[100] flex items-start justify-center px-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Search">
-            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-            <div className="bg-popover relative w-full max-w-xl rounded-2xl p-3 shadow-2xl">
+            <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+            <div className="command-palette-panel bg-popover text-popover-foreground border-border relative w-full max-w-xl rounded-2xl border p-3 shadow-2xl ring-1 ring-black/10">
                 <SearchAutocomplete autoFocus large onNavigate={onClose} />
                 <p className="text-muted-foreground px-2 pt-2 pb-1 text-xs">↑↓ navigate · Enter select · Esc close</p>
             </div>

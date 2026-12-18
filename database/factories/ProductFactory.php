@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\User;
+use App\Support\SeedProductImage;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,27 +20,29 @@ class ProductFactory extends Factory
      */
     protected $model = Product::class;
 
+    public const TITLES = [
+        'Wireless Bluetooth Headphones',
+        'Stainless Steel Water Bottle',
+        'Modern Living Room Sofa',
+        'Digital SLR Camera',
+        'Organic Cotton Bed Sheets',
+        'Electric Coffee Maker',
+        'Wireless Charging Pad',
+        "Children's Book Collection",
+        'Mountain Bike',
+        'Smartphone with 128GB Storage',
+        'Designer Sunglasses',
+        'Kitchen Utensils Set',
+        'Portable Bluetooth Speaker',
+        'Memory Foam Mattress',
+        'Wireless Gaming Mouse',
+    ];
+
     public function definition(): array
     {
         $categories =  \Illuminate\Support\Facades\DB::table('subcategories')->pluck('id')->toArray();
 
-        $titles = [
-            'Wireless Bluetooth Headphones',
-            'Stainless Steel Water Bottle',
-            'Modern Living Room Sofa',
-            'Digital SLR Camera',
-            'Organic Cotton Bed Sheets',
-            'Electric Coffee Maker',
-            'Wireless Charging Pad',
-            "Children's Book Collection",
-            'Mountain Bike',
-            'Smartphone with 128GB Storage',
-            'Designer Sunglasses',
-            'Kitchen Utensils Set',
-            'Portable Bluetooth Speaker',
-            'Memory Foam Mattress',
-            'Wireless Gaming Mouse',
-        ];
+        $titles = self::TITLES;
 
         $brands = ['Sony', 'Samsung', 'Apple', 'Nike', 'Adidas', 'HP', 'Dell', 'Canon', "Levi's", 'Calvin Klein', 'Bosch', 'Philips', 'Toyota', 'Honda', 'LG', 'Zara', 'H&M', 'ASUS', 'Dyson', 'KitchenAid'];
 
@@ -59,12 +62,18 @@ class ProductFactory extends Factory
     }
 
     public function configure(): static {
-        return $this->afterCreating(function (Product $product){
+        return $this->afterCreating(function (Product $product) {
+            // Seed art matching the product title, generated locally and
+            // cached per title, so dev grids never show broken images.
+            $image = SeedProductImage::ensureForTitle($product->title);
+
             ProductImage::factory()->primary()->create([
                 'product_id' => $product->id,
+                ...$image,
             ]);
             ProductImage::factory(2)->create([
                 'product_id' => $product->id,
+                ...$image,
             ]);
         });
     }

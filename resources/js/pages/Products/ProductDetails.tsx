@@ -4,15 +4,15 @@ import AppLayout from '@/layouts/app-layout';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowDownTrayIcon,
-  ChatBubbleLeftIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  HeartIcon,
-  HomeIcon,
-  XMarkIcon,
-  ArrowsPointingOutIcon,
-} from '@heroicons/react/24/outline';
+  ChevronLeft as ChevronLeftIcon,
+  ChevronRight as ChevronRightIcon,
+  Download as ArrowDownTrayIcon,
+  Expand as ArrowsPointingOutIcon,
+  Heart as HeartIcon,
+  Home as HomeIcon,
+  MessageCircle as ChatBubbleLeftIcon,
+  X as XMarkIcon,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from '@inertiajs/react';
 

@@ -18,7 +18,7 @@ class CategorySeeder extends Seeder
             [
                 "name" => "Electronics",
                 "slug" => "/electronics",
-                "icon" => "Cpu"
+                "icon" => "Smartphone"
             ],
             [
                 "name" => "Fashion & Beauty",
@@ -28,17 +28,17 @@ class CategorySeeder extends Seeder
             [
                 "name" => "Automotives",
                 "slug" => "/automotives",
-                "icon" => "CarFront"
+                "icon" => "Car"
             ],
             [
                 "name" => "Houses",
                 "slug" => "/houses",
-                "icon" => "House"
+                "icon" => "Home"
             ],
             [
                 "name" => "Furniture & Appliances",
                 "slug" => "/furniture",
-                "icon" => "Lamp"
+                "icon" => "Sofa"
             ],
             [
                 "name" => "Services",
@@ -53,12 +53,12 @@ class CategorySeeder extends Seeder
             [
                 "name" => "Books",
                 "slug" => "/books",
-                "icon" => "Book"
+                "icon" => "BookOpen"
             ],
             [
                 "name" => "Others",
                 "slug" => "/others",
-                "icon" => "ShoppingBag"
+                "icon" => "LayoutGrid"
             ]
         ];
         
