@@ -35,7 +35,16 @@ type Row =
 
 // ⌘ is the symbol everywhere, on every platform, by design.
 // Both Ctrl+K and Cmd+K open the palette.
-const shortcutLabel = () => '⌘K';
+// ⌘ glyph renders optically smaller than a capital letter at the same
+// font size, so size it up and align on center, Linear/Vercel style.
+function CommandK() {
+    return (
+        <span className="inline-flex items-center gap-[3px]">
+            <span className="text-[15px] leading-none font-normal">⌘</span>
+            <span className="text-[11px] leading-none font-semibold">K</span>
+        </span>
+    );
+}
 
 const RECENT_KEY = 'etcom:recent-searches';
 const MAX_RECENT = 8;
@@ -259,9 +268,9 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                 {showShortcutHint && !query && (
                     <kbd
                         aria-hidden="true"
-                        className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-black/10 bg-white/90 px-2 py-1 text-[12px] leading-none font-medium text-black/60 shadow-[0_1px_0_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(0,0,0,0.12)] md:block dark:border-white/15 dark:bg-white/10 dark:text-white/70"
+                        className="pointer-events-none absolute top-1/2 right-3 hidden h-[22px] -translate-y-1/2 items-center rounded-md border border-black/10 bg-white/90 px-2 text-black/60 shadow-[0_1px_0_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(0,0,0,0.12)] md:inline-flex dark:border-white/15 dark:bg-white/10 dark:text-white/70"
                     >
-                        {shortcutLabel()}
+                        <CommandK />
                     </kbd>
                 )}
             </div>
@@ -466,7 +475,7 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
                 <SearchAutocomplete autoFocus large onNavigate={onClose} />
                 <div className="flex items-center gap-4 px-2 pt-3 pb-1 text-[11px] text-black/50 dark:text-white/50">
                     <span className="inline-flex items-center gap-1">
-                        <KeyCap>⌘K</KeyCap> search
+                        <KeyCap><CommandK /></KeyCap> search
                     </span>
                     <span className="inline-flex items-center gap-1">
                         <KeyCap>↑</KeyCap>
