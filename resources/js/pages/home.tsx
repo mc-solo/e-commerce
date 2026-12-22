@@ -96,14 +96,7 @@ export default function Homepage({ products, pagination, search, filters = EMPTY
             <AppSidebarHeader />
             <Head title="Home" />
 
-            <div className="flex h-full flex-1 flex-col p-4 sm:p-6">
-                <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-                    <div>
-                        <p className="text-brand-text text-[11px] font-semibold tracking-[0.18em] uppercase">ET COM · እጅ በእጅ</p>
-                        <h1 className="mt-1 text-3xl leading-[1.02] font-semibold tracking-[-0.03em] sm:text-4xl">Buy and sell. Hand to hand.</h1>
-                    </div>
-                    <p className="text-muted-foreground max-w-xs text-[15px] leading-relaxed">Simple listings from people near you, all over Ethiopia.</p>
-                </div>
+            <div className="flex h-full flex-1 flex-col px-4 py-4 sm:px-6 sm:py-5">
                 {/* Filter bar on top, AfroTie/Airbnb style */}
                 <div className="mb-4 flex flex-wrap items-center gap-3">
                     {facets && <ProductFilters filters={filters} facets={facets} />}

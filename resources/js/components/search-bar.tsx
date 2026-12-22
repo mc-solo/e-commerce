@@ -1,7 +1,9 @@
 import { router } from '@inertiajs/react';
-import { Clock, Command, LayoutGrid, LoaderCircle, Search, Trash2, X } from 'lucide-react';
+import { Clock, LayoutGrid, LoaderCircle, Search, Trash2, X } from 'lucide-react';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+
+import { CommandK } from './command-k';
 
 interface SuggestionProduct {
     id: number;
@@ -32,29 +34,6 @@ type Row =
     | { kind: 'suggestion'; label: string }
     | { kind: 'product'; product: SuggestionProduct }
     | { kind: 'category'; category: SuggestionCategory };
-
-// ⌘ is the symbol everywhere, on every platform, by design.
-// Both Ctrl+K and Cmd+K open the palette.
-// The ⌘ is the Lucide Command vector, not a font glyph: font fallback made
-// the glyph ink sit off-center inside the pill (measured +1.4px right,
-// -0.4px up). The vector plus a -0.5px optical shift centers the ink
-// exactly in the container (measured 0.0px vertical, ~0.1px horizontal).
-function CommandK({ small = false }: { small?: boolean }) {
-    if (small) {
-        return (
-            <span className="inline-flex items-center justify-center gap-[3px]">
-                <Command size={11} strokeWidth={2.2} className="shrink-0" />
-                <span className="inline-flex items-center justify-center text-[11px] leading-none font-medium">K</span>
-            </span>
-        );
-    }
-    return (
-        <span className="inline-flex h-8 -translate-x-[0.5px] items-center justify-center gap-[10px]">
-            <Command size={19} strokeWidth={2.2} className="shrink-0" />
-            <span className="inline-flex h-8 items-center justify-center text-[22px] leading-none font-medium">K</span>
-        </span>
-    );
-}
 
 const RECENT_KEY = 'etcom:recent-searches';
 const MAX_RECENT = 8;
