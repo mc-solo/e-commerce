@@ -91,7 +91,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
             aria-pressed={active}
             className={`min-h-10 rounded-full border px-4 text-sm font-medium transition ${
                 active
-                    ? 'border-black bg-black text-white dark:border-white dark:bg-white dark:text-black'
+                    ? 'border-brand bg-brand text-black'
                     : 'border-border hover:border-foreground/60 bg-transparent'
             }`}
         >

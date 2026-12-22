@@ -1,4 +1,4 @@
-import AppLogoIcon from '@/components/app-logo-icon';
+import AppLogo from '@/components/app-logo';
 import { Link } from '@inertiajs/react';
 import { type PropsWithChildren } from 'react';
 
@@ -16,8 +16,7 @@ export default function AuthSimpleLayout({ children, title, description }: Props
                 <div className="flex flex-col gap-8">
                     <div className="flex flex-col items-center gap-4">
                         <Link href={route('home')} className="flex flex-col items-center gap-2 font-medium">
-                            <AppLogoIcon className="mb-1 size-12" />
-                            <span className="text-muted-foreground text-[11px] font-semibold tracking-[0.18em] uppercase">ET COM · እጅ በእጅ</span>
+                            <AppLogo className="h-14" />
                             <span className="sr-only">{title}</span>
                         </Link>
 

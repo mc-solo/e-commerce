@@ -294,7 +294,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
         'bg-card text-foreground focus:border-primary focus:ring-primary/30 w-full rounded-xl border px-4 py-3 text-base outline-none focus:ring-2';
     const chipCls = (active: boolean) =>
         `rounded-full border px-4 py-2 text-sm font-medium transition ${
-            active ? 'bg-foreground text-background border-foreground' : 'bg-card hover:bg-accent'
+            active ? 'bg-brand text-black border-brand' : 'bg-card hover:bg-accent'
         }`;
 
     return (
@@ -317,7 +317,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         onClick={() => setStep(i + 1)}
                         className="group flex-1 text-left"
                     >
-                        <span className={`block h-1.5 rounded-full transition ${i + 1 <= step ? 'bg-foreground' : 'bg-muted'}`} />
+                        <span className={`block h-1.5 rounded-full transition ${i + 1 <= step ? 'bg-brand' : 'bg-muted'}`} />
                         <span className={`mt-1.5 hidden text-xs sm:block ${i + 1 === step ? 'font-semibold' : 'text-muted-foreground'}`}>
                             {label}
                         </span>
@@ -405,7 +405,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                 >
                                     <img src={photo.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
                                     {i === 0 && (
-                                        <span className="bg-foreground text-background absolute top-2 left-2 rounded-full px-2.5 py-1 text-xs font-semibold">
+                                        <span className="bg-brand text-black absolute top-2 left-2 rounded-full px-2.5 py-1 text-xs font-semibold">
                                             Cover
                                         </span>
                                     )}
@@ -611,7 +611,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                     {fields.negotiable ? 'Buyers can offer a lower price.' : 'Price is fixed.'}
                                 </span>
                             </span>
-                            <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${fields.negotiable ? 'bg-foreground' : 'bg-muted'}`}>
+                            <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${fields.negotiable ? 'bg-brand' : 'bg-muted'}`}>
                                 <span
                                     className={`bg-background absolute top-1 h-5 w-5 rounded-full shadow transition-all ${fields.negotiable ? 'left-6' : 'left-1'}`}
                                 />
@@ -721,7 +721,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                     {processing && progress !== null && (
                         <div className="mt-6">
                             <div className="bg-muted h-2 overflow-hidden rounded-full">
-                                <div className="bg-foreground h-full rounded-full transition-all" style={{ width: `${progress}%` }} />
+                                <div className="bg-brand h-full rounded-full transition-all" style={{ width: `${progress}%` }} />
                             </div>
                             <p className="text-muted-foreground mt-2 text-sm">Uploading photos, {progress}%</p>
                         </div>
@@ -745,7 +745,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                             type="button"
                             onClick={() => setStep((s) => Math.min(4, s + 1))}
                             disabled={!stepValid(step) || busy}
-                            className="bg-foreground text-background inline-flex items-center gap-1.5 rounded-full px-7 py-3 font-semibold transition disabled:opacity-40"
+                            className="bg-brand text-black hover:bg-brand-hover inline-flex items-center gap-1.5 rounded-full px-7 py-3 font-semibold transition disabled:opacity-40"
                         >
                             Continue <ArrowRight className="h-4 w-4" />
                         </button>
@@ -754,7 +754,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                             type="button"
                             onClick={publish}
                             disabled={!stepValid(4) || processing}
-                            className="bg-foreground text-background inline-flex items-center gap-2 rounded-full px-7 py-3 font-semibold transition disabled:opacity-40"
+                            className="bg-brand text-black hover:bg-brand-hover inline-flex items-center gap-2 rounded-full px-7 py-3 font-semibold transition disabled:opacity-40"
                         >
                             {processing ? (
                                 <>

@@ -1,4 +1,5 @@
 import PostFlow from '@/components/post-flow';
+import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import AppLayout from '@/layouts/app-layout';
 import { Head } from '@inertiajs/react';
 
@@ -20,6 +21,7 @@ export default function EditForm({ product, cities, can_post }: { product: EditP
     return (
         <AppLayout>
             <Head title="Edit listing" />
+            <AppSidebarHeader />
             <PostFlow
                 mode="edit"
                 cities={cities}

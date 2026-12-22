@@ -176,9 +176,9 @@ class SeedProductImage
         }
 
         // ET COM label pill, top left.
-        $pill = imagecolorallocatealpha($image, 0, 0, 0, 55);
+        $pill = imagecolorallocate($image, 255, 94, 31); // brand #FF5E1F
         self::roundedRectangle($image, 42, 42, 232, 98, 28, $pill);
-        $labelColor = imagecolorallocate($image, 255, 255, 255);
+        $labelColor = imagecolorallocate($image, 0, 0, 0);
         if ($boldFont !== null) {
             imagettftext($image, 26, 0, 72, 82, $labelColor, $boldFont, 'ET COM');
         } else {
@@ -186,7 +186,8 @@ class SeedProductImage
         }
 
         if ($regularFont !== null) {
-            self::centeredText($image, 'Buy and sell in Ethiopia', $regularFont, 24, 700, $labelColor);
+            $footerColor = imagecolorallocate($image, 255, 255, 255);
+            self::centeredText($image, 'Buy and sell in Ethiopia', $regularFont, 24, 700, $footerColor);
         }
 
         $main = self::jpegBytes($image, 88);

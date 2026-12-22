@@ -256,3 +256,13 @@
         animation: none;
     }
 }
+
+/* Radix Themes (admin/moderator screens): exact brand orange accent */
+.radix-themes {
+    --accent-9: #ff5e1f;
+    --accent-10: #f04e12;
+    --accent-contrast: #000;
+}
+.dark .radix-themes {
+    --accent-10: #ff7038;
+}

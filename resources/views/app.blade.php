@@ -33,6 +33,22 @@
 
     <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#FF5E1F">
+    <meta name="description" content="Buy and sell. Hand to hand. Simple listings from people near you, all over Ethiopia.">
+    <meta property="og:site_name" content="ET COM እጅ በእጅ">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="ET COM እጅ በእጅ">
+    <meta property="og:description" content="Buy and sell. Hand to hand. Simple listings from people near you, all over Ethiopia.">
+    <meta property="og:image" content="{{ url('/brand/og-image.png') }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ET COM እጅ በእጅ">
+    <meta name="twitter:description" content="Buy and sell. Hand to hand. Simple listings from people near you, all over Ethiopia.">
+    <meta name="twitter:image" content="{{ url('/brand/og-image.png') }}">
+
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700|noto-sans-ethiopic:400,500,600,700" rel="stylesheet" />
 

@@ -7,6 +7,7 @@ import { PageProps } from '@inertiajs/core';
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import SearchBox from './search-bar';
+import AppLogoIcon from './app-logo-icon';
 import { LanguageDropdown } from './language-dropdown';
 
 interface User {
@@ -43,8 +44,13 @@ export function AppSidebarHeader({
                 {/* Mobile Layout (sm and below) */}
                 <div className="block md:hidden">
                     {/* First Row */}
-                    <div className="flex h-16 items-center justify-between px-4">
-                        <div className="w-8"></div> {/* Empty space where sidebar trigger was */}
+                    <div className="flex h-16 items-center justify-between gap-2 px-4">
+                        {/* Space for the fixed hamburger trigger, then the brand mark */}
+                        <div className="flex items-center gap-2 pl-12">
+                            <Link href="/home" prefetch aria-label="ET COM home" className="flex shrink-0 items-center">
+                                <AppLogoIcon className="size-9" />
+                            </Link>
+                        </div>
                         <div className="flex-1 text-center">
                             {!isAuthenticated && (
                                 <Button variant="outline" asChild>

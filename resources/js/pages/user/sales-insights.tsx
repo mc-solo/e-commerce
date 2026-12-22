@@ -1,3 +1,4 @@
+import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
@@ -69,7 +70,8 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Dashboard" />
+            <Head title="Sales Insights" />
+            <AppSidebarHeader />
             <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
                 {/* Metrics Grid */}
                 <div className="grid gap-4 sm:gap-6 md:grid-cols-3">
@@ -88,7 +90,7 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
                             <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Revenue</h3>
                             <p className="text-2xl font-bold md:text-3xl">ETB 23,456</p>
                         </div>
-                        <div className="absolute top-4 right-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10 p-2 text-green-500"></div>
+                        <div className="absolute top-4 right-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 p-2 text-brand-text"></div>
                     </div>
 
                     {/* Metric Card 3 */}
@@ -97,7 +99,7 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
                             <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Rating</h3>
                             <p className="text-2xl font-bold md:text-3xl">5.0</p>
                         </div>
-                        <div className="absolute top-4 right-4 h-12 w-12 rounded-full bg-yellow-500/10 p-2 text-yellow-500"></div>
+                        <div className="absolute top-4 right-4 h-12 w-12 rounded-full bg-brand/10 p-2 text-brand-text"></div>
                     </div>
                 </div>
 
@@ -162,7 +164,7 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
                                                     {/* Action Buttons */}
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <a href={`/products/${item.slug || item.id}/edit`}>
-                                                            <button className="flex cursor-pointer items-center gap-1.5 rounded-md bg-blue-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-600 focus:ring-2 focus:ring-blue-500/50 focus:outline-none">
+                                                            <button className="flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent focus:ring-2 focus:ring-brand/50 focus:outline-none">
                                                                 <Pen className="h-3.5 w-3.5" />
                                                                 <span>Update</span>
                                                             </button>
@@ -173,12 +175,12 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
                                                                     router.delete(`/products/${item.slug || item.id}`);
                                                                 }
                                                             }}
-                                                            className="flex cursor-pointer items-center gap-1.5 rounded-md bg-red-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-600 focus:ring-2 focus:ring-red-500/50 focus:outline-none"
+                                                            className="flex cursor-pointer items-center gap-1.5 rounded-full border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 focus:ring-2 focus:ring-destructive/40 focus:outline-none"
                                                         >
                                                             <Trash2 className="h-3.5 w-3.5" />
                                                             <span>Delete</span>
                                                         </button>
-                                                        <button className="flex cursor-pointer items-center gap-1.5 rounded-md bg-green-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-green-600 focus:ring-2 focus:ring-green-500/50 focus:outline-none">
+                                                        <button className="flex cursor-pointer items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-black transition-colors hover:bg-brand-hover focus:ring-2 focus:ring-brand/50 focus:outline-none">
                                                             <Zap className="h-3.5 w-3.5" />
                                                             <span>Boost</span>
                                                         </button>
