@@ -106,7 +106,9 @@ provider and Telegram bot setup.
 
 Response `200`: same `data` shape as register (`user`, `token`,
 `token_type`). The user object includes `telegram_username`,
-`telegram_photo_url` and `has_telegram`. Invalid, expired or
+`telegram_photo_url`, `has_telegram` and `avatar_url` (the
+Telegram profile picture when set, refreshed on each login; a
+user-set avatar wins; `null` means show initials). Invalid, expired or
 wrong-audience tokens return 422. Rate limited.
 
 ### POST /auth/identifier-check

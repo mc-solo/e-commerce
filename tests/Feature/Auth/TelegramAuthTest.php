@@ -132,6 +132,8 @@ test('telegram callback creates a verified account with no password', function (
         ->and($user->phone_number)->toBe('+251912345678')
         ->and($user->phone_verified_at)->not->toBeNull()
         ->and($user->telegram_linked_at)->not->toBeNull()
+        ->and($user->telegram_photo_url)->toBe('https://cdn.example.com/abebe.jpg')
+        ->and($user->avatar_url)->toBe('https://cdn.example.com/abebe.jpg')
         ->and($user->password)->toBeNull()
         ->and($user->email)->toBeNull();
 });
@@ -276,4 +278,34 @@ test('fake telegram login works in the local environment only', function () {
     $this->assertAuthenticated();
     expect(User::sole()->telegram_username)->toBe('etcom_dev')
         ->and(User::sole()->phone_verified_at)->not->toBeNull();
+});
+
+test('telegram picture refreshes on login and never overwrites a user-set avatar', function () {
+    telegramCallback($this, telegramIdToken());
+    $this->post('/logout');
+
+    // Picture changed on Telegram: avatar follows.
+    telegramCallback($this, telegramIdToken(['picture' => 'https://cdn.example.com/abebe-2.jpg']));
+    expect(User::sole()->avatar_url)->toBe('https://cdn.example.com/abebe-2.jpg');
+    $this->post('/logout');
+
+    // A user-set avatar wins over the Telegram picture.
+    User::sole()->forceFill(['avatarUrl' => 'https://cdn.example.com/uploaded.jpg'])->save();
+    telegramCallback($this, telegramIdToken(['picture' => 'https://cdn.example.com/abebe-3.jpg']));
+
+    $user = User::sole();
+    expect($user->telegram_photo_url)->toBe('https://cdn.example.com/abebe-3.jpg')
+        ->and($user->avatar_url)->toBe('https://cdn.example.com/uploaded.jpg');
+});
+
+test('missing telegram picture falls back to initials and api avatar_url is null', function () {
+    fakeTelegramEndpoints(telegramIdToken(['picture' => null]));
+
+    $this->postJson('/api/v1/auth/telegram', [
+        'id_token' => telegramIdToken(['picture' => null]),
+    ])->assertOk()
+        ->assertJsonPath('data.user.avatar_url', null)
+        ->assertJsonPath('data.user.telegram_photo_url', null);
+
+    expect(User::sole()->avatar_url)->toBeNull();
 });

@@ -176,7 +176,18 @@ class TelegramAuthService
 
         $user->telegram_id = $telegramId;
         $user->telegram_username = $claims['preferred_username'] ?? $user->telegram_username;
-        $user->telegram_photo_url = $claims['picture'] ?? $user->telegram_photo_url;
+
+        // Refresh the Telegram profile picture on every login. It
+        // fills the display avatar, but never overwrites an avatar
+        // the user set themselves (anything that is not the previous
+        // Telegram picture).
+        $previousTelegramPhoto = $user->telegram_photo_url;
+        $user->telegram_photo_url = filled($claims['picture'] ?? null)
+            ? $claims['picture']
+            : null;
+        if (empty($user->avatarUrl) || $user->avatarUrl === $previousTelegramPhoto) {
+            $user->avatarUrl = $user->telegram_photo_url;
+        }
         if (empty($user->telegram_linked_at)) {
             $user->telegram_linked_at = now();
         }
@@ -187,10 +198,6 @@ class TelegramAuthService
             $user->name = $name;
         } elseif (empty($user->name) && filled($claims['preferred_username'] ?? null)) {
             $user->name = $claims['preferred_username'];
-        }
-
-        if (empty($user->avatarUrl) && filled($claims['picture'] ?? null)) {
-            $user->avatarUrl = $claims['picture'];
         }
 
         // Only take the phone when it is free or already this user's.

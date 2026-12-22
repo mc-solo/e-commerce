@@ -62,7 +62,10 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
              'auth.user' => fn () => $request->user()
-                ? $request->user()->only('id', 'name', 'email')
+                ? [
+                    ...$request->user()->only('id', 'name', 'email', 'phone_number'),
+                    'avatar' => $request->user()->avatar_url,
+                ]
                 : null,
               'auth.user.roles' => fn () => $request->user()
                 ? $request->user()->getRoleNames()

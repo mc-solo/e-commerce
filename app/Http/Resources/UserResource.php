@@ -20,6 +20,7 @@ class UserResource extends JsonResource
             'telegram_username' => $this->telegram_username,
             'telegram_photo_url' => $this->telegram_photo_url,
             'has_telegram' => $this->telegram_id !== null,
+            'avatar_url' => $this->avatar_url,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

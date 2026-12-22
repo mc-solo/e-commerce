@@ -39,7 +39,10 @@ duplicate products. For a clean start use
 **Continue with Telegram** is the primary sign-in. It uses Telegram
 OpenID Connect (scopes `openid profile phone`), so Telegram confirms
 the user's name, username, photo and, with their consent, their
-verified phone number. No password and no code to type. A verified
+verified phone number. No password and no code to type. The
+Telegram profile picture, when set, becomes the account avatar
+(header, sidebar, seller card, API `avatar_url`), refreshed on
+each login; a user-set avatar wins and initials are the fallback. A verified
 phone matching an existing account links Telegram to that account
 instead of creating a duplicate. Declining the phone share still
 creates the account for browsing; posting requires a verified phone

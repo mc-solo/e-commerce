@@ -723,6 +723,10 @@ components:
           nullable: true
         has_telegram:
           type: boolean
+        avatar_url:
+          type: string
+          nullable: true
+          description: Telegram profile picture when set, refreshed on each login; a user-set avatar wins; null means show initials
         created_at:
           type: string
           format: date-time

@@ -38,6 +38,7 @@ class ProductResource extends JsonResource
             'seller' => $this->whenLoaded('user', fn () => [
                 'id' => $this->user->id,
                 'name' => $this->user->name,
+                'avatar_url' => $this->user->avatar_url,
                 'phone_number' => $this->user->phone_number,
                 'member_since' => $this->user->created_at?->format('Y'),
             ]),
