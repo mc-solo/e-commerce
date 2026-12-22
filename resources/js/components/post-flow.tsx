@@ -254,6 +254,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
 
         const newPhotos = photos.filter((p) => p.file);
         newPhotos.forEach((p) => data.append('images[]', p.file!));
+        if (mode === 'create') data.append('cover_index', '0');
 
         if (mode === 'edit') {
             data.append('_method', 'PUT');
@@ -347,7 +348,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                 <section className="mt-8">
                     <h2 className="text-xl font-semibold">Add photos</h2>
                     <p className="text-muted-foreground mt-1 text-sm">
-                        Clear photos sell faster. First photo is the cover. Up to {MAX_PHOTOS}, at least 3 works best.
+                        Clear photos sell faster. Tap a photo to make it the cover. Up to {MAX_PHOTOS}, at least 3 works best. Ads stay posted for 30 days.
                         Photos are compressed on your device before upload, so they use less data.
                     </p>
 
@@ -403,7 +404,15 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                     }}
                                     className="group bg-muted relative aspect-square overflow-hidden rounded-2xl"
                                 >
-                                    <img src={photo.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+                                    <button
+                                        type="button"
+                                        onClick={() => makeCover(i)}
+                                        aria-label={i === 0 ? 'Cover photo' : `Make photo ${i + 1} the cover`}
+                                        aria-pressed={i === 0}
+                                        className="block h-full w-full cursor-pointer"
+                                    >
+                                        <img src={photo.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+                                    </button>
                                     {i === 0 && (
                                         <span className="bg-brand text-black absolute top-2 left-2 rounded-full px-2.5 py-1 text-xs font-semibold">
                                             Cover
@@ -429,10 +438,10 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                                 <button
                                                     type="button"
                                                     onClick={() => makeCover(i)}
-                                                    aria-label="Make cover photo"
-                                                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 hover:bg-white/40"
+                                                    aria-label="Set as cover photo"
+                                                    className="flex min-h-9 items-center gap-1 rounded-full bg-white/90 px-3 text-xs font-semibold text-black hover:bg-white"
                                                 >
-                                                    <Star className="h-3.5 w-3.5" />
+                                                    <Star className="h-3.5 w-3.5" /> Set as cover
                                                 </button>
                                             )}
                                             <button

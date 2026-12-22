@@ -3,7 +3,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { Lamp, User, Ban, Wrench, Briefcase, CarFront, Binoculars, ShoppingBag, CandlestickChart, Book, ChevronRight, Shirt, LucideIcon } from 'lucide-react';
+import { Archive, Lamp, User, Ban, Wrench, Briefcase, CarFront, Binoculars, ShoppingBag, CandlestickChart, Book, ChevronRight, Shirt, LucideIcon } from 'lucide-react';
 import AppLogo from './app-logo';
 import {
   Tooltip,
@@ -17,6 +17,11 @@ const mainNavItems: NavItem[] = [
     name: 'Users',
     href: '/users',
     icon: User,
+  },
+  {
+    name: 'Archived ads',
+    href: '/archived-listings',
+    icon: Archive,
   },
   {
     name:'ban',

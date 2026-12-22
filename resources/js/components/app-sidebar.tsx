@@ -146,8 +146,10 @@ export function AppSidebar() {
                                                             className={`hover:bg-accent hover:text-accent-foreground w-full justify-between rounded-md pr-3 transition-all duration-100 ${isActive ? 'bg-accent' : ''
                                                                 }`}
                                                         >
-                                                            <div className="flex items-center gap-3">
-                                                                <span aria-hidden="true" className={`h-2 w-2 shrink-0 ${isActive ? 'bg-brand' : 'bg-transparent'}`} />
+                                                            <div className={`flex items-center ${state === 'collapsed' ? 'w-full justify-center' : 'gap-3'}`}>
+                                                                {state !== 'collapsed' && (
+                                                                    <span aria-hidden="true" className={`h-2 w-2 shrink-0 ${isActive ? 'bg-brand' : 'bg-transparent'}`} />
+                                                                )}
                                                                 {Icon && (
                                                                     <div className="text-brand-text cursor-pointer rounded-sm flex items-center justify-center transition-colors duration-200">
                                                                         <Icon className="h-6 w-6" strokeWidth={1.75} />

@@ -108,6 +108,7 @@ class ProductFilters
     {
         return $query
             ->where('is_active', true)
+            ->notExpired()
             ->when($this->categoryId, fn ($q) => $q->where('category_id', $this->categoryId))
             ->when($this->subcategoryId, fn ($q) => $q->where('subcategory_id', $this->subcategoryId))
             ->when($this->location, fn ($q) => $q->where('location', $this->location))
@@ -128,6 +129,7 @@ class ProductFilters
     public function applyToSearch(ScoutBuilder $search): ScoutBuilder
     {
         $search->where('is_active', true);
+        $search->where('expires_at', '>', now()->timestamp);
         if ($this->categoryId) {
             $search->where('category_id', $this->categoryId);
         }
@@ -162,12 +164,32 @@ class ProductFilters
     public function paginate(int $perPage, int $page, array $select, array $with): LengthAwarePaginator
     {
         if ($this->q !== '') {
-            $search = $this->applyToSearch(Product::search($this->q));
-            $search->query(fn ($query) => $this->applySortToQuery(
-                $this->applyToQuery($query->select($select)->with($with))
-            ));
+            try {
+                $search = $this->applyToSearch(Product::search($this->q));
+                $search->query(fn ($query) => $this->applySortToQuery(
+                    $this->applyToQuery($query->select($select)->with($with))
+                ));
 
-            return $search->paginate($perPage, 'page', $page);
+                return $search->paginate($perPage, 'page', $page);
+            } catch (\Throwable $e) {
+                // Search engine unreachable (e.g. SCOUT_DRIVER=
+                // meilisearch locally with no server): fall back to
+                // a plain database search instead of a 500 page.
+                \Illuminate\Support\Facades\Log::warning('Search engine unavailable, database fallback', [
+                    'error' => $e->getMessage(),
+                ]);
+                $term = '%'.$this->q.'%';
+                $query = $this->applySortToQuery(
+                    $this->applyToQuery(Product::query()->select($select)->with($with))
+                        ->where(fn ($q) => $q->where('title', 'like', $term)
+                            ->orWhere('brand', 'like', $term)
+                            ->orWhere('description', 'like', $term)
+                            ->orWhere('category_name', 'like', $term)
+                            ->orWhere('location', 'like', $term))
+                );
+
+                return $query->paginate($perPage, ['*'], 'page', $page);
+            }
         }
 
         $query = $this->applySortToQuery(
@@ -189,7 +211,7 @@ class ProductFilters
                     'id' => $c->id,
                     'name' => $c->name,
                     'slug' => $c->slug,
-                    'products_count' => Product::where('is_active', true)->where('category_id', $c->id)->count(),
+                    'products_count' => Product::where('is_active', true)->notExpired()->where('category_id', $c->id)->count(),
                     'subcategories' => $c->subcategories->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])->all(),
                 ])->all();
 

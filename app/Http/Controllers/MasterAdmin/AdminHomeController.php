@@ -5,6 +5,7 @@ namespace App\Http\Controllers\MasterAdmin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\StoreUserRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
+use App\Models\ArchivedListing;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -19,6 +20,33 @@ class AdminHomeController extends Controller
             'MasterAdmin/dashboard',
         );
     }
+    /** Text-only metadata of ads removed after 30 days. Staff roles only. */
+    public function archivedListings(Request $request)
+    {
+        if (! $request->user()?->isStaff()) {
+            abort(403, 'Staff only.');
+        }
+
+        $q = trim((string) $request->input('q', ''));
+        $archived = ArchivedListing::query()
+            ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
+                ->where('title', 'like', "%{$q}%")
+                ->orWhere('poster_name', 'like', "%{$q}%")
+                ->orWhere('poster_phone', 'like', "%{$q}%")
+                ->orWhere('poster_email', 'like', "%{$q}%")
+                ->orWhere('public_id', 'like', "%{$q}%")
+                ->orWhere('category_name', 'like', "%{$q}%")
+                ->orWhere('location', 'like', "%{$q}%")))
+            ->latest('removed_at')
+            ->paginate(20)
+            ->withQueryString();
+
+        return Inertia::render('MasterAdmin/archived-listings', [
+            'archived' => $archived,
+            'q' => $q,
+        ]);
+    }
+
     public function users()
     {
         $users = User::with(['roles' => function ($query) {

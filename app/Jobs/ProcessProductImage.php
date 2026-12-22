@@ -49,7 +49,20 @@ class ProcessProductImage implements ShouldQueue
         $disk = ProductImage::disk();
         $storage = Storage::disk($disk);
 
-        if (! $storage->exists($image->path)) {
+        try {
+            $exists = $storage->exists($image->path);
+        } catch (Throwable $e) {
+            // Misconfigured disk (e.g. R2 without credentials) must
+            // never turn a successful post into a 500.
+            Log::warning('ProcessProductImage could not check image', [
+                'product_image_id' => $image->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return;
+        }
+
+        if (! $exists) {
             Log::info('ProcessProductImage skipped, file missing', [
                 'product_image_id' => $image->id,
                 'path' => $image->path,
@@ -88,7 +101,16 @@ class ProcessProductImage implements ShouldQueue
                 $copy->scaleDown(width: $maxWidth);
             }
 
-            $storage->put($variantPath, (string) $copy->encode($encoder), 'public');
+            try {
+                $storage->put($variantPath, (string) $copy->encode($encoder), 'public');
+            } catch (Throwable $e) {
+                Log::warning('ProcessProductImage could not write variant', [
+                    'product_image_id' => $image->id,
+                    'error' => $e->getMessage(),
+                ]);
+
+                return;
+            }
             $updates[$column] = $variantPath;
         }
 
@@ -97,7 +119,11 @@ class ProcessProductImage implements ShouldQueue
 
         // Original upload replaced by the capped WebP full variant.
         if ($originalPath !== $updates['path']) {
-            $storage->delete($originalPath);
+            try {
+                $storage->delete($originalPath);
+            } catch (Throwable) {
+                // Leftover original is harmless; variants are live.
+            }
         }
     }
 }

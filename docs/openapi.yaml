@@ -503,6 +503,40 @@ paths:
           description: Not the owner
         '422':
           description: Validation failed
+  /admin/archived-listings:
+    get:
+      summary: Archived ad metadata, staff only (every role except regular user)
+      description: >-
+        Text-only metadata of ads removed after 30 days. Regular users,
+        including the poster, get 403. Guests get 401.
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 255 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50 }
+      responses:
+        '200':
+          description: Archived listings page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ArchivedListing'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '401':
+          description: Guest
+        '403':
+          description: Regular user, staff only
   /categories:
     get:
       summary: List categories with subcategories (public)
@@ -747,10 +781,16 @@ components:
           type: array
           minItems: 1
           maxItems: 6
-          description: Image files, each max 4 MB, first is the cover
+          description: Image files, each max 4 MB
           items:
             type: string
             format: binary
+        cover_index:
+          type: integer
+          minimum: 0
+          maximum: 5
+          default: 0
+          description: Index into images chosen as the cover photo; becomes primary_image and first in images
     Product:
       type: object
       properties:
@@ -844,6 +884,49 @@ components:
         created_at:
           type: string
           format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Ad is removed from the platform at this time, 30 days after posting. No renew
+        is_expired:
+          type: boolean
+        days_remaining:
+          type: integer
+          nullable: true
+        primary_image:
+          type: object
+          nullable: true
+          description: The cover photo
+          properties:
+            url: { type: string, nullable: true }
+            thumb_url: { type: string, nullable: true }
+            medium_url: { type: string, nullable: true }
+            is_primary: { type: boolean }
+            position: { type: integer, nullable: true }
+    ArchivedListing:
+      type: object
+      description: Text-only metadata of an ad removed after 30 days. No image files or URLs kept
+      properties:
+        id: { type: integer }
+        public_id: { type: string, nullable: true }
+        slug: { type: string, nullable: true }
+        poster_name: { type: string, nullable: true }
+        poster_phone: { type: string, nullable: true }
+        poster_email: { type: string, nullable: true }
+        poster_telegram_username: { type: string, nullable: true }
+        title: { type: string }
+        category_name: { type: string, nullable: true }
+        subcategory_name: { type: string, nullable: true }
+        brand: { type: string, nullable: true }
+        price: { type: number, nullable: true }
+        negotiable: { type: boolean }
+        condition: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        posted_at: { type: string, format: date-time, nullable: true }
+        expired_at: { type: string, format: date-time, nullable: true }
+        removed_at: { type: string, format: date-time, nullable: true }
     Category:
       type: object
       properties:

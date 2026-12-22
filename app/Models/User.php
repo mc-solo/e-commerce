@@ -48,6 +48,12 @@ class User extends Authenticatable
      *
      * @return array<string, string>
      */
+    /** Staff = any role other than the regular 'user' role. */
+    public function isStaff(): bool
+    {
+        return $this->roles()->where('name', '!=', 'user')->exists();
+    }
+
     protected function casts(): array
     {
         return [

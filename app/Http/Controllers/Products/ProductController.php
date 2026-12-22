@@ -40,7 +40,8 @@ class ProductController extends Controller
                 'price' => (float) $product->price,
                 'negotiable' => (bool) $product->negotiable,
                 'url' => $product->url,
-                'image_url' => $product->images->first()?->medium_url ?? $product->images->first()?->url,
+                'image_url' => ($product->images->firstWhere('is_primary', true) ?? $product->images->first())?->medium_url ?? ($product->images->firstWhere('is_primary', true) ?? $product->images->first())?->url,
+                'expires_at' => $product->expires_at?->toIso8601String(),
             ],
         ]);
     }
@@ -52,7 +53,7 @@ class ProductController extends Controller
      */
     public function show(Request $request, Product $product)
     {
-        if ($product->trashed() || ! $product->is_active) {
+        if ($product->trashed() || ! $product->is_active || $product->is_expired) {
             return Inertia::render('Products/Gone', [
                 'title' => $product->title,
             ])->toResponse($request)->setStatusCode(410);
@@ -97,13 +98,15 @@ class ProductController extends Controller
                     'slug' => $product->subcategory->slug,
                 ] : null,
                 'posted_at' => $product->created_at?->toIso8601String(),
+                'expires_at' => $product->expires_at?->toIso8601String(),
+                'days_remaining' => $product->days_remaining,
                 'posted_ago' => $product->created_at?->diffForHumans(),
                 'seller' => [
                     'name' => $seller?->name,
                     'avatar_url' => $seller?->avatar_url,
                     'phone_number' => $seller?->phone_number,
                     'member_since' => $seller?->created_at?->format('Y'),
-                    'listings_count' => $seller ? Product::where('user_id', $seller->id)->where('is_active', true)->count() : 0,
+                    'listings_count' => $seller ? Product::where('user_id', $seller->id)->where('is_active', true)->notExpired()->count() : 0,
                     'is_verified' => (bool) ($seller && ($seller->email_verified_at || $seller->phone_verified_at)),
                 ],
                 'images' => $product->images->map(fn ($img) => [
@@ -220,6 +223,8 @@ class ProductController extends Controller
             function () use ( $term) {
                 // base query: filter by category and subcategory
                 $query = Product::with('images')
+                ->where('is_active', true)
+                ->notExpired()
                 ->latest();
 
                 if (!empty($term)) {

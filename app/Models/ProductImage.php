@@ -31,7 +31,22 @@ class ProductImage extends Model
      */
     public static function disk(): string
     {
-        return config('filesystems.image_disk', 'public');
+        $disk = config('filesystems.image_disk', 'public');
+
+        // R2 selected but not configured yet (missing key, secret,
+        // bucket or endpoint): fall back to the local public disk so
+        // posting keeps working instead of erroring. Once every R2
+        // value is set, images go to R2 automatically.
+        if ($disk === 'r2') {
+            $r2 = config('filesystems.disks.r2', []);
+            foreach (['key', 'secret', 'bucket', 'endpoint'] as $required) {
+                if (empty($r2[$required])) {
+                    return 'public';
+                }
+            }
+        }
+
+        return $disk;
     }
 
     public static function urlFor(?string $path): ?string

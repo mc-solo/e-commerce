@@ -43,6 +43,16 @@ class ProductResource extends JsonResource
                 'member_since' => $this->user->created_at?->format('Y'),
             ]),
             'created_at' => $this->created_at?->toIso8601String(),
+            'expires_at' => $this->expires_at?->toIso8601String(),
+            'is_expired' => (bool) $this->is_expired,
+            'days_remaining' => $this->days_remaining,
+            'primary_image' => $this->whenLoaded('images', fn () => ($img = $this->images->firstWhere('is_primary', true) ?? $this->images->first()) ? [
+                'url' => $img->url,
+                'thumb_url' => $img->thumb_url,
+                'medium_url' => $img->medium_url,
+                'is_primary' => true,
+                'position' => $img->position,
+            ] : null),
         ];
     }
 }

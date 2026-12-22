@@ -36,6 +36,8 @@ class ProductPosting
             'location' => 'required|string|max:255',
             'images' => 'required|array|min:1|max:'.self::MAX_IMAGES,
             'images.*' => 'image|max:'.self::MAX_IMAGE_KB,
+            // Index into images[] chosen as the cover photo.
+            'cover_index' => 'nullable|integer|min:0|max:'.(self::MAX_IMAGES - 1),
         ];
     }
 
@@ -58,6 +60,7 @@ class ProductPosting
             // Ordered tokens: "existing:{id}" or "new:{index into images}".
             'image_order' => 'nullable|array|max:'.self::MAX_IMAGES,
             'image_order.*' => 'string|max:32',
+            'cover_index' => 'nullable|integer|min:0|max:'.(self::MAX_IMAGES - 1),
         ];
     }
 
@@ -81,7 +84,14 @@ class ProductPosting
             $product = $user->products()->create(self::fields($validated));
             $user->increment('total_items_posted_so_far');
 
-            foreach (array_values($validated['images']) as $idx => $file) {
+            $files = array_values($validated['images']);
+            $cover = (int) ($validated['cover_index'] ?? 0);
+            if (isset($files[$cover]) && $cover !== 0) {
+                $coverFile = $files[$cover];
+                unset($files[$cover]);
+                $files = [$coverFile, ...array_values($files)];
+            }
+            foreach ($files as $idx => $file) {
                 self::storeImage($product, $file, $idx);
             }
 
@@ -158,7 +168,15 @@ class ProductPosting
                 ]);
             }
 
-            foreach ($remaining as $index => $image) {
+            if (! $order && isset($validated['cover_index'])) {
+                $cover = (int) $validated['cover_index'];
+                if ($remaining->has($cover) && $cover !== 0) {
+                    $coverImage = $remaining->pull($cover);
+                    $remaining = collect([$coverImage])->merge($remaining->values());
+                }
+            }
+
+            foreach ($remaining->values() as $index => $image) {
                 $image->update(['position' => $index, 'is_primary' => $index === 0]);
             }
 
@@ -168,7 +186,18 @@ class ProductPosting
 
     private static function storeImage(Product $product, $file, int $position): void
     {
-        $path = $file->store('products', ProductImage::disk());
+        try {
+            $path = $file->store('products', ProductImage::disk());
+        } catch (\Throwable $e) {
+            throw ValidationException::withMessages([
+                'images' => 'Photos could not be uploaded right now. Your draft is saved, please try again.',
+            ]);
+        }
+        if (! $path) {
+            throw ValidationException::withMessages([
+                'images' => 'Photos could not be uploaded right now. Your draft is saved, please try again.',
+            ]);
+        }
         $image = $product->images()->create([
             'path' => $path,
             'position' => $position,
