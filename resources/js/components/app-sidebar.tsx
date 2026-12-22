@@ -149,7 +149,7 @@ export function AppSidebar() {
                                                             <div className="flex items-center gap-3">
                                                                 <span aria-hidden="true" className={`h-2 w-2 shrink-0 ${isActive ? 'bg-brand' : 'bg-transparent'}`} />
                                                                 {Icon && (
-                                                                    <div className="text-muted-foreground cursor-pointer rounded-sm flex items-center justify-center">
+                                                                    <div className="text-brand-text cursor-pointer rounded-sm flex items-center justify-center transition-colors duration-200">
                                                                         <Icon className="h-6 w-6" strokeWidth={1.75} />
                                                                     </div>
                                                                 )}
@@ -186,7 +186,7 @@ export function AppSidebar() {
                                                         >
                                                             <SidebarMenuButton className="gap-4">
                                                                 {Icon && (
-                                                                    <div className="bg-muted/20 text-muted-foreground rounded-sm p-1 flex items-center justify-center">
+                                                                    <div className="bg-muted/20 text-brand-text rounded-sm p-1 flex items-center justify-center transition-colors duration-200">
                                                                         <Icon className="h-5 w-5" strokeWidth={1.75} />
                                                                     </div>
                                                                 )}
@@ -227,7 +227,7 @@ export function AppSidebar() {
                                     {(() => {
                                         const Icon = getLucideIcon(typeof currentItem?.icon === 'string' ? currentItem.icon : undefined, currentItem?.name);
                                         return Icon ? (
-                                            <div className="bg-muted/20 text-muted-foreground rounded-sm ">
+                                            <div className="bg-muted/20 text-brand-text rounded-sm transition-colors duration-200">
                                                 <Icon className="h-5 w-5" strokeWidth={1.75} />
                                             </div>
                                         ) : null;

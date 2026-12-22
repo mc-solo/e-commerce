@@ -29,7 +29,7 @@ export function NavFooter({
                                         >
                                             <a href={item.href} rel="noopener noreferrer" className="flex items-center gap-3">
                                                 {item.icon && (
-                                                    <div className="flex items-center justify-center">
+                                                    <div className="text-brand-text flex items-center justify-center transition-colors duration-200">
                                                         <Icon iconNode={item.icon} className="h-5 w-5" />
                                                     </div>
                                                 )}
