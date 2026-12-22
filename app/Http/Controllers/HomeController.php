@@ -23,7 +23,7 @@ class HomeController extends Controller
             $filters->cacheKey('home', $page, 30),
             120,
             fn () => $filters->paginate(30, $page,
-                ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'location', 'condition', 'category_id', 'subcategory_id', 'created_at'],
+                ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'location', 'condition', 'category_id', 'subcategory_id', 'created_at', 'expires_at'],
                 ['images:id,product_id,path,thumb_path,is_primary,position'])
         );
 

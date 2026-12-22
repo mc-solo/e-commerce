@@ -339,7 +339,7 @@ the canonical slug.
 
 Same product shape as the list, plus `seller`
 (`id`, `name`, `phone_number`, `member_since`). Unknown listing
-returns 404. A deleted or inactive listing returns **410 Gone**
+returns 404. An expired (30 days), deleted or inactive listing returns **410 Gone**
 with `slug` and `public_id`; its URL never points to a different
 post.
 
@@ -360,7 +360,8 @@ at publish time, not before the seller fills the form.
 | `description` | no | Up to 5000 characters |
 | `condition` | yes | `new`, `used`, or `refurbished` |
 | `location` | yes | City, for example `Addis Ababa` |
-| `images[]` | yes | 1 to 6 image files, each max 4 MB. First is the cover |
+| `images[]` | yes | 1 to 6 image files, each max 4 MB |
+| `cover_index` | no | Index into `images[]` chosen as the cover photo, default `0`. The cover becomes `primary_image` and first in `images` |
 
 Compress photos on the client before upload: resize the long edge
 to 1600px, encode WebP quality 0.82 (JPEG fallback), strip EXIF.
@@ -369,9 +370,18 @@ validates type and size anyway and queues 400/800/1600px WebP
 variants. Image bytes live on disk or Cloudflare R2, never in the
 database; only paths and order are stored.
 
-Returns 201 with the product shape, including `negotiable` and
-`images` with `thumb_url`, `medium_url`, `url`, `is_primary`,
-`position`.
+Returns 201 with the product shape, including `negotiable`,
+`expires_at`, `days_remaining`, `primary_image`, and `images` with
+`thumb_url`, `medium_url`, `url`, `is_primary`, `position`.
+
+**30-day rule:** every ad is removed from the platform 30 days
+after posting. It disappears from lists, search, suggestions and
+facets at expiry, its detail returns 410, and there is no renew;
+post a new ad to sell again. A daily job
+(`php artisan products:purge-expired`) deletes the image files
+from storage and keeps only text metadata (who posted what, when,
+with what details) in an archive table staff can view. Product
+responses expose `expires_at`, `is_expired` and `days_remaining`.
 
 ### POST /products/{id} (update)
 
@@ -381,7 +391,8 @@ fields as create. `images[]` adds new photos,
 `image_order[]` sets the exact photo order with tokens
 `existing:{id}` and `new:{index into images[]}`. First token is
 the cover. The total after the update must stay between 1 and 6
-photos. PUT with the same body also works.
+photos. PUT with the same body also works. On the web, tapping a
+photo in the post or edit flow sets it as the cover.
 
 
 ### GET /categories
@@ -433,3 +444,16 @@ Use `thumb_url` in lists to save your users' data. In production the
 URLs point at the Cloudflare R2 CDN custom domain; locally they are
 `/storage/...` paths. Variants are null-safe: until processing
 finishes, thumb and medium fall back to the original URL.
+
+
+### GET /admin/archived-listings
+
+Auth (Sanctum bearer), staff only: every role except the regular
+`user` role (currently `master_admin` and `moderator`). Regular
+users, including the poster, and guests cannot access it.
+Query: `q` (title, poster name/phone, public_id), `page`,
+`per_page` (max 50). Returns text-only metadata of ads removed
+after 30 days: poster name/phone/email/Telegram username, title,
+category, subcategory, brand, price, condition, location,
+description, `posted_at`, `expired_at`, `removed_at`, `slug`,
+`public_id`. No image files or image URLs are kept.

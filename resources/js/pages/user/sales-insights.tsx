@@ -30,6 +30,8 @@ interface Product {
     user_id: number;
     created_at: string;
     updated_at: string;
+    expires_at?: string | null;
+    days_remaining?: number | null;
     images: ProductImage[];
 }
 
@@ -134,6 +136,13 @@ export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
                                                 <div className="flex-1 space-y-1">
                                                     <h4 className="text-base font-medium sm:text-lg"><a href={item.url || `/products/${item.slug || item.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{item.title}</a></h4>
                                                     <p className="text-muted-foreground text-sm">Posted: {formatDate(item.created_at)}</p>
+                                                    <p className="text-sm font-medium">
+                                                        {item.days_remaining !== null && item.days_remaining !== undefined
+                                                            ? item.days_remaining <= 3
+                                                                ? <span className="text-brand-text">{item.days_remaining} day{item.days_remaining === 1 ? '' : 's'} left, removed after 30 days</span>
+                                                                : <span className="text-muted-foreground">{item.days_remaining} days left</span>
+                                                            : null}
+                                                    </p>
                                                 </div>
                                                 <div className="flex items-center gap-2">
                                                     <span className="text-muted-foreground text-sm font-medium">ETB {item.price}</span>

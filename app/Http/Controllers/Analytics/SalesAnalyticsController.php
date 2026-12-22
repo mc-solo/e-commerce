@@ -19,8 +19,11 @@ class SalesAnalyticsController extends Controller
     {   
 
         // get all items posted by the user
+        // Ads are gone after 30 days, so expired ones are not
+        // listed here either; text metadata lives in the admin archive.
         $products = Product::with('images')
-            ->where('user_id', auth()->id()) // this is cuz we should only fetch the ad owner's data.
+            ->where('user_id', auth()->id())
+            ->notExpired()
             ->latest()
             ->paginate(10);
 

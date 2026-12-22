@@ -13,7 +13,11 @@ class Product extends Model
 {
     use HasFactory, Searchable, SoftDeletes;
 
-    protected $appends = ['image_url', 'url'];
+    /** Maximum days a listing stays posted (storage cost control). */
+    public const LISTING_DAYS = 30;
+
+
+    protected $appends = ['image_url', 'url', 'is_expired', 'days_remaining'];
 
     protected $fillable = [
         'user_id',
@@ -33,6 +37,8 @@ class Product extends Model
         'is_active',
         'rating',
         'rating_count',
+        'expires_at',
+        'images_purged_at',
     ];
 
     protected $attributes = [
@@ -43,6 +49,8 @@ class Product extends Model
         'is_active' => 'boolean',
         'negotiable' => 'boolean',
         'price' => 'decimal:2',
+        'expires_at' => 'datetime',
+        'images_purged_at' => 'datetime',
     ];
 
     public function user()
@@ -68,6 +76,30 @@ class Product extends Model
     public function subcategories()
     {
         return $this->belongsToMany(Subcategory::class);
+    }
+
+    public function scopeNotExpired($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+    }
+
+    public function scopeExpired($query)
+    {
+        return $query->whereNotNull('expires_at')->where('expires_at', '<=', now());
+    }
+
+    public function getIsExpiredAttribute(): bool
+    {
+        return $this->expires_at !== null && $this->expires_at->lte(now());
+    }
+
+    public function getDaysRemainingAttribute(): ?int
+    {
+        if (! $this->expires_at) {
+            return null;
+        }
+
+        return max(0, (int) ceil(now()->diffInSeconds($this->expires_at, false) / 86400));
     }
 
     public function primaryImage()
@@ -107,12 +139,13 @@ class Product extends Model
             'user_id' => (int) $this->user_id,
             'is_active' => (bool) $this->is_active,
             'created_at' => $this->created_at?->timestamp,
+            'expires_at' => $this->expires_at?->timestamp,
         ];
     }
 
     public function shouldBeSearchable(): bool
     {
-        return (bool) $this->is_active && ! $this->trashed();
+        return (bool) $this->is_active && ! $this->trashed() && ! $this->is_expired;
     }
 
 
@@ -171,7 +204,13 @@ class Product extends Model
 
     protected static function booted()
     {
-        static::creating(fn (Product $product) => $product->ensureSlugAndPublicId());
+        static::creating(function (Product $product) {
+            $product->ensureSlugAndPublicId();
+            if (! $product->expires_at) {
+                $base = $product->created_at ? \Illuminate\Support\Carbon::parse($product->created_at) : now();
+                $product->expires_at = $base->copy()->addDays(self::LISTING_DAYS);
+            }
+        });
 
         static::saving(function (Product $product) {
             if ($product->subcategory_id && ($product->isDirty('subcategory_id') || ! $product->category_id)) {

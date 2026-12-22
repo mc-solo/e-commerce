@@ -35,7 +35,7 @@ class ProductController extends Controller
             $filters->cacheKey('api.products', $page, $perPage),
             120,
             fn () => $filters->paginate($perPage, $page,
-                ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'negotiable', 'location', 'condition', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at'],
+                ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'negotiable', 'location', 'condition', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at', 'expires_at'],
                 ['images:id,product_id,path,thumb_path,medium_path,is_primary,position', 'subcategory:id,category_id,name,slug', 'subcategory.category:id,name,slug'])
         );
 
@@ -74,7 +74,7 @@ class ProductController extends Controller
             return response()->json(['message' => 'Listing not found.'], 404);
         }
 
-        if ($model->trashed() || ! $model->is_active) {
+        if ($model->trashed() || ! $model->is_active || $model->is_expired) {
             return response()->json([
                 'message' => 'This listing is no longer available.',
                 'slug' => $model->slug,

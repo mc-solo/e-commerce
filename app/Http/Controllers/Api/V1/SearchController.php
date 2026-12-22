@@ -28,19 +28,40 @@ class SearchController extends Controller
         $cacheKey = 'search.suggestions.'.md5(mb_strtolower($term));
 
         $payload = Cache::remember($cacheKey, 60, function () use ($term) {
-            $search = Product::search($term)->where('is_active', true);
+            $search = Product::search($term)->where('is_active', true)->where('expires_at', '>', now()->timestamp);
 
             // Meilisearch: only retrieve fields the dropdown renders.
             if (config('scout.driver') === 'meilisearch') {
                 $search->options(['attributesToRetrieve' => ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'category_name']]);
             }
 
-            $products = $search
-                ->query(fn ($query) => $query
-                    ->select(['id', 'title', 'slug', 'public_id', 'brand', 'price', 'category_name'])
-                    ->with(['images:id,product_id,path,thumb_path,is_primary,position']))
-                ->take(5)
-                ->get();
+            try {
+                $products = $search
+                    ->query(fn ($query) => $query
+                        ->select(['id', 'title', 'slug', 'public_id', 'brand', 'price', 'category_name', 'expires_at'])
+                        ->notExpired()
+                        ->with(['images:id,product_id,path,thumb_path,is_primary,position']))
+                    ->take(5)
+                    ->get();
+            } catch (\Throwable $e) {
+                // Meilisearch configured but not running: database
+                // fallback so suggestions keep working, never a 500.
+                \Illuminate\Support\Facades\Log::warning('Suggestions search engine unavailable, database fallback', [
+                    'error' => $e->getMessage(),
+                ]);
+                $like = '%'.$term.'%';
+                $products = Product::query()
+                    ->where('is_active', true)
+                    ->notExpired()
+                    ->where(fn ($q) => $q->where('title', 'like', $like)
+                        ->orWhere('brand', 'like', $like)
+                        ->orWhere('category_name', 'like', $like))
+                    ->select(['id', 'title', 'slug', 'public_id', 'brand', 'price', 'category_name', 'expires_at'])
+                    ->with(['images:id,product_id,path,thumb_path,is_primary,position'])
+                    ->latest()
+                    ->take(5)
+                    ->get();
+            }
 
             $suggestions = $products
                 ->flatMap(fn (Product $product) => array_filter([$product->title, $product->brand]))
@@ -78,7 +99,7 @@ class SearchController extends Controller
                     'title' => $product->title,
                     'brand' => $product->brand,
                     'price' => (float) $product->price,
-                    'thumb_url' => $product->images->first()?->thumb_url,
+                    'thumb_url' => ($product->images->firstWhere('is_primary', true) ?? $product->images->first())?->thumb_url,
                     'category' => $product->category_name,
                     'slug' => $product->slug,
                     'public_id' => $product->public_id,

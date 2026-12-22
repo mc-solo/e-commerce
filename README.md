@@ -188,7 +188,7 @@ location, condition, and price in production.
 ### Posting an item
 
 Four steps: Photos, Details, Price and location, Review. Max 6
-photos, first is the cover, drag or use arrows to reorder. Photos
+photos, tap a photo to set it as the cover, drag or use arrows to reorder. Photos
 are compressed in the browser before upload (long edge 1600px,
 WebP quality 0.82, JPEG fallback on Safari, EXIF and GPS stripped),
 so a 6 MB phone photo uploads as roughly 300 to 500 KB. The server
@@ -270,6 +270,28 @@ R2_PUBLIC_URL=https://images.yourdomain.com
 ```
 
 Locally keep `IMAGE_DISK=public` and run `php artisan storage:link`.
+If `IMAGE_DISK=r2` is set before the R2 values are filled in, the
+app falls back to the local public disk so posting keeps working;
+fill every `R2_` value and images go to R2 automatically. Search
+behaves the same way: if Meilisearch is configured but not
+running, search and suggestions fall back to the database instead
+of erroring.
+
+### 30-day ad lifetime
+
+An ad stays posted for a maximum of 30 days, to reduce storage
+costs. At 30 days it is gone from the platform: lists, search,
+suggestions and facets exclude it immediately, its URL answers
+410 Gone, and there is no renew. To sell again, post a new ad.
+The daily scheduler job `php artisan products:purge-expired`
+deletes the expired ad's image files from storage and keeps only
+text metadata (who posted what, at what time, with what details)
+in the `archived_listings` table. Every staff role
+(`master_admin`, `moderator`, any future non-`user` role) can view
+that table at `/archived-listings`; regular users, including the
+poster, and guests cannot. Run the Laravel scheduler in
+production (`php artisan schedule:run` every minute via cron) so
+the daily purge runs.
 
 ### Rate limits on email and OTP
 

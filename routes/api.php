@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdminArchivedListingController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\OtpController;
@@ -34,6 +35,7 @@ Route::prefix('v1')->group(function () {
         Route::patch('auth/profile', [AuthController::class, 'updateProfile'])->name('api.v1.auth.profile');
 
         Route::post('products', [ProductController::class, 'store'])->name('api.v1.products.store');
+        Route::get('admin/archived-listings', [AdminArchivedListingController::class, 'index'])->name('api.v1.admin.archived-listings');
         Route::post('products/{product}', [ProductController::class, 'update'])->name('api.v1.products.update');
         Route::put('products/{product}', [ProductController::class, 'update']);
 

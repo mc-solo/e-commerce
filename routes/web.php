@@ -47,6 +47,12 @@ Route::middleware(['auth', 'otp.verified', \App\Http\Middleware\RoleMiddleware::
     Route::delete('/users/{user}', [AdminHomeController::class, 'destroy'])->name('users.destroy');
 });
 
+// Archived ad metadata: every staff role (master_admin, moderator,
+// any future non-user role) can view; regular users and guests cannot.
+Route::middleware(['auth', 'otp.verified'])->group(function () {
+    Route::get('archived-listings', [AdminHomeController::class, 'archivedListings'])->name('admin.archived-listings');
+});
+
 Route::middleware(['auth', 'otp.verified', \App\Http\Middleware\RoleMiddleware::class . ':moderator'])->group(function () {
     // Moderator routes
     Route::get('moderator-dashboard',[ModeratorController::class, 'dashboard'])->name('moderator-dashboard');
