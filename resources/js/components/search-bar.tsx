@@ -256,8 +256,8 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                     }}
                     onBlur={() => setTimeout(close, 150)}
                     onKeyDown={onKeyDown}
-                    placeholder="Search products and brands"
-                    className={`border-input bg-background focus:ring-ring w-full rounded-full border pr-20 pl-10 focus:ring-2 focus:outline-none ${
+                    placeholder="Search phones, cars and more"
+                    className={`border-input bg-background focus:ring-ring w-full rounded-full border pr-10 pl-10 focus:ring-2 focus:outline-none md:pr-20 ${
                         large ? 'h-14 text-lg' : 'h-11 text-base'
                     }`}
                 />
@@ -279,7 +279,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                 {showShortcutHint && !query && (
                     <kbd
                         aria-hidden="true"
-                        className="bg-brand pointer-events-none absolute top-1/2 right-3 hidden h-8 -translate-y-1/2 items-center justify-center rounded-full px-3 text-black md:inline-flex"
+                        className="pointer-events-none absolute top-1/2 right-4 hidden -translate-y-1/2 items-center justify-center md:inline-flex"
                     >
                         <CommandK />
                     </kbd>
@@ -450,22 +450,16 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
     );
 }
 
-/** macOS-style keycap: light face, bottom edge shadow. Brand variant is the orange ⌘K chip. */
-function KeyCap({ children, brand = false }: { children: React.ReactNode; brand?: boolean }) {
+/** macOS-style keycap: light face, bottom edge shadow. */
+function KeyCap({ children }: { children: React.ReactNode }) {
     return (
-        <kbd
-            className={
-                brand
-                    ? 'bg-brand inline-flex min-w-5 items-center justify-center rounded-[5px] px-1.5 py-0.5 text-[11px] leading-none font-medium text-black shadow-[0_1px_0_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(0,0,0,0.12)]'
-                    : 'inline-flex min-w-5 items-center justify-center rounded-[5px] border border-black/10 bg-white/90 px-1 py-0.5 text-[11px] leading-none font-medium text-black/60 shadow-[0_1px_0_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(0,0,0,0.12)] dark:border-white/15 dark:bg-white/10 dark:text-white/70'
-            }
-        >
+        <kbd className="inline-flex min-w-5 items-center justify-center rounded-[5px] border border-black/10 bg-white/90 px-1 py-0.5 text-[11px] leading-none font-medium text-black/60 shadow-[0_1px_0_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(0,0,0,0.12)] dark:border-white/15 dark:bg-white/10 dark:text-white/70">
             {children}
         </kbd>
     );
 }
 
-/** ⌘K command palette, macOS Spotlight style. Ctrl+K and Cmd+K both open it. */
+/** Ctrl K command palette, macOS Spotlight style. Ctrl+K and Cmd+K both open it. */
 function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
     useEffect(() => {
         if (!open) return;
@@ -492,10 +486,7 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
                 <SearchAutocomplete autoFocus large onNavigate={onClose} />
                 <div className="flex items-center gap-4 px-2 pt-3 pb-1 text-[11px] text-black/50 dark:text-white/50">
                     <span className="inline-flex items-center gap-1">
-                        <KeyCap brand>
-                            <CommandK small />
-                        </KeyCap>{' '}
-                        search
+                        <CommandK small /> search
                     </span>
                     <span className="inline-flex items-center gap-1">
                         <KeyCap>↑</KeyCap>
@@ -525,7 +516,7 @@ const SearchBox: React.FC<SearchBoxProps> = ({ initial = '' }) => {
     const [ownsPalette, setOwnsPalette] = useState(false);
 
     // Header renders SearchBox twice (mobile + desktop); only the
-    // first instance owns the global ⌘K palette so it opens once.
+    // first instance owns the global Ctrl K palette so it opens once.
     useEffect(() => {
         paletteMounts += 1;
         setOwnsPalette(paletteMounts === 1);

@@ -101,11 +101,11 @@ export function AppSidebar() {
                         </div>
                     ) : (
                         state === 'collapsed' ? (
-                            <div className="flex flex-col items-center space-y-2">
-                                <Link href="/home" prefetch className="flex items-center justify-center">
-                                    <AppLogo isCollapsed={true} />
-                                </Link>
-                                <SidebarTrigger className="mt-2" />
+                            // Collapsed rail stays clean: no logo, just the
+                            // toggle in the logo's place (same header height,
+                            // so the icon rail does not jump).
+                            <div className="flex h-10 items-center justify-center">
+                                <SidebarTrigger />
                             </div>
                         ) : (
                             <div className="flex items-center justify-between">

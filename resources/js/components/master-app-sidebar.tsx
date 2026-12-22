@@ -45,7 +45,7 @@ export function MatsterAppSidebar() {
             </button>
           ) : (
             <div className="h-9 flex items-center cursor-pointer">
-              <AppLogo isCollapsed={state === "collapsed"} />
+              {state !== "collapsed" && <AppLogo isCollapsed={false} />}
             </div>
           )}
         </div>
