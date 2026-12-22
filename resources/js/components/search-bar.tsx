@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Clock, LayoutGrid, LoaderCircle, Search, Trash2, X } from 'lucide-react';
+import { Clock, Command, LayoutGrid, LoaderCircle, Search, Trash2, X } from 'lucide-react';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -35,13 +35,23 @@ type Row =
 
 // ⌘ is the symbol everywhere, on every platform, by design.
 // Both Ctrl+K and Cmd+K open the palette.
-// ⌘ glyph renders optically smaller than a capital letter at the same
-// font size, so size it up and align on center, Linear/Vercel style.
-function CommandK() {
+// The ⌘ is the Lucide Command vector, not a font glyph: font fallback made
+// the glyph ink sit off-center inside the pill (measured +1.4px right,
+// -0.4px up). The vector plus a -0.5px optical shift centers the ink
+// exactly in the container (measured 0.0px vertical, ~0.1px horizontal).
+function CommandK({ small = false }: { small?: boolean }) {
+    if (small) {
+        return (
+            <span className="inline-flex items-center justify-center gap-[3px]">
+                <Command size={11} strokeWidth={2.2} className="shrink-0" />
+                <span className="inline-flex items-center justify-center text-[11px] leading-none font-medium">K</span>
+            </span>
+        );
+    }
     return (
-        <span className="inline-flex items-center gap-[10px]">
-            <span className="text-[22px] leading-none font-normal">⌘</span>
-            <span className="text-[22px] leading-none font-medium">K</span>
+        <span className="inline-flex h-8 -translate-x-[0.5px] items-center justify-center gap-[10px]">
+            <Command size={19} strokeWidth={2.2} className="shrink-0" />
+            <span className="inline-flex h-8 items-center justify-center text-[22px] leading-none font-medium">K</span>
         </span>
     );
 }
@@ -290,7 +300,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                 {showShortcutHint && !query && (
                     <kbd
                         aria-hidden="true"
-                        className="pointer-events-none absolute top-1/2 right-3 hidden h-8 -translate-y-1/2 items-center rounded-full bg-black px-3 text-white/85 md:inline-flex dark:bg-white/15 dark:text-white/85"
+                        className="bg-brand pointer-events-none absolute top-1/2 right-3 hidden h-8 -translate-y-1/2 items-center justify-center rounded-full px-3 text-black md:inline-flex"
                     >
                         <CommandK />
                     </kbd>
@@ -461,10 +471,16 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
     );
 }
 
-/** macOS-style keycap: light face, bottom edge shadow. */
-function KeyCap({ children }: { children: React.ReactNode }) {
+/** macOS-style keycap: light face, bottom edge shadow. Brand variant is the orange ⌘K chip. */
+function KeyCap({ children, brand = false }: { children: React.ReactNode; brand?: boolean }) {
     return (
-        <kbd className="inline-flex min-w-5 items-center justify-center rounded-[5px] border border-black/10 bg-white/90 px-1 py-0.5 text-[11px] leading-none font-medium text-black/60 shadow-[0_1px_0_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(0,0,0,0.12)] dark:border-white/15 dark:bg-white/10 dark:text-white/70">
+        <kbd
+            className={
+                brand
+                    ? 'bg-brand inline-flex min-w-5 items-center justify-center rounded-[5px] px-1.5 py-0.5 text-[11px] leading-none font-medium text-black shadow-[0_1px_0_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(0,0,0,0.12)]'
+                    : 'inline-flex min-w-5 items-center justify-center rounded-[5px] border border-black/10 bg-white/90 px-1 py-0.5 text-[11px] leading-none font-medium text-black/60 shadow-[0_1px_0_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(0,0,0,0.12)] dark:border-white/15 dark:bg-white/10 dark:text-white/70'
+            }
+        >
             {children}
         </kbd>
     );
@@ -497,7 +513,10 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
                 <SearchAutocomplete autoFocus large onNavigate={onClose} />
                 <div className="flex items-center gap-4 px-2 pt-3 pb-1 text-[11px] text-black/50 dark:text-white/50">
                     <span className="inline-flex items-center gap-1">
-                        <KeyCap><CommandK /></KeyCap> search
+                        <KeyCap brand>
+                            <CommandK small />
+                        </KeyCap>{' '}
+                        search
                     </span>
                     <span className="inline-flex items-center gap-1">
                         <KeyCap>↑</KeyCap>

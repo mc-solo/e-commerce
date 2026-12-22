@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Command, Search } from 'lucide-react';
 
 interface SearchBarProps {
   searchQuery: string;
@@ -19,10 +19,12 @@ export default function SearchBar({ searchQuery, onSearchChange, onAddUser }: Se
         />
         <kbd
           aria-hidden="true"
-          className="pointer-events-none absolute right-3 top-1/2 hidden h-8 -translate-y-1/2 items-center gap-[10px] rounded-full bg-black px-3 text-white/85 md:inline-flex dark:bg-white/15 dark:text-white/85"
+          className="bg-brand pointer-events-none absolute right-3 top-1/2 hidden h-8 -translate-y-1/2 items-center justify-center rounded-full px-3 text-black md:inline-flex"
         >
-          <span className="text-[22px] leading-none">⌘</span>
-          <span className="text-[22px] leading-none font-medium">K</span>
+          <span className="inline-flex h-8 -translate-x-[0.5px] items-center justify-center gap-[10px]">
+            <Command size={19} strokeWidth={2.2} className="shrink-0" />
+            <span className="inline-flex h-8 items-center justify-center text-[22px] leading-none font-medium">K</span>
+          </span>
         </kbd>
       </div>
       <button
