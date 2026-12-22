@@ -28,15 +28,18 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
-    // SMS one-time codes. Driver: afromessage | log.
-    // With no AfroMessage token the log driver is used (local development).
-    // SMSHub (smshub.et) is a possible future driver; not implemented yet.
-    'sms' => [
-        'driver' => env('SMS_DRIVER', 'log'),
-        'afromessage' => [
-            'token' => env('AFROMESSAGE_TOKEN'),
-            'sender_id' => env('AFROMESSAGE_SENDER_ID'),
-        ],
+    // Telegram OpenID Connect login. Create a bot with @BotFather,
+    // then Bot Settings > Web Login: register the site origin and
+    // the /auth/telegram/callback redirect URL, and copy the
+    // Client ID and Secret shown there. Secrets live in .env only.
+    'telegram' => [
+        'client_id' => env('TELEGRAM_CLIENT_ID'),
+        'client_secret' => env('TELEGRAM_CLIENT_SECRET'),
+        'redirect' => env('TELEGRAM_REDIRECT_URI'),
+        'issuer' => env('TELEGRAM_ISSUER', 'https://oauth.telegram.org'),
+        'auth_url' => env('TELEGRAM_AUTH_URL', 'https://oauth.telegram.org/auth'),
+        'token_url' => env('TELEGRAM_TOKEN_URL', 'https://oauth.telegram.org/token'),
+        'jwks_url' => env('TELEGRAM_JWKS_URL', 'https://oauth.telegram.org/.well-known/jwks.json'),
     ],
 
     'slack' => [

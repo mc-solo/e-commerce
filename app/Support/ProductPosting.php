@@ -178,9 +178,12 @@ class ProductPosting
         ProcessProductImage::dispatch($image->id)->afterCommit();
     }
 
-    /** Posting gate: name plus phone, checked at publish time. */
+    /**
+     * Posting gate: name plus a verified phone number (shared
+     * through Telegram login), checked at publish time.
+     */
     public static function canPost(?User $user): bool
     {
-        return $user && filled($user->name) && filled($user->phone_number);
+        return $user && filled($user->name) && $user->phone_verified_at !== null;
     }
 }

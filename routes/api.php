@@ -20,6 +20,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware('throttle:api-auth')->group(function () {
         Route::post('auth/register', [AuthController::class, 'register'])->name('api.v1.auth.register');
         Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
+        Route::post('auth/telegram', [AuthController::class, 'telegram'])->name('api.v1.auth.telegram');
         Route::post('auth/identifier-check', [AuthController::class, 'identifierCheck'])->name('api.v1.auth.identifier-check');
         Route::post('auth/otp/start', [AuthController::class, 'otpStart'])
             ->middleware('throttle:otp-send')->name('api.v1.auth.otp.start');

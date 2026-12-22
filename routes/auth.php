@@ -12,6 +12,17 @@ use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\OtpVerificationController;
 use App\Http\Controllers\Auth\CompleteProfileController;
 use App\Http\Controllers\Auth\AuthFlowController;
+use App\Http\Controllers\Auth\TelegramAuthController;
+
+// Telegram login: guests sign in, signed-in users re-run it to
+// share a verified phone number for posting.
+Route::get('auth/telegram', [TelegramAuthController::class, 'redirect'])
+    ->middleware('throttle:api-auth')
+    ->name('auth.telegram');
+
+Route::get('auth/telegram/callback', [TelegramAuthController::class, 'callback'])
+    ->middleware('throttle:api-auth')
+    ->name('auth.telegram.callback');
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
@@ -69,12 +80,13 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:otp-verify')
         ->name('otp.confirm');
 
+    // No otp.verified here: a Telegram user who declined the phone
+    // share lands on this page to re-ask, before any contact is
+    // verified.
     Route::get('complete-profile', [CompleteProfileController::class, 'show'])
-        ->middleware('otp.verified')
         ->name('profile.complete');
 
     Route::post('complete-profile', [CompleteProfileController::class, 'update'])
-        ->middleware('otp.verified')
         ->name('profile.complete.update');
 
     Route::get('verify-email', EmailVerificationPromptController::class)

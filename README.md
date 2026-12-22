@@ -34,26 +34,56 @@ That only repairs image rows pointing at missing files; it does not
 duplicate products. For a clean start use
 `php artisan migrate:fresh --seed`.
 
-## Accounts and OTP verification
+## Accounts: Telegram first, email fallback
 
-Auth follows the Airbnb/Uber pattern: one "Log in or sign up" screen
-with Phone | Email tabs (phone first, last used tab remembered).
-Enter an identifier, then existing accounts get a password step with
-an OTP "try another way" option, and new accounts verify an OTP code
-first, set a password, and only then are asked for name and the other
-identifier on a skippable complete-profile page. Posting an item
-requires name and phone. Minimal signup means `name` and `email` can
-be null until profile completion.
+**Continue with Telegram** is the primary sign-in. It uses Telegram
+OpenID Connect (scopes `openid profile phone`), so Telegram confirms
+the user's name, username, photo and, with their consent, their
+verified phone number. No password and no code to type. The
+Telegram profile picture, when set, becomes the account avatar
+(header, sidebar, seller card, API `avatar_url`), refreshed on
+each login; a user-set avatar wins and initials are the fallback. A verified
+phone matching an existing account links Telegram to that account
+instead of creating a duplicate. Declining the phone share still
+creates the account for browsing; posting requires a verified phone
+and re-asks through Telegram. Passwords are optional for Telegram
+accounts and can be set later in settings.
 
-New accounts verify with a 6-digit one-time code sent by email or SMS
-(Ethiopian numbers: Ethio Telecom 09, Safaricom 07, also accepted as
-+251). Codes expire in 10 minutes, allow 5 attempts, and can be resent
-after 60 seconds. Either channel verified is enough to post items,
-open the dashboard, and use settings. Browsing stays public.
+Email is the fallback and recovery path (Telegram returns no email):
+one email address first, existing accounts get a password step with
+an email-code "try another way" option, new accounts verify a
+6-digit email code first, set a password, then complete their
+profile. Email codes expire in 10 minutes, allow 5 attempts, and
+can be resent after 60 seconds. Browsing stays public.
 
-With the default local settings no provider account is needed: email
-uses the `log` mailer and SMS uses the `log` driver, so codes are
-written to `storage/logs/laravel.log`.
+### Telegram bot setup (production)
+
+The bot already exists: **ET COM**,
+[@etcom_market_bot](https://t.me/etcom_market_bot). In @BotFather
+its Login Widget is set to OpenID Connect Login (OAuth 2.0) with
+the default RS256 signing algorithm, and a Client ID and Secret
+exist there. Redirect URIs and Trusted Origins are still empty
+because the production domain is not decided yet. Once it is:
+
+1. Open @BotFather, select @etcom_market_bot, then **Login Widget**.
+2. Add the redirect URI `https://<domain>/auth/telegram/callback`
+   and the trusted origin `https://<domain>`. Telegram only
+   redirects to registered HTTPS URLs.
+3. Copy the Client ID and Client Secret shown there into `.env`
+   (the bot token is only needed later, for bot messaging):
+
+```env
+TELEGRAM_CLIENT_ID=<client id from BotFather>
+TELEGRAM_CLIENT_SECRET=<client secret from BotFather>
+# TELEGRAM_REDIRECT_URI=https://yourdomain.com/auth/telegram/callback
+```
+
+Never commit real values. `.env.example` only contains empty values.
+
+Local development needs no bot: with the Telegram values empty and
+`APP_ENV=local`, Continue with Telegram uses a guarded fake dev
+login (local environment only), and email codes use the `log`
+mailer, written to `storage/logs/laravel.log`.
 
 ### Email codes with Brevo (free tier)
 
@@ -70,29 +100,12 @@ MAIL_PASSWORD=<your Brevo SMTP key>
 MAIL_FROM_ADDRESS=<a sender verified in Brevo>
 ```
 
-### SMS codes with AfroMessage
-
-AfroMessage is the Ethiopian SMS provider used here. The Beta Tester
-plan is free for testing (codes only go to verified contacts). Going
-to production needs an Ethiopian business license and a contract with
-AfroMessage; after that SMS is charged per message. Sign up at
-afromessage.com, copy your API token, then set in `.env`:
-
-```env
-SMS_DRIVER=afromessage
-AFROMESSAGE_TOKEN=<your AfroMessage API token>
-AFROMESSAGE_SENDER_ID=<optional approved sender name>
-```
-
-Never commit real keys. `.env.example` only contains empty values.
-SMSHub (smshub.et, no business license, Fayda ID) is a possible
-future SMS driver; it is not implemented yet.
-
 ## API
 
-Sanctum token API under `/api/v1`: register, login by email or phone,
-OTP send/verify, current user, logout, and public products and
-categories.
+Sanctum token API under `/api/v1`: Telegram login
+(`POST /auth/telegram` with a Telegram ID token), email register and
+login, email OTP send/verify, current user, logout, and public
+products and categories.
 
 - Human-readable docs: [docs/API.md](docs/API.md)
 - OpenAPI 3 spec: [docs/openapi.yaml](docs/openapi.yaml)
@@ -260,7 +273,7 @@ Locally keep `IMAGE_DISK=public` and run `php artisan storage:link`.
 
 ### Rate limits on email and OTP
 
-Email and SMS sends cost money and attract abuse, so they are capped:
+Email sends cost money and attract abuse, so they are capped:
 OTP send 5 per user per hour, 10 per day, 5 per destination per
 hour, plus per-IP route throttles; OTP verify 10/minute; password
 reset 3/hour per email and 10/hour per IP; email verification

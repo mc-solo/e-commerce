@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -25,6 +26,9 @@ class User extends Authenticatable
         'email',
         'password',
         'phone_number',
+        'telegram_id',
+        'telegram_username',
+        'telegram_photo_url',
         'avatarUrl',
         'total_items_posted_so_far',
     ];
@@ -49,6 +53,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
+            'telegram_linked_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -59,6 +64,22 @@ class User extends Authenticatable
     {
         return $this->hasMany(Product::class);
     }
+    /**
+     * Display avatar: a user-set avatar wins, otherwise the
+     * Telegram profile picture. Null means show initials.
+     */
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(
+            fn () => $this->attributes['avatarUrl'] ?? $this->telegram_photo_url
+        );
+    }
+
+    public function hasPassword(): bool
+    {
+        return filled($this->password);
+    }
+
     /**
      * Either a verified email or a verified phone number is enough
      * to use the protected parts of the marketplace.

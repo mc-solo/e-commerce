@@ -97,13 +97,13 @@ class ProductController extends Controller
      * Create a listing (auth, multipart). Max 6 images, each max
      * 4 MB. Clients should compress first: long edge 1600px,
      * WebP quality 0.82. Server makes 400/800/1600 WebP variants
-     * on the queue. Posting needs name plus phone on the account.
+     * on the queue. Posting needs a name plus a verified phone (shared through Telegram).
      */
     public function store(Request $request): JsonResponse
     {
         if (! ProductPosting::canPost($request->user())) {
             return response()->json([
-                'message' => 'Add your name and phone number before posting an item, so buyers can reach you.',
+                'message' => 'Add your name and share your phone number with Telegram before posting an item, so buyers can reach you.',
                 'code' => 'profile_incomplete',
             ], 422);
         }

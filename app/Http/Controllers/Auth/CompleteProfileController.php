@@ -21,6 +21,7 @@ class CompleteProfileController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'phoneNumber' => $user->phone_number,
+            'phoneVerified' => $user->phone_verified_at !== null,
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -49,8 +50,8 @@ class CompleteProfileController extends Controller
             'email.unique' => 'This email is already registered to another account.',
         ]);
 
-        $email = $validated['email'] ?? null;
-        $phone = $normalizedPhone;
+        $email = $request->has('email') ? ($validated['email'] ?? null) : $user->email;
+        $phone = $request->has('phone_number') ? $normalizedPhone : $user->phone_number;
 
         // Changing a contact resets its verification; the other verified
         // channel keeps the account usable in the meantime.

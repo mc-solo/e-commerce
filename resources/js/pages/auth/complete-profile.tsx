@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { BadgeCheck, LoaderCircle, Send } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
@@ -12,10 +12,11 @@ interface CompleteProfileProps {
     name: string | null;
     email: string | null;
     phoneNumber: string | null;
+    phoneVerified?: boolean;
     status?: string;
 }
 
-export default function CompleteProfile({ name, email, phoneNumber, status }: CompleteProfileProps) {
+export default function CompleteProfile({ name, email, phoneNumber, phoneVerified = false, status }: CompleteProfileProps) {
     const { data, setData, post, processing, errors } = useForm({
         name: name ?? '',
         email: email ?? '',
@@ -52,28 +53,25 @@ export default function CompleteProfile({ name, email, phoneNumber, status }: Co
                         <InputError message={errors.name} />
                     </div>
 
-                    {!phoneNumber && (
+                    {phoneVerified ? (
+                        <div className="bg-muted flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm">
+                            <BadgeCheck className="h-4 w-4 shrink-0 text-green-600" />
+                            <span>
+                                Phone verified{phoneNumber ? `: ${phoneNumber}` : ''}. Buyers can reach you when you post.
+                            </span>
+                        </div>
+                    ) : (
                         <div className="grid gap-2">
-                            <Label htmlFor="phone_number">Phone number</Label>
-                            <div className="relative">
-                                <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium">
-                                    +251
-                                </span>
-                                <Input
-                                    id="phone_number"
-                                    type="tel"
-                                    inputMode="tel"
-                                    tabIndex={2}
-                                    autoComplete="tel"
-                                    value={data.phone_number}
-                                    onChange={(e) => setData('phone_number', e.target.value)}
-                                    disabled={processing}
-                                    placeholder="912 345 678"
-                                    className="pl-14"
-                                />
-                            </div>
-                            <p className="text-muted-foreground text-sm">Needed before you can post an item, so buyers can call you.</p>
-                            <InputError message={errors.phone_number} />
+                            <Label>Phone number</Label>
+                            <Button asChild className="h-11 w-full bg-[#229ED9] text-white hover:bg-[#1b8ac2]">
+                                <a href={route('auth.telegram')}>
+                                    <Send className="h-4 w-4" />
+                                    Share phone number with Telegram
+                                </a>
+                            </Button>
+                            <p className="text-muted-foreground text-sm">
+                                Needed before you can post an item, so buyers can call you. Telegram confirms the number, no code to type.
+                            </p>
                         </div>
                     )}
 

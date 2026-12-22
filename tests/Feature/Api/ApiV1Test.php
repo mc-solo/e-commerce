@@ -101,31 +101,14 @@ test('api otp email flow verifies the user', function () {
         ->assertJsonPath('data.user.is_verified', true);
 });
 
-test('api otp sms flow sends through afromessage', function () {
-    config([
-        'services.sms.driver' => 'afromessage',
-        'services.sms.afromessage.token' => 'test-token',
-    ]);
-    Http::fake(['api.afromessage.com/*' => Http::response(['acknowledge' => 'success'], 200)]);
-
-    $user = User::factory()->unverified()->create([
-        'phone_number' => '+251912345678',
-        'phone_verified_at' => null,
-    ]);
+test('api otp send rejects non-email channels', function () {
+    $user = User::factory()->unverified()->create(['phone_verified_at' => null]);
     $token = $user->createToken('api')->plainTextToken;
 
     $this->withToken($token)
-        ->postJson('/api/v1/auth/otp/send', ['channel' => 'sms'])
-        ->assertOk();
-
-    $message = Http::recorded()[0][0]['message'];
-    preg_match('/code is (\d{6})/', $message, $matches);
-
-    $this->withToken($token)
-        ->postJson('/api/v1/auth/otp/verify', ['code' => $matches[1]])
-        ->assertOk()
-        ->assertJsonPath('data.channel', 'sms')
-        ->assertJsonPath('data.user.is_verified', true);
+        ->postJson('/api/v1/auth/otp/send', ['channel' => 'phone'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('channel');
 });
 
 test('api products list supports search, category filter and pagination meta', function () {

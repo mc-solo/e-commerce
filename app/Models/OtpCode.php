@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OtpCode extends Model
 {
+    // Email is the only code channel. Phone numbers are verified
+    // through Telegram login instead.
     public const CHANNEL_EMAIL = 'email';
-
-    public const CHANNEL_SMS = 'sms';
 
     protected $fillable = [
         'user_id',

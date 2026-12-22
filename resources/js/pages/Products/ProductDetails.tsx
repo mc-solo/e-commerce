@@ -1,4 +1,5 @@
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import {
@@ -44,6 +45,7 @@ interface ProductDetail {
     is_owner: boolean;
     seller: {
         name: string | null;
+        avatar_url: string | null;
         phone_number: string | null;
         member_since: string | null;
         listings_count: number;
@@ -275,9 +277,12 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                             </div>
 
                             <div className="border-border mt-5 flex items-center gap-3 border-t pt-5">
-                                <div className="bg-primary text-primary-foreground flex h-12 w-12 shrink-0 items-center justify-center rounded-full font-semibold">
-                                    {initials(product.seller.name)}
-                                </div>
+                                <Avatar className="h-12 w-12 shrink-0">
+                                    <AvatarImage src={product.seller.avatar_url ?? undefined} alt={product.seller.name || 'ET COM seller'} />
+                                    <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
+                                        {initials(product.seller.name)}
+                                    </AvatarFallback>
+                                </Avatar>
                                 <div className="min-w-0">
                                     <p className="flex items-center gap-1.5 font-semibold">
                                         <span className="truncate">{product.seller.name || 'ET COM seller'}</span>

@@ -71,7 +71,7 @@ class ProductController extends Controller
                 'images',
                 'subcategory:id,category_id,name,slug',
                 'subcategory.category:id,name,slug',
-                'user:id,name,email,phone_number,email_verified_at,phone_verified_at,created_at',
+                'user:id,name,email,phone_number,email_verified_at,phone_verified_at,created_at,avatarUrl,telegram_photo_url',
             ]);
 
             $seller = $product->user;
@@ -100,6 +100,7 @@ class ProductController extends Controller
                 'posted_ago' => $product->created_at?->diffForHumans(),
                 'seller' => [
                     'name' => $seller?->name,
+                    'avatar_url' => $seller?->avatar_url,
                     'phone_number' => $seller?->phone_number,
                     'member_since' => $seller?->created_at?->format('Y'),
                     'listings_count' => $seller ? Product::where('user_id', $seller->id)->where('is_active', true)->count() : 0,

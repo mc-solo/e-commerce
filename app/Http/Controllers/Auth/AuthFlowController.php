@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Otp\OtpException;
 use App\Services\Otp\OtpService;
-use App\Support\EthiopianPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,10 +15,11 @@ use Illuminate\Validation\Rules;
 use Spatie\Permission\Models\Role;
 
 /**
- * Airbnb/Uber style combined auth: one identifier first, then the
- * flow branches. Existing account: password, or OTP login via
- * "Try another way". New account: OTP first, account is created
- * only after the code is verified, then set a password.
+ * Email fallback auth: one email address first, then the flow
+ * branches. Existing account: password, or email code login via
+ * "Try another way". New account: email code first, account is
+ * created only after the code is verified, then set a password.
+ * Telegram login is the primary path (TelegramAuthController).
  */
 class AuthFlowController extends Controller
 {
@@ -29,28 +29,28 @@ class AuthFlowController extends Controller
 
     public function identifierCheck(Request $request): JsonResponse
     {
-        [$channel, $destination] = $this->resolveIdentifier($request);
+        $destination = $this->resolveIdentifier($request);
 
         return response()->json([
-            'exists' => $this->findUser($channel, $destination) !== null,
-            'channel' => $channel,
-            'masked_destination' => self::mask($channel, $destination),
+            'exists' => $this->findUser($destination) !== null,
+            'channel' => 'email',
+            'masked_destination' => self::mask($destination),
         ]);
     }
 
     public function otpStart(Request $request): JsonResponse
     {
-        [$channel, $destination] = $this->resolveIdentifier($request);
-        $exists = $this->findUser($channel, $destination) !== null;
+        $destination = $this->resolveIdentifier($request);
+        $exists = $this->findUser($destination) !== null;
 
         try {
-            $this->otpService->sendToIdentifier($channel, $destination, $exists ? 'login' : 'register');
+            $this->otpService->sendToIdentifier($destination, $exists ? 'login' : 'register');
         } catch (OtpException $e) {
             return response()->json(['message' => $e->getMessage()], $e->getCode() === 429 ? 429 : 422);
         }
 
         $request->session()->put('auth_flow', [
-            'channel' => $channel,
+            'channel' => 'email',
             'destination' => $destination,
             'exists' => $exists,
             'otp_verified' => false,
@@ -58,8 +58,8 @@ class AuthFlowController extends Controller
 
         return response()->json([
             'exists' => $exists,
-            'channel' => $channel,
-            'masked_destination' => self::mask($channel, $destination),
+            'channel' => 'email',
+            'masked_destination' => self::mask($destination),
             'resend_after_seconds' => OtpService::RESEND_COOLDOWN_SECONDS,
         ]);
     }
@@ -73,24 +73,20 @@ class AuthFlowController extends Controller
         $flow = $request->session()->get('auth_flow');
 
         if (! $flow) {
-            return response()->json(['message' => 'Start again with your phone number or email.'], 422);
+            return response()->json(['message' => 'Start again with your email address.'], 422);
         }
 
         try {
-            $this->otpService->verifyIdentifierCode($flow['channel'], $flow['destination'], $validated['code']);
+            $this->otpService->verifyIdentifierCode($flow['destination'], $validated['code']);
         } catch (OtpException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        $user = $this->findUser($flow['channel'], $flow['destination']);
+        $user = $this->findUser($flow['destination']);
 
         if ($user) {
-            // Passwordless login. The code also proves the contact.
-            if ($flow['channel'] === 'phone') {
-                $user->forceFill(['phone_verified_at' => now()])->save();
-            } else {
-                $user->forceFill(['email_verified_at' => now()])->save();
-            }
+            // Passwordless login. The code also proves the email.
+            $user->forceFill(['email_verified_at' => now()])->save();
 
             Auth::login($user, remember: true);
             $request->session()->forget('auth_flow');
@@ -120,22 +116,18 @@ class AuthFlowController extends Controller
             return response()->json(['message' => 'Verify your code first, then set a password.'], 422);
         }
 
-        if ($this->findUser($flow['channel'], $flow['destination'])) {
+        if ($this->findUser($flow['destination'])) {
             return response()->json(['message' => 'This account already exists. Log in instead.'], 422);
         }
 
         $user = User::create([
             'name' => null,
-            'email' => $flow['channel'] === 'email' ? $flow['destination'] : null,
-            'phone_number' => $flow['channel'] === 'phone' ? $flow['destination'] : null,
+            'email' => $flow['destination'],
+            'phone_number' => null,
             'password' => Hash::make($validated['password']),
         ]);
 
-        if ($flow['channel'] === 'phone') {
-            $user->forceFill(['phone_verified_at' => now()])->save();
-        } else {
-            $user->forceFill(['email_verified_at' => now()])->save();
-        }
+        $user->forceFill(['email_verified_at' => now()])->save();
 
         if (Role::where('name', 'user')->exists()) {
             $user->assignRole('user');
@@ -152,31 +144,17 @@ class AuthFlowController extends Controller
     }
 
     /**
-     * @return array{0: string, 1: string} channel (phone|email), normalized destination
+     * Email is the only identifier here. A channel field is still
+     * accepted for older clients, but only "email" is valid now.
      */
-    private function resolveIdentifier(Request $request): array
+    private function resolveIdentifier(Request $request): string
     {
         $validated = $request->validate([
-            'channel' => ['required', Rule::in(['phone', 'email'])],
+            'channel' => ['nullable', Rule::in(['email'])],
             'identifier' => ['required', 'string', 'max:255'],
         ]);
 
-        $channel = $validated['channel'];
-        $identifier = trim($validated['identifier']);
-
-        if ($channel === 'phone') {
-            $phone = EthiopianPhone::normalize($identifier);
-
-            if ($phone === null) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
-                    'identifier' => EthiopianPhone::ERROR_MESSAGE,
-                ]);
-            }
-
-            return [$channel, $phone];
-        }
-
-        $email = strtolower($identifier);
+        $email = strtolower(trim($validated['identifier']));
 
         if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw \Illuminate\Validation\ValidationException::withMessages([
@@ -184,32 +162,25 @@ class AuthFlowController extends Controller
             ]);
         }
 
-        return [$channel, $email];
+        return $email;
     }
 
-    private function findUser(string $channel, string $destination): ?User
+    private function findUser(string $destination): ?User
     {
-        return $channel === 'phone'
-            ? User::where('phone_number', $destination)->first()
-            : User::where('email', $destination)->first();
+        return User::where('email', $destination)->first();
     }
 
     private function afterAuthUrl(User $user): string
     {
-        if (empty($user->name) || empty($user->email) || empty($user->phone_number)) {
+        if (empty($user->name) || empty($user->phone_verified_at)) {
             return route('profile.complete');
         }
 
         return route('home');
     }
 
-    public static function mask(string $channel, string $destination): string
+    public static function mask(string $destination): string
     {
-        if ($channel === 'phone') {
-            // +251912345678 -> +251 91 ••• ••78
-            return substr($destination, 0, 4).' '.substr($destination, 4, 2).' ••• ••'.substr($destination, -2);
-        }
-
         [$name, $domain] = array_pad(explode('@', $destination, 2), 2, '');
 
         return substr($name, 0, 1).'•••@'.$domain;
