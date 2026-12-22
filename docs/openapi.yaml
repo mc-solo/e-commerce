@@ -4,7 +4,8 @@ info:
   version: 1.0.0
   description: |
     Marketplace API for ET COM (እጅ በእጅ). Public product browsing plus
-    Sanctum token auth with email/SMS one-time code verification.
+    Sanctum token auth. Telegram login (OpenID Connect, verified phone)
+    is primary; email plus one-time code is the fallback.
     Ethiopian phone numbers (09 Ethio Telecom, 07 Safaricom) are accepted
     in local or +251 format and stored normalized as +2519xxxxxxxx.
 servers:
@@ -13,6 +14,37 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /auth/telegram:
+    post:
+      summary: Log in with a Telegram ID token
+      description: |
+        The client obtains the ID token from Telegram's native login
+        SDK or the web OIDC flow (scopes openid profile phone). The
+        server verifies the signature against Telegram's JWKS plus
+        iss, aud and exp, then matches by Telegram ID, links by
+        verified phone to an existing account, or creates a new
+        account. Returns a Sanctum token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_token]
+              properties:
+                id_token: { type: string, description: Telegram OIDC ID token (JWT) }
+      responses:
+        '200':
+          description: Logged in or account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /auth/register:
     post:
       summary: Register a new account
@@ -36,7 +68,7 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
   /auth/identifier-check:
     post:
-      summary: Check whether a phone or email identifier has an account
+      summary: Check whether an email identifier has an account
       security: []
       requestBody:
         required: true
@@ -56,15 +88,15 @@ paths:
                     type: object
                     properties:
                       exists: { type: boolean }
-                      channel: { type: string, enum: [phone, email] }
-                      masked_destination: { type: string, example: '+251 91 ••• ••78' }
+                      channel: { type: string, enum: [email] }
+                      masked_destination: { type: string, example: 'a•••@example.com' }
         '422':
           $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /auth/otp/start:
     post:
-      summary: Send an OTP code to a phone or email identifier (login or signup)
+      summary: Send an email OTP code (login or signup)
       security: []
       requestBody:
         required: true
@@ -81,7 +113,7 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
   /auth/otp/login:
     post:
-      summary: Passwordless OTP login, or create account for a new identifier with password
+      summary: Passwordless email OTP login, or create account for a new email with password
       security: []
       requestBody:
         required: true
@@ -89,10 +121,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [channel, identifier, code]
+              required: [identifier, code]
               properties:
-                channel: { type: string, enum: [phone, email] }
-                identifier: { type: string, example: '0912 345 678' }
+                channel: { type: string, enum: [email], description: Optional, older clients only }
+                identifier: { type: string, format: email, example: 'abebe@example.com' }
                 code: { type: string, example: '123456' }
                 password: { type: string, description: Required only when creating a new account }
       responses:
@@ -183,21 +215,21 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
   /auth/otp/send:
     post:
-      summary: Send a 6-digit verification code by email or SMS
+      summary: Send a 6-digit verification code by email
       description: |
         Code expires in 10 minutes, allows 5 attempts, single use.
-        Resend cooldown is 60 seconds per channel.
+        Resend cooldown is 60 seconds.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [channel]
               properties:
                 channel:
                   type: string
-                  enum: [email, sms]
+                  enum: [email]
+                  description: Optional, older clients only
       responses:
         '200':
           description: Code sent
@@ -214,7 +246,7 @@ paths:
                     properties:
                       channel:
                         type: string
-                        enum: [email, sms]
+                        enum: [email]
                       expires_in_minutes:
                         type: integer
                         example: 10
@@ -228,8 +260,9 @@ paths:
     post:
       summary: Verify a one-time code
       description: |
-        Email codes set email_verified_at, SMS codes set
-        phone_verified_at. Either makes is_verified true.
+        Email codes set email_verified_at, which makes
+        is_verified true. Phone numbers are verified through
+        Telegram login instead.
       requestBody:
         required: true
         content:
@@ -258,7 +291,7 @@ paths:
                     properties:
                       channel:
                         type: string
-                        enum: [email, sms]
+                        enum: [email]
                       user:
                         $ref: '#/components/schemas/User'
         '401':
@@ -586,21 +619,23 @@ components:
           type: string
     IdentifierRequest:
       type: object
-      required: [channel, identifier]
+      required: [identifier]
       properties:
-        channel: { type: string, enum: [phone, email] }
-        identifier: { type: string, example: '0912 345 678' }
+        channel: { type: string, enum: [email], description: Optional, older clients only }
+        identifier: { type: string, format: email, example: 'abebe@example.com' }
     RegisterRequest:
       type: object
-      description: Minimal signup (channel, identifier, password) or legacy payload (name, email, phone_number, password, password_confirmation)
+      description: Minimal email signup (identifier, password) or legacy payload (name, email, phone_number, password, password_confirmation), email required
       required: [password]
       properties:
         channel:
           type: string
-          enum: [phone, email]
+          enum: [email]
+          description: Optional, older clients only
         identifier:
           type: string
-          example: '0912 345 678'
+          format: email
+          example: 'abebe@example.com'
         name:
           type: string
           nullable: true
@@ -679,6 +714,15 @@ components:
         is_verified:
           type: boolean
           description: True when email or phone is verified
+        telegram_username:
+          type: string
+          nullable: true
+          example: abebe_k
+        telegram_photo_url:
+          type: string
+          nullable: true
+        has_telegram:
+          type: boolean
         created_at:
           type: string
           format: date-time

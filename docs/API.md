@@ -33,7 +33,7 @@ Status codes: `200` ok, `201` created, `401` unauthenticated, `404` not found,
 Rate limits: general API 60/minute per user or IP. Register and login
 10/minute per IP. OTP send 3/minute per user and 20/hour per IP, plus
 service caps of 5 sends per user per hour, 10 per day, and 5 per
-destination (email or phone) per hour. OTP verify 10/minute per user.
+destination (email) per hour. OTP verify 10/minute per user.
 Exceeding a cap returns `429` with a `message`. Password reset and
 email verification resend are throttled the same way on the web.
 
@@ -50,59 +50,82 @@ Accepted everywhere a phone number is taken (spaces and dashes tolerated):
 
 Anything else is rejected with a 422. Phone numbers are unique per account.
 
-## Combined log in or sign up flow
+## Telegram login (primary)
 
-The web app uses one entry screen, and the API mirrors it:
+`POST /auth/telegram` with a Telegram ID token returns a Sanctum
+token. The client obtains the ID token from Telegram's native login
+SDK (Android/iOS) or the web OIDC flow, using scopes
+`openid profile phone`. The server verifies the token signature
+against Telegram's JWKS plus the `iss`, `aud` and `exp` claims
+before trusting it, then matches by Telegram ID, links by verified
+phone number to an existing account, or creates a new account with
+`phone_verified_at` set. Declining the phone share still creates
+the account; posting requires a verified phone. Telegram accounts
+have no password and no email until the user adds them.
 
-1. `POST /auth/identifier-check` with `channel: "phone"` or `"email"`
-   and `identifier`. Returns whether the account `exists` and a
-   `masked_destination` for display, for example `+251 91 ••• ••78`.
+## Email log in or sign up flow (fallback)
+
+1. `POST /auth/identifier-check` with `identifier` (email address).
+   Returns whether the account `exists` and a `masked_destination`
+   for display, for example `a•••@example.com`. A `channel` field is
+   still accepted for older clients, but only `"email"` is valid.
 2. Existing account: `POST /auth/login` with password, or passwordless
    via `POST /auth/otp/start` then `POST /auth/otp/login` with the code.
-3. New account: `POST /auth/otp/start` sends a code to the identifier,
+3. New account: `POST /auth/otp/start` sends a code to the email,
    then `POST /auth/otp/login` with `code` and `password` creates the
-   account already verified. Name and the other identifier are
-   collected afterwards with `PATCH /auth/profile`.
+   account already verified. Name and phone (shared through
+   Telegram) are collected afterwards.
 4. Minimal direct signup is also available: `POST /auth/register` with
-   `channel`, `identifier`, `password` only. The old
-   name/email/phone/password_confirmation payload still works.
-   `name` and `email` may be `null` in user objects.
+   `identifier` (email) and `password` only. The old
+   name/email/phone/password_confirmation payload still works, with
+   email required. `name` and `email` may be `null` in user objects
+   (Telegram accounts).
 
-## OTP verification flow
+## Email OTP verification flow
 
 1. Register or log in, keep the returned token. The user object has
-   `is_verified: false` until verified.
-2. `POST /auth/otp/send` with `channel: "email"` or `channel: "sms"`
-   (SMS needs a phone number on the account).
-3. The user receives a 6-digit code. It expires in 10 minutes, allows
-   5 attempts, works once, and a new code can be requested after 60 seconds.
-4. `POST /auth/otp/verify` with the code. Email codes set `email_verified_at`,
-   SMS codes set `phone_verified_at`. Either one makes `is_verified: true`.
+   `is_verified: false` until a contact is verified.
+2. `POST /auth/otp/send` sends a 6-digit code to the account email.
+   It expires in 10 minutes, allows 5 attempts, works once, and a
+   new code can be requested after 60 seconds.
+3. `POST /auth/otp/verify` with the code sets `email_verified_at`.
+   A verified email or a Telegram-verified phone makes
+   `is_verified: true`.
 
-Email codes are sent through the configured Laravel mailer (Brevo SMTP in
-production, log driver locally). SMS codes go through AfroMessage when
-`SMS_DRIVER=afromessage` and a token is set, otherwise the log driver.
-See the README for provider setup.
+Email codes are sent through the configured Laravel mailer (Brevo
+SMTP in production, log driver locally). See the README for
+provider and Telegram bot setup.
 
 ## Endpoints
+
+### POST /auth/telegram
+
+```json
+{ "id_token": "<telegram-id-token>" }
+```
+
+Response `200`: same `data` shape as register (`user`, `token`,
+`token_type`). The user object includes `telegram_username`,
+`telegram_photo_url` and `has_telegram`. Invalid, expired or
+wrong-audience tokens return 422. Rate limited.
 
 ### POST /auth/identifier-check
 
 ```json
-{ "channel": "phone", "identifier": "0912 345 678" }
+{ "identifier": "abebe@example.com" }
 ```
 
 Response `200`:
-`{ "data": { "exists": true, "channel": "phone", "masked_destination": "+251 91 ••• ••78" } }`.
+`{ "data": { "exists": true, "channel": "email", "masked_destination": "a•••@example.com" } }`.
 Rate limited.
 
 ### POST /auth/otp/start
 
-Sends a code to the identifier, whether or not the account exists yet.
-Rate limited (cooldown, per-destination caps).
+Sends a code to the email address, whether or not the account
+exists yet. Rate limited (cooldown, per-destination caps).
 
 ```json
-{ "channel": "phone", "identifier": "0912 345 678" }
+{ "identifier": "abebe@example.com" }
 ```
 
 ### POST /auth/otp/login
@@ -111,7 +134,7 @@ Passwordless login for an existing account. For a new identifier,
 include `password` and the account is created after the code checks out.
 
 ```json
-{ "channel": "phone", "identifier": "0912 345 678", "code": "123456" }
+{ "identifier": "abebe@example.com", "code": "123456" }
 ```
 
 Response `200`: same `data` shape as register (`user`, `token`, `token_type`).
@@ -128,10 +151,10 @@ contact's verification timestamp.
 
 ### POST /auth/register
 
-Minimal signup, phone or email plus password only:
+Minimal signup, email plus password only:
 
 ```json
-{ "channel": "phone", "identifier": "0912 345 678", "password": "password123" }
+{ "identifier": "abebe@example.com", "password": "password123" }
 ```
 
 Old payload still accepted:
@@ -159,12 +182,15 @@ Response `201`:
       "email_verified_at": null,
       "phone_verified_at": null,
       "is_verified": false,
+      "telegram_username": null,
+      "telegram_photo_url": null,
+      "has_telegram": false,
       "created_at": "2026-12-18T00:00:00+03:00"
     },
     "token": "<sanctum-token>",
     "token_type": "Bearer"
   },
-  "message": "Account created. Verify your email or phone with a one-time code."
+  "message": "Account created. Verify your email with a one-time code."
 }
 ```
 
@@ -191,10 +217,11 @@ Response `200`: `{ "message": "Logged out." }`.
 
 ### POST /auth/otp/send
 
-Authenticated, rate limited.
+Authenticated, rate limited. Sends the code to the account email.
+An optional `channel: "email"` field is accepted for older clients.
 
 ```json
-{ "channel": "sms" }
+{}
 ```
 
 Response `200`:
@@ -202,12 +229,11 @@ Response `200`:
 ```json
 {
   "message": "Verification code sent.",
-  "data": { "channel": "sms", "expires_in_minutes": 10 }
+  "data": { "channel": "email", "expires_in_minutes": 10 }
 }
 ```
 
-Cooldown, missing phone, or provider failure return 422 with an error on
-`channel`.
+Cooldown or a missing email return 422 with an error on `channel`.
 
 ### POST /auth/otp/verify
 
@@ -222,7 +248,7 @@ Response `200`:
 ```json
 {
   "message": "Account verified.",
-  "data": { "channel": "sms", "user": { "...": "...", "is_verified": true } }
+  "data": { "channel": "email", "user": { "...": "...", "is_verified": true } }
 }
 ```
 

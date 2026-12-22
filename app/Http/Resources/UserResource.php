@@ -17,6 +17,9 @@ class UserResource extends JsonResource
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),
             'phone_verified_at' => $this->phone_verified_at?->toIso8601String(),
             'is_verified' => $this->hasVerifiedContact(),
+            'telegram_username' => $this->telegram_username,
+            'telegram_photo_url' => $this->telegram_photo_url,
+            'has_telegram' => $this->telegram_id !== null,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

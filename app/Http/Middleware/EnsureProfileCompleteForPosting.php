@@ -7,8 +7,9 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Posting an item needs a name and a phone number so buyers can
- * reach the seller. Browsing and dashboard are not gated by this.
+ * Posting an item needs a name and a verified phone number so
+ * buyers can reach the seller. The verified number comes from
+ * sharing it through Telegram login. Browsing is not gated.
  */
 class EnsureProfileCompleteForPosting
 {
@@ -16,9 +17,9 @@ class EnsureProfileCompleteForPosting
     {
         $user = $request->user();
 
-        if ($user && (empty($user->name) || empty($user->phone_number))) {
+        if ($user && (empty($user->name) || empty($user->phone_verified_at))) {
             return redirect()->route('profile.complete')
-                ->with('status', 'Add your name and phone number before posting an item, so buyers can reach you.');
+                ->with('status', 'Add your name and share your phone number with Telegram before posting an item, so buyers can reach you.');
         }
 
         return $next($request);

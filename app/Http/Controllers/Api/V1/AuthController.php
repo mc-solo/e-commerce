@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Auth\AuthFlowController;
 use App\Http\Controllers\Controller;
 use App\Services\Auth\RegistrationService;
+use App\Services\Auth\TelegramAuthException;
+use App\Services\Auth\TelegramAuthService;
 use App\Services\Otp\OtpException;
 use App\Services\Otp\OtpService;
 use Illuminate\Validation\Rule;
@@ -30,30 +32,30 @@ class AuthController extends Controller
                 'token' => $user->createToken('api')->plainTextToken,
                 'token_type' => 'Bearer',
             ],
-            'message' => 'Account created. Verify your email or phone with a one-time code.',
+            'message' => 'Account created. Verify your email with a one-time code.',
         ], 201);
     }
 
     public function identifierCheck(Request $request): JsonResponse
     {
-        [$channel, $destination] = $this->resolveIdentifier($request);
+        $destination = $this->resolveIdentifier($request);
 
         return response()->json([
             'data' => [
-                'exists' => $this->findUser($channel, $destination) !== null,
-                'channel' => $channel,
-                'masked_destination' => AuthFlowController::mask($channel, $destination),
+                'exists' => $this->findUser($destination) !== null,
+                'channel' => 'email',
+                'masked_destination' => AuthFlowController::mask($destination),
             ],
         ]);
     }
 
     public function otpStart(Request $request, OtpService $otpService): JsonResponse
     {
-        [$channel, $destination] = $this->resolveIdentifier($request);
-        $exists = $this->findUser($channel, $destination) !== null;
+        $destination = $this->resolveIdentifier($request);
+        $exists = $this->findUser($destination) !== null;
 
         try {
-            $otpService->sendToIdentifier($channel, $destination, $exists ? 'login' : 'register');
+            $otpService->sendToIdentifier($destination, $exists ? 'login' : 'register');
         } catch (OtpException $e) {
             return response()->json(['message' => $e->getMessage()], $e->getCode() === 429 ? 429 : 422);
         }
@@ -61,8 +63,8 @@ class AuthController extends Controller
         return response()->json([
             'data' => [
                 'exists' => $exists,
-                'channel' => $channel,
-                'masked_destination' => AuthFlowController::mask($channel, $destination),
+                'channel' => 'email',
+                'masked_destination' => AuthFlowController::mask($destination),
                 'resend_after_seconds' => OtpService::RESEND_COOLDOWN_SECONDS,
             ],
         ]);
@@ -74,7 +76,7 @@ class AuthController extends Controller
      */
     public function otpLogin(Request $request, OtpService $otpService): JsonResponse
     {
-        [$channel, $destination] = $this->resolveIdentifier($request);
+        $destination = $this->resolveIdentifier($request);
 
         $request->validate([
             'code' => ['required', 'string', 'size:6'],
@@ -82,12 +84,12 @@ class AuthController extends Controller
         ]);
 
         try {
-            $otpService->verifyIdentifierCode($channel, $destination, $request->input('code'));
+            $otpService->verifyIdentifierCode($destination, $request->input('code'));
         } catch (OtpException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        $user = $this->findUser($channel, $destination);
+        $user = $this->findUser($destination);
 
         if (! $user) {
             if (! $request->filled('password')) {
@@ -99,8 +101,8 @@ class AuthController extends Controller
 
             $user = User::create([
                 'name' => null,
-                'email' => $channel === 'email' ? $destination : null,
-                'phone_number' => $channel === 'phone' ? $destination : null,
+                'email' => $destination,
+                'phone_number' => null,
                 'password' => Hash::make($request->input('password')),
             ]);
 
@@ -109,11 +111,7 @@ class AuthController extends Controller
             }
         }
 
-        if ($channel === 'phone') {
-            $user->forceFill(['phone_verified_at' => now()])->save();
-        } else {
-            $user->forceFill(['email_verified_at' => now()])->save();
-        }
+        $user->forceFill(['email_verified_at' => now()])->save();
 
         return response()->json([
             'data' => [
@@ -161,26 +159,15 @@ class AuthController extends Controller
     }
 
     /**
-     * @return array{0: string, 1: string}
+     * Email is the only identifier here. A channel field is still
+     * accepted for older clients, but only "email" is valid now.
      */
-    private function resolveIdentifier(Request $request): array
+    private function resolveIdentifier(Request $request): string
     {
         $validated = $request->validate([
-            'channel' => ['required', Rule::in(['phone', 'email'])],
+            'channel' => ['nullable', Rule::in(['email'])],
             'identifier' => ['required', 'string', 'max:255'],
         ]);
-
-        if ($validated['channel'] === 'phone') {
-            $phone = EthiopianPhone::normalize($validated['identifier']);
-
-            if ($phone === null) {
-                throw ValidationException::withMessages([
-                    'identifier' => [EthiopianPhone::ERROR_MESSAGE],
-                ]);
-            }
-
-            return ['phone', $phone];
-        }
 
         $email = strtolower(trim($validated['identifier']));
 
@@ -190,14 +177,40 @@ class AuthController extends Controller
             ]);
         }
 
-        return ['email', $email];
+        return $email;
     }
 
-    private function findUser(string $channel, string $destination): ?User
+    private function findUser(string $destination): ?User
     {
-        return $channel === 'phone'
-            ? User::where('phone_number', $destination)->first()
-            : User::where('email', $destination)->first();
+        return User::where('email', $destination)->first();
+    }
+
+    /**
+     * Log in with a Telegram ID token (from the native Telegram
+     * login SDK or the web OIDC flow). The token is verified
+     * against Telegram's JWKS before anything in it is trusted.
+     * Returns a Sanctum token, same shape as email login.
+     */
+    public function telegram(Request $request, TelegramAuthService $telegram): JsonResponse
+    {
+        $validated = $request->validate([
+            'id_token' => ['required', 'string'],
+        ]);
+
+        try {
+            $claims = $telegram->verifyIdToken($validated['id_token']);
+            $user = $telegram->userFromClaims($claims);
+        } catch (TelegramAuthException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'data' => [
+                'user' => new UserResource($user),
+                'token' => $user->createToken('api')->plainTextToken,
+                'token_type' => 'Bearer',
+            ],
+        ]);
     }
 
     /**
@@ -227,7 +240,7 @@ class AuthController extends Controller
             ->when($normalizedPhone, fn ($query) => $query->orWhere('phone_number', $normalizedPhone))
             ->first();
 
-        if (! $user || ! Hash::check($request->input('password'), $user->password)) {
+        if (! $user || ! $user->hasPassword() || ! Hash::check($request->input('password'), $user->password)) {
             throw ValidationException::withMessages([
                 'login' => ['These credentials do not match our records.'],
             ]);

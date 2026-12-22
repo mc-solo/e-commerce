@@ -1,8 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, LoaderCircle, Mail, Send } from 'lucide-react';
 import { FormEventHandler, useEffect, useRef, useState } from 'react';
 
-import IdentifierTabs, { AuthChannel } from '@/components/auth/identifier-tabs';
 import PasswordField from '@/components/auth/password-field';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
@@ -15,24 +14,8 @@ import { cn } from '@/lib/utils';
 
 type Step = 'identifier' | 'password' | 'otp' | 'set-password';
 
-const CHANNEL_STORAGE_KEY = 'etcom-auth-channel';
-
-function isValidIdentifier(channel: AuthChannel, value: string): boolean {
-    const trimmed = value.trim();
-    if (channel === 'phone') {
-        const clean = trimmed.replace(/[\s\-()]+/g, '');
-        return /^(\+251|251|0)?[79]\d{8}$/.test(clean);
-    }
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
-}
-
-function identifierError(channel: AuthChannel, value: string): string {
-    if (!value.trim()) {
-        return channel === 'phone' ? 'Enter your phone number.' : 'Enter your email address.';
-    }
-    return channel === 'phone'
-        ? 'Enter a valid Ethiopian number, for example 912 345 678.'
-        : 'Enter a valid email address.';
+function isValidEmail(value: string): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
 async function postJson(url: string, body: Record<string, unknown>): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
@@ -65,8 +48,7 @@ function firstError(data: Record<string, unknown>): string {
     return typeof data.message === 'string' ? data.message : 'Something went wrong. Please try again.';
 }
 
-export default function AuthFlow({ canResetPassword = true }: { canResetPassword?: boolean }) {
-    const [channel, setChannel] = useState<AuthChannel>('phone');
+export default function AuthFlow({ canResetPassword = true, status }: { canResetPassword?: boolean; status?: string }) {
     const [step, setStep] = useState<Step>('identifier');
     const [direction, setDirection] = useState<'forward' | 'back'>('forward');
     const [identifier, setIdentifier] = useState('');
@@ -82,14 +64,6 @@ export default function AuthFlow({ canResetPassword = true }: { canResetPassword
     const passwordForm = useForm({ login: '', password: '', remember: false });
     const setPasswordForm = useForm({ password: '' });
 
-    // Remember the last used tab (Revolut pattern). Never store passwords.
-    useEffect(() => {
-        const saved = window.localStorage.getItem(CHANNEL_STORAGE_KEY);
-        if (saved === 'phone' || saved === 'email') {
-            setChannel(saved);
-        }
-    }, []);
-
     useEffect(() => {
         if (cooldown <= 0) return;
         const timer = setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
@@ -102,10 +76,10 @@ export default function AuthFlow({ canResetPassword = true }: { canResetPassword
         }
     }, [step]);
 
-    const valid = isValidIdentifier(channel, identifier);
+    const valid = isValidEmail(identifier);
     // Only scold after the user typed something and left the field.
-    // An empty field (e.g. right after switching Phone/Email tabs) stays clean:
-    // the disabled Continue button already says what is missing.
+    // An empty field stays clean: the disabled Continue button
+    // already says what is missing.
     const showIdentifierError = touched && identifier.trim().length > 0 && !valid;
 
     const goTo = (next: Step, dir: 'forward' | 'back' = 'forward') => {
@@ -114,15 +88,8 @@ export default function AuthFlow({ canResetPassword = true }: { canResetPassword
         setStep(next);
     };
 
-    const switchChannel = (next: AuthChannel) => {
-        setChannel(next);
-        setIdentifier('');
-        setTouched(false);
-        window.localStorage.setItem(CHANNEL_STORAGE_KEY, next);
-    };
-
     const startOtp = async (): Promise<boolean> => {
-        const result = await postJson(route('auth.otp.start'), { channel, identifier: identifier.trim() });
+        const result = await postJson(route('auth.otp.start'), { identifier: identifier.trim() });
         if (!result.ok) {
             setFlowError(firstError(result.data));
             return false;
@@ -141,7 +108,7 @@ export default function AuthFlow({ canResetPassword = true }: { canResetPassword
         setBusy(true);
         setFlowError(null);
         try {
-            const check = await postJson(route('auth.identifier-check'), { channel, identifier: identifier.trim() });
+            const check = await postJson(route('auth.identifier-check'), { identifier: identifier.trim() });
             if (!check.ok) {
                 setFlowError(firstError(check.data));
                 return;
@@ -236,14 +203,14 @@ export default function AuthFlow({ canResetPassword = true }: { canResetPassword
     const titles: Record<Step, { title: string; description: string }> = {
         identifier: {
             title: 'Log in or sign up',
-            description: channel === 'phone' ? 'Use your phone number to continue' : 'Use your email to continue',
+            description: 'Continue with Telegram, or use your email',
         },
         password: {
             title: 'Welcome back',
             description: `Enter your password for ${maskedDestination || identifier}`,
         },
         otp: {
-            title: exists ? 'Enter your code' : 'Confirm your ' + (channel === 'phone' ? 'number' : 'email'),
+            title: exists ? 'Enter your code' : 'Confirm your email',
             description: `We sent a 6-digit code to ${maskedDestination || identifier}`,
         },
         'set-password': {
@@ -272,36 +239,63 @@ export default function AuthFlow({ canResetPassword = true }: { canResetPassword
                 className={cn('auth-step', direction === 'back' && 'auth-step-back')}
             >
                 {step === 'identifier' && (
-                    <form className="flex flex-col gap-6" onSubmit={continueFromIdentifier} noValidate>
-                        <div
-                            onBlur={() => setTouched(true)}
-                            className={cn(showIdentifierError && '[&_input]:border-destructive')}
-                        >
-                            <IdentifierTabs
-                                channel={channel}
-                                onChannelChange={switchChannel}
-                                identifier={identifier}
-                                onIdentifierChange={setIdentifier}
-                                error={showIdentifierError ? identifierError(channel, identifier) : undefined}
-                                disabled={busy}
-                            />
+                    <div className="flex flex-col gap-6">
+                        {status && <p className="text-center text-sm font-medium text-red-600">{status}</p>}
+
+                        <Button asChild className="h-12 w-full bg-[#229ED9] text-base text-white hover:bg-[#1b8ac2]">
+                            <a href={route('auth.telegram')}>
+                                <Send className="h-5 w-5" />
+                                Continue with Telegram
+                            </a>
+                        </Button>
+                        <p className="text-muted-foreground -mt-3 text-center text-sm">
+                            Fastest way in. Telegram confirms your phone number, no code to type.
+                        </p>
+
+                        <div className="flex items-center gap-3" aria-hidden="true">
+                            <span className="bg-border h-px flex-1" />
+                            <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">or</span>
+                            <span className="bg-border h-px flex-1" />
                         </div>
 
-                        <InputError message={flowError ?? undefined} />
+                        <form className="flex flex-col gap-6" onSubmit={continueFromIdentifier} noValidate>
+                            <div
+                                className={cn('grid gap-2', showIdentifierError && '[&_input]:border-destructive')}
+                                onBlur={() => setTouched(true)}
+                            >
+                                <Label htmlFor="identifier">Email address</Label>
+                                <Input
+                                    id="identifier"
+                                    type="email"
+                                    inputMode="email"
+                                    required
+                                    tabIndex={1}
+                                    autoComplete="email"
+                                    value={identifier}
+                                    onChange={(e) => setIdentifier(e.target.value)}
+                                    disabled={busy}
+                                    placeholder="you@example.com"
+                                />
+                                <InputError message={showIdentifierError ? 'Enter a valid email address.' : undefined} />
+                            </div>
 
-                        <Button
-                            type="submit"
-                            className="sticky bottom-4 h-12 w-full text-base sm:static"
-                            disabled={!valid || busy}
-                        >
-                            {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                            Continue
-                        </Button>
+                            <InputError message={flowError ?? undefined} />
 
-                        <p className="text-muted-foreground text-center text-sm">
-                            New here? We will create your account after verifying your {channel === 'phone' ? 'number' : 'email'}.
-                        </p>
-                    </form>
+                            <Button
+                                type="submit"
+                                variant="outline"
+                                className="sticky bottom-4 h-12 w-full text-base sm:static"
+                                disabled={!valid || busy}
+                            >
+                                {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                                Continue with email
+                            </Button>
+
+                            <p className="text-muted-foreground text-center text-sm">
+                                New here? We will create your account after verifying your email.
+                            </p>
+                        </form>
+                    </div>
                 )}
 
                 {step === 'password' && (
@@ -343,7 +337,7 @@ export default function AuthFlow({ canResetPassword = true }: { canResetPassword
                                 disabled={busy}
                                 className="text-sm font-medium underline-offset-4 hover:underline"
                             >
-                                {busy ? 'Sending code...' : `Try another way: get a code by ${channel === 'phone' ? 'SMS' : 'email'}`}
+                                {busy ? 'Sending code...' : 'Try another way: get a code by email'}
                             </button>
                             <InputError message={flowError ?? undefined} />
                         </div>

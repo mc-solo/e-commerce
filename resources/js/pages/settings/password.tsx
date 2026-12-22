@@ -18,7 +18,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Password() {
+export default function Password({ hasPassword = true }: { hasPassword?: boolean }) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
 
@@ -54,9 +54,17 @@ export default function Password() {
 
             <SettingsLayout>
                 <div className="space-y-6">
-                    <HeadingSmall title="Update password" description="Ensure your account is using a long, random password to stay secure" />
+                    <HeadingSmall
+                        title={hasPassword ? 'Update password' : 'Set a password'}
+                        description={
+                            hasPassword
+                                ? 'Ensure your account is using a long, random password to stay secure'
+                                : 'Optional. A password lets you also log in with your email.'
+                        }
+                    />
 
                     <form onSubmit={updatePassword} className="space-y-6">
+                        {hasPassword && (
                         <div className="grid gap-2">
                             <Label htmlFor="current_password">Current password</Label>
 
@@ -73,6 +81,8 @@ export default function Password() {
 
                             <InputError message={errors.current_password} />
                         </div>
+
+                        )}
 
                         <div className="grid gap-2">
                             <Label htmlFor="password">New password</Label>

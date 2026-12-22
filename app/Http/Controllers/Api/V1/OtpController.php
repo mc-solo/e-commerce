@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
-use App\Models\OtpCode;
 use App\Services\Otp\OtpException;
 use App\Services\Otp\OtpService;
 use Illuminate\Http\JsonResponse;
@@ -21,11 +20,11 @@ class OtpController extends Controller
     public function send(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'channel' => ['required', Rule::in([OtpCode::CHANNEL_EMAIL, OtpCode::CHANNEL_SMS])],
+            'channel' => ['nullable', Rule::in(['email'])],
         ]);
 
         try {
-            $this->otpService->send($request->user(), $validated['channel']);
+            $this->otpService->send($request->user());
         } catch (OtpException $e) {
             if ($e->statusCode === 429) {
                 return response()->json(['message' => $e->getMessage()], 429);
@@ -37,7 +36,7 @@ class OtpController extends Controller
         return response()->json([
             'message' => 'Verification code sent.',
             'data' => [
-                'channel' => $validated['channel'],
+                'channel' => 'email',
                 'expires_in_minutes' => OtpService::EXPIRY_MINUTES,
             ],
         ]);

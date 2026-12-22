@@ -15,9 +15,11 @@ class PasswordController extends Controller
     /**
      * Show the user's password settings page.
      */
-    public function edit(): Response
+    public function edit(Request $request): Response
     {
-        return Inertia::render('settings/password');
+        return Inertia::render('settings/password', [
+            'hasPassword' => $request->user()->hasPassword(),
+        ]);
     }
     public function master_edit(): Response
     {
@@ -33,8 +35,12 @@ class PasswordController extends Controller
      */
     public function update(Request $request): RedirectResponse
     {
+        // Telegram accounts start without a password; setting the
+        // first one does not ask for a current password.
         $validated = $request->validate([
-            'current_password' => ['required', 'current_password'],
+            'current_password' => $request->user()->hasPassword()
+                ? ['required', 'current_password']
+                : ['nullable'],
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 

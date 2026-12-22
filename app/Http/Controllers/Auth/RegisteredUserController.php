@@ -19,8 +19,8 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * Minimal signup: channel (phone|email) + identifier + password.
-     * Name and the other identifier are asked after OTP verification
+     * Minimal email signup: identifier + password. Name and phone
+     * (shared through Telegram) are asked after email verification
      * on the complete-profile page. Old payload still accepted.
      */
     public function store(Request $request, RegistrationService $registration): RedirectResponse

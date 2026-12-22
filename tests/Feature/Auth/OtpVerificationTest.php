@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Services\Otp\OtpException;
 use App\Services\Otp\OtpService;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
 function unverifiedUser(array $attributes = []): User
@@ -22,7 +21,7 @@ function makeOtp(User $user, string $code = '123456', string $channel = 'email',
     return OtpCode::create(array_merge([
         'user_id' => $user->id,
         'channel' => $channel,
-        'destination' => $channel === 'sms' ? $user->phone_number : $user->email,
+        'destination' => $user->email,
         'code_hash' => Hash::make($code),
         'expires_at' => now()->addMinutes(10),
         'attempts' => 0,
@@ -75,7 +74,7 @@ test('email otp is sent hashed and verifying it marks the email verified', funct
     $user = unverifiedUser();
     $sentCode = null;
 
-    app(OtpService::class)->send($user, 'email');
+    app(OtpService::class)->send($user);
 
     Mail::assertSent(OtpCodeMail::class, function (OtpCodeMail $mail) use (&$sentCode) {
         $sentCode = $mail->code;
@@ -95,47 +94,11 @@ test('email otp is sent hashed and verifying it marks the email verified', funct
         ->and($otp->fresh()->consumed_at)->not->toBeNull();
 });
 
-test('sms otp is sent through afromessage and verifying it marks the phone verified', function () {
-    config([
-        'services.sms.driver' => 'afromessage',
-        'services.sms.afromessage.token' => 'test-token',
-        'services.sms.afromessage.sender_id' => 'ETCOM',
-    ]);
-    Http::fake(['api.afromessage.com/*' => Http::response(['acknowledge' => 'success'], 200)]);
+test('email otp send without an email address points to telegram', function () {
+    $user = unverifiedUser(['email' => null]);
 
-    $user = unverifiedUser();
-    app(OtpService::class)->send($user, 'sms');
-
-    Http::assertSent(function ($request) {
-        return $request->url() === 'https://api.afromessage.com/api/send'
-            && $request->hasHeader('Authorization', 'Bearer test-token')
-            && $request['to'] === '+251912345678'
-            && $request['from'] === 'ETCOM'
-            && str_contains($request['message'], 'ET COM verification code is');
-    });
-
-    // Extract the delivered code from the SMS body and verify with it.
-    $message = Http::recorded()[0][0]['message'];
-    preg_match('/code is (\d{6})/', $message, $matches);
-
-    $channel = app(OtpService::class)->verify($user, $matches[1]);
-
-    expect($channel)->toBe('sms')
-        ->and($user->fresh()->phone_verified_at)->not->toBeNull()
-        ->and($user->fresh()->email_verified_at)->toBeNull();
-});
-
-test('sms provider failure does not leave a usable code behind', function () {
-    config([
-        'services.sms.driver' => 'afromessage',
-        'services.sms.afromessage.token' => 'test-token',
-    ]);
-    Http::fake(['api.afromessage.com/*' => Http::response('error', 500)]);
-
-    $user = unverifiedUser();
-
-    expect(fn () => app(OtpService::class)->send($user, 'sms'))
-        ->toThrow(OtpException::class);
+    expect(fn () => app(OtpService::class)->send($user))
+        ->toThrow(OtpException::class, 'Telegram');
     expect(OtpCode::count())->toBe(0);
 });
 
@@ -179,13 +142,13 @@ test('resending within sixty seconds is blocked', function () {
     Mail::fake();
     $user = unverifiedUser();
 
-    app(OtpService::class)->send($user, 'email');
+    app(OtpService::class)->send($user);
 
     expect(fn () => app(OtpService::class)->send($user, 'email'))
         ->toThrow(OtpException::class, 'wait');
 
     $this->travel(61)->seconds();
-    app(OtpService::class)->send($user, 'email');
+    app(OtpService::class)->send($user);
 
     expect(OtpCode::count())->toBe(2);
 });
@@ -238,9 +201,11 @@ test('verify otp page renders and the full http flow verifies the user', functio
         return true;
     });
 
+    // Email is verified; the phone still needs a Telegram share
+    // before posting, so the flow lands on complete-profile.
     $this->actingAs($user)
         ->post('/verify-otp', ['code' => $sentCode])
-        ->assertRedirect(route('home', absolute: false));
+        ->assertRedirect(route('profile.complete', absolute: false));
 
     expect($user->fresh()->email_verified_at)->not->toBeNull();
 });
