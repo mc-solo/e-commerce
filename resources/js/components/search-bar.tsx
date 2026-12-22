@@ -267,7 +267,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                     }}
                     onBlur={() => setTimeout(close, 150)}
                     onKeyDown={onKeyDown}
-                    placeholder="Search products, brands and categories"
+                    placeholder="Search products and brands"
                     className={`border-input bg-background focus:ring-ring w-full rounded-full border pr-20 pl-10 focus:ring-2 focus:outline-none ${
                         large ? 'h-14 text-lg' : 'h-11 text-base'
                     }`}

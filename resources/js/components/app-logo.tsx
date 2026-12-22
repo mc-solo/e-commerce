@@ -1,24 +1,41 @@
 import AppLogoIcon from './app-logo-icon';
-import { cn } from '@/lib/utils';
 
 interface AppLogoProps {
     isCollapsed?: boolean;
+    className?: string;
 }
 
-export default function AppLogo({ isCollapsed = false }: AppLogoProps) {
+/**
+ * ET COM full lockup: orange እ mark, እጅ በእጅ wordmark, ET COM under it.
+ * Owner-supplied brand set in public/brand/. Light wordmark in light mode,
+ * white wordmark in dark mode; the .dark class is set before first paint in
+ * app.blade.php, so the correct version shows with no flash.
+ */
+export default function AppLogo({ isCollapsed = false, className = 'h-10' }: AppLogoProps) {
+    if (isCollapsed) {
+        return (
+            <span className="flex items-center justify-center">
+                <AppLogoIcon className="size-10" />
+                <span className="sr-only">ET COM እጅ በእጅ</span>
+            </span>
+        );
+    }
+
     return (
-        <div className={cn(
-            "flex items-center",
-            isCollapsed ? "justify-center" : "w-full justify-center gap-2"
-        )}>
-            <div className="flex aspect-square size-10 items-center justify-center rounded-md bg-white">
-                <AppLogoIcon className="size-6 fill-current text-black" />
-            </div>
-            {!isCollapsed && (
-                <div className="flex-1 text-center text-sm">
-                    <span className="truncate leading-none font-semibold">ET COM</span>
-                </div>
-            )}
-        </div>
+        <span className="flex items-center">
+            <img
+                src="/brand/logo.svg"
+                alt="ET COM እጅ በእጅ"
+                draggable={false}
+                className={`${className} w-auto select-none dark:hidden`}
+            />
+            <img
+                src="/brand/logo-dark.svg"
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className={`hidden ${className} w-auto select-none dark:block`}
+            />
+        </span>
     );
 }

@@ -10,7 +10,7 @@ export function MobileSidebarTrigger({ onClick, className = '' }: MobileSidebarT
   return (
     <button
       onClick={onClick}
-      className={`fixed top-4 left-4 z-50 bg-sidebar text-sidebar-foreground p-2 rounded-md shadow-md hover:bg-sidebar-accent transition-colors md:hidden ${className}`}
+      className={`border-border bg-background text-foreground hover:bg-accent fixed top-3 left-4 z-[60] flex h-11 w-11 items-center justify-center rounded-full border transition-colors md:hidden ${className}`}
       aria-label="Open menu"
     >
       <Menu className="h-5 w-5" />

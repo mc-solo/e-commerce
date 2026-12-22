@@ -122,7 +122,10 @@ export function AppSidebar() {
                     {/* Main Categories Panel */}
                     <div className={`absolute h-full w-full transform transition-transform duration-100 ease-in-out ${currentSubmenu && state !== 'collapsed' ? '-translate-x-full opacity-0' : 'translate-x-0 opacity-100'
                         }`}>
-                        <SidebarMenu className="mt-10 space-y-3">
+                        {state !== 'collapsed' && (
+                            <p className="text-muted-foreground px-4 pt-6 pb-1 text-[11px] font-semibold tracking-[0.14em] uppercase">Categories</p>
+                        )}
+                        <SidebarMenu className="mt-2 space-y-1 px-2">
                             {categories.map((item) => {
                                 const Icon = getLucideIcon(typeof item.icon === 'string' ? item.icon : undefined, item.name);
                                 const isActive = activeCategoryId !== null && String(item.id) === activeCategoryId;
@@ -143,13 +146,14 @@ export function AppSidebar() {
                                                             className={`hover:bg-accent hover:text-accent-foreground w-full justify-between rounded-md pr-3 transition-all duration-100 ${isActive ? 'bg-accent' : ''
                                                                 }`}
                                                         >
-                                                            <div className="flex items-center gap-4">
+                                                            <div className="flex items-center gap-3">
+                                                                <span aria-hidden="true" className={`h-2 w-2 shrink-0 ${isActive ? 'bg-brand' : 'bg-transparent'}`} />
                                                                 {Icon && (
                                                                     <div className="text-muted-foreground cursor-pointer rounded-sm flex items-center justify-center">
                                                                         <Icon className="h-6 w-6" strokeWidth={1.75} />
                                                                     </div>
                                                                 )}
-                                                                {state !== 'collapsed' && <span className="text-sm">{item.name}</span>}
+                                                                {state !== 'collapsed' && <span className={`text-sm ${isActive ? 'font-semibold' : ''}`}>{item.name}</span>}
                                                             </div>
                                                             {state !== 'collapsed' && (
                                                                 <span
@@ -241,6 +245,7 @@ export function AppSidebar() {
                                                     className={`hover:bg-accent hover:text-accent-foreground w-full rounded-md text-left transition-all duration-200 ${activeSubcategoryId !== null && String(sub.id) === activeSubcategoryId ? 'bg-accent' : ''}`}
                                                 >
                                                     <SidebarMenuButton className="py-2 pr-3 pl-10">
+                                                        <span aria-hidden="true" className={`mr-2 inline-block h-2 w-2 shrink-0 ${activeSubcategoryId !== null && String(sub.id) === activeSubcategoryId ? 'bg-brand' : 'bg-transparent'}`} />
                                                         <span className="text-sm">{sub.name}</span>
                                                     </SidebarMenuButton>
                                                 </button>
