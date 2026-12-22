@@ -131,7 +131,7 @@ export function ProductFilters({ filters, facets }: { filters: FilterState; face
                 <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />
                 Filters
                 {count > 0 && (
-                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-black px-1 text-xs font-semibold text-white dark:bg-white dark:text-black">
+                    <span className="bg-brand inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-black">
                         {count}
                     </span>
                 )}
@@ -271,7 +271,7 @@ export function ProductFilters({ filters, facets }: { filters: FilterState; face
                                         }`}
                                     >
                                         {SORT_LABELS[s] ?? s}
-                                        {draft.sort === s && <span className="h-2 w-2 rounded-full bg-black dark:bg-white" />}
+                                        {draft.sort === s && <span className="bg-brand h-2 w-2" />}
                                     </button>
                                 ))}
                             </div>
@@ -292,7 +292,7 @@ export function ProductFilters({ filters, facets }: { filters: FilterState; face
                                 setOpen(false);
                                 applyFilters(draft);
                             }}
-                            className="min-h-12 flex-1 rounded-full bg-black px-6 text-sm font-semibold text-white transition hover:opacity-90 sm:flex-none sm:px-10 dark:bg-white dark:text-black"
+                            className="bg-brand hover:bg-brand-hover min-h-12 flex-1 rounded-full px-6 text-sm font-semibold text-black transition sm:flex-none sm:px-10"
                         >
                             Show results
                         </button>
@@ -336,7 +336,7 @@ export function ActiveFilterChips({ filters, facets }: { filters: FilterState; f
             {chips.map((chip) => (
                 <span
                     key={chip.key}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-black py-1 pr-2 pl-3.5 text-sm font-medium text-white dark:bg-white dark:text-black"
+                    className="border-border bg-background inline-flex min-h-9 items-center gap-1.5 rounded-full border py-1 pr-2 pl-3.5 text-sm font-medium"
                 >
                     {chip.label}
                     <button

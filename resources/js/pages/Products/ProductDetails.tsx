@@ -153,7 +153,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                     {/* Gallery + description */}
                     <div>
                         <div
-                            className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-gray-100 dark:bg-gray-800"
+                            className="border-border group relative aspect-[4/3] overflow-hidden rounded-2xl border bg-neutral-100 dark:bg-neutral-900"
                             onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
                             onTouchEnd={(e) => {
                                 if (touchX === null) return;
@@ -203,7 +203,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                         type="button"
                                         onClick={() => setIndex(i)}
                                         aria-label={`Image ${i + 1}`}
-                                        className={`h-16 w-20 shrink-0 overflow-hidden rounded-lg ring-2 transition ${i === index ? 'ring-primary' : 'ring-transparent opacity-70 hover:opacity-100'}`}
+                                        className={`h-16 w-20 shrink-0 overflow-hidden rounded-xl ring-2 transition ${i === index ? 'ring-brand' : 'ring-transparent opacity-70 hover:opacity-100'}`}
                                     >
                                         <img src={image.thumb_url || image.medium_url || '/headPhones.jpg'} alt="" className="h-full w-full object-cover" loading="lazy" />
                                     </button>
@@ -211,7 +211,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                             </div>
                         )}
 
-                        <h1 className="mt-6 text-2xl font-bold tracking-tight md:text-3xl">{product.title}</h1>
+                        <h1 className="mt-6 text-3xl leading-[1.05] font-semibold tracking-[-0.03em] md:text-4xl">{product.title}</h1>
                         <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                             {product.location && (
                                 <span className="inline-flex items-center gap-1">
@@ -223,18 +223,18 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
 
                         {product.description && (
                             <section className="mt-8">
-                                <h2 className="text-lg font-semibold">Description</h2>
-                                <p className="text-foreground/85 mt-2 leading-relaxed whitespace-pre-line">{product.description}</p>
+                                <h2 className="text-xl font-semibold tracking-tight">Description</h2>
+                                <p className="text-muted-foreground mt-2 text-base leading-[1.6] whitespace-pre-line">{product.description}</p>
                             </section>
                         )}
 
                         {specs.length > 0 && (
                             <section className="mt-8">
-                                <h2 className="text-lg font-semibold">Details</h2>
+                                <h2 className="text-xl font-semibold tracking-tight">Details</h2>
                                 <dl className="border-border mt-3 grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl border p-4 sm:grid-cols-3">
                                     {specs.map(([label, value]) => (
                                         <div key={label}>
-                                            <dt className="text-muted-foreground text-xs tracking-wide uppercase">{label}</dt>
+                                            <dt className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">{label}</dt>
                                             <dd className="mt-0.5 font-medium">{value}</dd>
                                         </div>
                                     ))}
@@ -245,9 +245,9 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
 
                     {/* Seller card */}
                     <aside className="lg:sticky lg:top-24 lg:self-start">
-                        <div className="border-border bg-card rounded-2xl border p-5 shadow-sm">
+                        <div className="border-border bg-card rounded-2xl border p-5">
                             <div className="flex items-start justify-between gap-3">
-                                <p className="text-3xl font-bold tracking-tight">{formatPrice(product.price)}</p>
+                                <p className="text-brand-text text-[32px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{formatPrice(product.price)}</p>
                                 <div className="flex gap-1">
                                     <button
                                         type="button"
@@ -299,7 +299,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                 <div className="mt-5 grid grid-cols-2 gap-2">
                                     <Link
                                         href={`/products/${product.slug}/edit`}
-                                        className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-h-12 items-center justify-center gap-2 rounded-full font-medium transition"
+                                        className="bg-primary text-primary-foreground hover:bg-brand-hover inline-flex min-h-12 items-center justify-center gap-2 rounded-full font-semibold transition"
                                     >
                                         <Pencil className="h-4 w-4" /> Edit
                                     </Link>
@@ -319,7 +319,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                 <div className="mt-5 space-y-2">
                                     <a
                                         href={`tel:${phone}`}
-                                        className="bg-primary text-primary-foreground hover:bg-primary/90 flex min-h-12 items-center justify-center gap-2 rounded-full font-semibold transition"
+                                        className="bg-primary text-primary-foreground hover:bg-brand-hover flex min-h-12 items-center justify-center gap-2 rounded-full font-semibold transition"
                                     >
                                         <Phone className="h-5 w-5" /> Call seller
                                     </a>
@@ -359,7 +359,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
             {/* Mobile sticky bar */}
             {!product.is_owner && phone && (
                 <div className="border-border bg-background/95 fixed right-0 bottom-0 left-0 z-40 flex items-center gap-3 border-t px-4 py-3 backdrop-blur lg:hidden">
-                    <p className="text-lg font-bold whitespace-nowrap">{formatPrice(product.price)}</p>
+                    <p className="text-brand-text text-lg font-semibold whitespace-nowrap tabular-nums">{formatPrice(product.price)}</p>
                     <a
                         href={`tel:${phone}`}
                         className="bg-primary text-primary-foreground flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full font-semibold"

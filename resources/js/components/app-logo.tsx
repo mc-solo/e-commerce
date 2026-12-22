@@ -11,12 +11,11 @@ export default function AppLogo({ isCollapsed = false }: AppLogoProps) {
             "flex items-center",
             isCollapsed ? "justify-center" : "w-full justify-center gap-2"
         )}>
-            <div className="flex aspect-square size-10 items-center justify-center rounded-md bg-white">
-                <AppLogoIcon className="size-6 fill-current text-black" />
-            </div>
+            <AppLogoIcon className="size-10 shrink-0" />
             {!isCollapsed && (
-                <div className="flex-1 text-center text-sm">
-                    <span className="truncate leading-none font-semibold">ET COM</span>
+                <div className="flex-1 text-left">
+                    <span className="block truncate leading-none font-semibold tracking-tight">ET COM</span>
+                    <span className="text-muted-foreground mt-1 block text-[11px] leading-none font-medium tracking-[0.14em] uppercase">እጅ በእጅ</span>
                 </div>
             )}
         </div>

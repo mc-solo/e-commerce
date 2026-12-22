@@ -10,11 +10,11 @@ export default function AppLogoIcon({ className }: { className?: string }) {
         <span
             aria-hidden="true"
             className={cn(
-                'inline-flex aspect-square items-center justify-center rounded-xl bg-black',
+                'bg-brand inline-flex aspect-square items-center justify-center rounded-xl',
                 className,
             )}
         >
-            <Store className="h-[68%] w-[68%] text-white" strokeWidth={2} />
+            <Store className="h-[68%] w-[68%] text-black" strokeWidth={2.25} />
         </span>
     );
 }

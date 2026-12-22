@@ -99,7 +99,7 @@ export function AppSidebarHeader({
                             <>
                                 {!isCreateRoute && (
                                     <a href={route('products.create')}>
-                                        <Button variant="default" className="hidden gap-1.5 sm:inline-flex">
+                                        <Button variant="default" className="hidden gap-1.5 px-5 sm:inline-flex">
                                             <PlusIcon className="h-5 w-5" />
                                             <span>Post Item</span>
                                         </Button>

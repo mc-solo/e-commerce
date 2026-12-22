@@ -242,7 +242,7 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
                     <div className="flex flex-col gap-6">
                         {status && <p className="text-center text-sm font-medium text-red-600">{status}</p>}
 
-                        <Button asChild className="h-12 w-full bg-[#229ED9] text-base text-white hover:bg-[#1b8ac2]">
+                        <Button asChild className="h-12 w-full rounded-full bg-[#229ED9] text-base font-semibold text-white hover:bg-[#1b8ac2]">
                             <a href={route('auth.telegram')}>
                                 <Send className="h-5 w-5" />
                                 Continue with Telegram
@@ -284,7 +284,7 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
                             <Button
                                 type="submit"
                                 variant="outline"
-                                className="sticky bottom-4 h-12 w-full text-base sm:static"
+                                className="sticky bottom-4 h-12 w-full rounded-full text-base sm:static"
                                 disabled={!valid || busy}
                             >
                                 {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
