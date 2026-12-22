@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { VariantProps, cva } from "class-variance-authority"
-import { PanelLeftIcon, PanelRightIcon, ArrowRightIcon, ArrowLeftIcon, ChevronFirst, ChevronLast, SidebarOpenIcon, SidebarCloseIcon } from "lucide-react"
+import { PanelLeftIcon, PanelRightIcon, ArrowRightIcon, ArrowLeftIcon, ChevronFirst, ChevronLast } from "lucide-react"
 
 import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
@@ -264,7 +264,7 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar, state } = useSidebar()
+  const { toggleSidebar } = useSidebar()
 
   return (
     <Button
@@ -279,11 +279,9 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      {state === "collapsed" ? (
-        <SidebarOpenIcon className="h-10 w-10" />
-      ) : (
-        <SidebarCloseIcon className="h-10 w-10" />
-      )}
+      {/* One icon kind everywhere (issue #59): same PanelLeft as the
+          mobile header trigger, collapsed and expanded. */}
+      <PanelLeftIcon className="h-5 w-5" />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   )

@@ -4,10 +4,9 @@ import { Input } from '@/components/ui/input';
 import { type BreadcrumbItem as BreadcrumbItemType } from '@/types';
 import { Bell as BellIcon, MessageCircle as ChatBubbleLeftIcon, Plus as PlusIcon, Search as MagnifyingGlassIcon } from 'lucide-react';
 import { PageProps } from '@inertiajs/core';
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import SearchBox from './search-bar';
-import AppLogoIcon from './app-logo-icon';
 import { LanguageDropdown } from './language-dropdown';
 
 interface User {
@@ -45,12 +44,9 @@ export function AppSidebarHeader({
                 <div className="block md:hidden">
                     {/* First Row */}
                     <div className="flex h-16 items-center justify-between gap-2 px-4">
-                        {/* Space for the fixed hamburger trigger, then the brand mark */}
-                        <div className="flex items-center gap-2 pl-12">
-                            <Link href="/home" prefetch aria-label="ET COM home" className="flex shrink-0 items-center">
-                                <AppLogoIcon className="size-9" />
-                            </Link>
-                        </div>
+                        {/* No logo at mobile width (issue #59): spacer keeps
+                            the fixed menu trigger's place so actions stay right */}
+                        <div className="w-11 shrink-0" aria-hidden="true" />
                         <div className="flex-1 text-center">
                             {!isAuthenticated && (
                                 <Button variant="outline" asChild>
