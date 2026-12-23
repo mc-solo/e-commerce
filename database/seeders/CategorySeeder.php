@@ -68,7 +68,7 @@ class CategorySeeder extends Seeder
         })->values()->all();
 
         foreach ($uniqueCategories as $category) {
-            Category::create($category);
+            Category::firstOrCreate(['slug' => $category['slug']], $category);
         }
     }
 }

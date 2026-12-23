@@ -1,7 +1,8 @@
 /.phpunit.cache
 /bootstrap/ssr
 /node_modules
-/public/build
+# public/build is committed on purpose: cPanel deploys pull the built
+# frontend, the server does not run Vite. Run npm run build before push.
 /public/hot
 /public/storage
 /storage/*.key

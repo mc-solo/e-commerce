@@ -17,8 +17,8 @@ class RoleSeeder extends Seeder
         // Reset cached roles and permissions
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
-        Role::create(['name' => 'master_admin']);
-        Role::create(['name' => 'moderator']);
-        Role::create(['name' => 'user']);
+        Role::firstOrCreate(['name' => 'master_admin']);
+        Role::firstOrCreate(['name' => 'moderator']);
+        Role::firstOrCreate(['name' => 'user']);
     }
 }

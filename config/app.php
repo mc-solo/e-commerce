@@ -123,4 +123,18 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Dev Seed Data
+    |--------------------------------------------------------------------------
+    |
+    | Dev accounts (etcom.test) and fake products seed only in local and
+    | testing. Setting SEED_DEV_DATA=true also allows them elsewhere, for
+    | a throwaway dev database only. Never enable on a real deployment:
+    | the dev account password is known and this repository is public.
+    |
+    */
+
+    'seed_dev_data' => env('SEED_DEV_DATA', false),
+
 ];

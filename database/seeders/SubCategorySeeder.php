@@ -74,7 +74,7 @@ class SubCategorySeeder extends Seeder
         })->values()->all();
         
         foreach ($uniqueSubcategories as $subcategory) {
-            Subcategory::create($subcategory);
+            Subcategory::firstOrCreate(['slug' => $subcategory['slug']], $subcategory);
         }
     }
 }
