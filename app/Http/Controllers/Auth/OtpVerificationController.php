@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Services\Otp\OtpException;
 use App\Services\Otp\OtpService;
+use App\Support\AfterAuthRedirect;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,7 @@ class OtpVerificationController extends Controller
         $user = $request->user();
 
         if ($user->hasVerifiedContact()) {
-            return redirect()->route('home');
+            return redirect()->to(AfterAuthRedirect::intendedOrHome($request));
         }
 
         return Inertia::render('auth/verify-otp', [
@@ -64,6 +65,6 @@ class OtpVerificationController extends Controller
             return redirect()->route('profile.complete');
         }
 
-        return redirect()->intended(route('home'));
+        return redirect()->to(AfterAuthRedirect::intendedOrHome($request));
     }
 }

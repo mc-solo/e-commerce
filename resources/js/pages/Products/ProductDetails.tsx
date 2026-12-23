@@ -136,13 +136,13 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
             <div className="mx-auto w-full max-w-6xl px-4 pb-28 md:px-6 md:pb-12">
                 {/* Breadcrumbs */}
                 <nav aria-label="Breadcrumb" className="text-muted-foreground flex flex-wrap items-center gap-1.5 py-4 text-sm">
-                    <Link href="/home" className="hover:text-foreground">
+                    <Link href="/" className="hover:text-foreground">
                         Home
                     </Link>
                     {product.category && (
                         <>
                             <ChevronRight className="h-3.5 w-3.5" />
-                            <Link href={`/home?q=${encodeURIComponent(product.category.name)}`} className="hover:text-foreground">
+                            <Link href={`/?q=${encodeURIComponent(product.category.name)}`} className="hover:text-foreground">
                                 {product.category.name}
                             </Link>
                         </>

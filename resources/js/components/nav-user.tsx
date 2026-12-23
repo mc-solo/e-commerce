@@ -4,13 +4,30 @@ import { UserInfo } from '@/components/user-info';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { type SharedData } from '@/types';
-import { usePage } from '@inertiajs/react';
-import { MoreVertical } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { LogIn, MoreVertical } from 'lucide-react';
 
 export function NavUser() {
     const { auth } = usePage<SharedData>().props;
     const { state } = useSidebar();
     const isMobile = useIsMobile();
+
+    if (!auth.user?.id) {
+        return (
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <SidebarMenuButton asChild size="lg" className="text-sidebar-accent-foreground">
+                        <Link href={route('login')} className="flex items-center gap-3">
+                            <span className="text-brand-text flex items-center justify-center">
+                                <LogIn className="h-5 w-5" />
+                            </span>
+                            {state !== 'collapsed' && <span className="text-sm font-medium">Log in</span>}
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
+        );
+    }
 
     return (
         <SidebarMenu>

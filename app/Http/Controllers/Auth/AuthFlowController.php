@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Otp\OtpException;
 use App\Services\Otp\OtpService;
+use App\Support\AfterAuthRedirect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -94,7 +95,7 @@ class AuthFlowController extends Controller
 
             return response()->json([
                 'next' => 'done',
-                'redirect' => $this->afterAuthUrl($user),
+                'redirect' => $this->afterAuthUrl($request, $user),
             ]);
         }
 
@@ -170,13 +171,9 @@ class AuthFlowController extends Controller
         return User::where('email', $destination)->first();
     }
 
-    private function afterAuthUrl(User $user): string
+    private function afterAuthUrl(Request $request, User $user): string
     {
-        if (empty($user->name) || empty($user->phone_verified_at)) {
-            return route('profile.complete');
-        }
-
-        return route('home');
+        return AfterAuthRedirect::url($request, $user);
     }
 
     public static function mask(string $destination): string

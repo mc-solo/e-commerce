@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Category;
 use App\Models\Subcategory;
 use Illuminate\Database\Seeder;
 
@@ -65,7 +66,12 @@ class SubCategorySeeder extends Seeder
             // Books (category_id: 8)
             ['category_id' => 8, 'name' => 'Fiction', 'slug' => '/books/fiction'],
             ['category_id' => 8, 'name' => 'Non-Fiction', 'slug' => '/books/non-fiction'],
-            ['category_id' => 8, 'name' => 'Other', 'slug' => '/books/other']
+            ['category_id' => 8, 'name' => 'Other', 'slug' => '/books/other'],
+
+            // Others (category_id: 9). Posting requires a
+            // subcategory, so Others needs one or nothing can
+            // ever be posted under it.
+            ['category_id' => 9, 'name' => 'Other', 'slug' => '/others/other']
         ];
         
         // Remove duplicates (optional)
@@ -73,7 +79,28 @@ class SubCategorySeeder extends Seeder
             return $item['category_id'].$item['name'].$item['slug'];
         })->values()->all();
         
+        // Resolve the parent by slug, not by the hardcoded ids
+        // above: on a database where categories were seeded in a
+        // different order, ids would attach subcategories to the
+        // wrong category. The first slug segment names the parent.
+        $categoryIdsBySlug = Category::pluck('id', 'slug');
+        $parentSlugBySeedId = [
+            1 => '/electronics',
+            2 => '/fashions',
+            3 => '/automotives',
+            4 => '/houses',
+            5 => '/furniture',
+            6 => '/services',
+            7 => '/jobs',
+            8 => '/books',
+            9 => '/others',
+        ];
+
         foreach ($uniqueSubcategories as $subcategory) {
+            $parentSlug = $parentSlugBySeedId[$subcategory['category_id']] ?? null;
+            if ($parentSlug !== null && isset($categoryIdsBySlug[$parentSlug])) {
+                $subcategory['category_id'] = $categoryIdsBySlug[$parentSlug];
+            }
             Subcategory::firstOrCreate(['slug' => $subcategory['slug']], $subcategory);
         }
     }

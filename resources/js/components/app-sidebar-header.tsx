@@ -118,7 +118,15 @@ export function AppSidebarHeader({
                                 </div>
                             </>
                         ) : (
-                            <div className="flex gap-2">
+                            <div className="flex items-center gap-2">
+                                {!isCreateRoute && (
+                                    <a href={route('products.create')}>
+                                        <Button variant="default" className="hidden gap-1.5 px-5 sm:inline-flex">
+                                            <PlusIcon className="h-5 w-5" />
+                                            <span>Post Item</span>
+                                        </Button>
+                                    </a>
+                                )}
                                 <Button variant="outline" asChild className="text-sm">
                                     <a href={route('login')}>Login</a>
                                 </Button>

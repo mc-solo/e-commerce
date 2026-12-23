@@ -238,9 +238,16 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
     const makeCover = (index: number) =>
         setPhotos((p) => [p[index], ...p.filter((_, i) => i !== index)]);
 
+    // Fuel type is only for cars. Bikes and spare parts post
+    // without it. Tenure is only for houses, and the Rent or
+    // Sale subcategory already answers it.
+    const needsFuel = categoryName === 'Automotives' && subcategoryName === 'Cars';
+    const needsTenure = categoryName === 'Houses' && subcategoryName !== 'Rent' && subcategoryName !== 'Sale';
+    const showCondition = categoryName !== 'Services' && categoryName !== 'Jobs';
+
     const stepValid = (s: number): boolean => {
         if (s === 1) return photos.length >= 1;
-        if (s === 2) return fields.title.trim().length >= 3 && fields.subcategoryId !== '' && (categoryName !== 'Houses' || fields.tenure !== '') && (categoryName !== 'Automotives' || fields.fuelType !== '');
+        if (s === 2) return fields.title.trim().length >= 3 && fields.subcategoryId !== '' && (!needsTenure || fields.tenure !== '') && (!needsFuel || fields.fuelType !== '');
         if (s === 3) return fields.price !== '' && Number(fields.price) >= 0 && fields.location !== '';
         return stepValid(1) && stepValid(2) && stepValid(3);
     };
@@ -570,18 +577,26 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                             key={s.id}
                                             type="button"
                                             className={chipCls(fields.subcategoryId === String(s.id))}
-                                            onClick={() => set('subcategoryId', String(s.id))}
+                                            onClick={() => {
+                                                set('subcategoryId', String(s.id));
+                                                if (categoryName === 'Houses' && s.name === 'Rent') set('tenure', 'rent');
+                                                if (categoryName === 'Houses' && s.name === 'Sale') set('tenure', 'sale');
+                                                if (!(categoryName === 'Automotives' && s.name === 'Cars')) set('fuelType', '');
+                                            }}
                                         >
                                             {cap(s.name)}
                                         </button>
                                     ))}
                                 </div>
+                                {subcategories.length === 0 && (
+                                    <p className="text-muted-foreground mt-2 text-sm">No subcategories here yet. Pick another category to post.</p>
+                                )}
                             </>
                         )}
                         {errors.subcategory_id && <p className="text-destructive mt-2 text-sm">{errors.subcategory_id}</p>}
                     </div>
 
-                    {categoryName === 'Houses' && (
+                    {needsTenure && (
                         <div>
                             <p className="text-sm font-medium">Rent or selling</p>
                             <div className="mt-3 flex flex-wrap gap-2">
@@ -592,7 +607,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                             {errors.tenure && <p className="text-destructive mt-2 text-sm">{errors.tenure}</p>}
                         </div>
                     )}
-                    {categoryName === 'Automotives' && (
+                    {needsFuel && (
                         <div>
                             <p className="text-sm font-medium">Fuel type</p>
                             <div className="mt-3 flex flex-wrap gap-2">
@@ -604,6 +619,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         </div>
                     )}
 
+                    {showCondition && (
                     <div>
                         <p className="text-sm font-medium">Condition</p>
                         <div className="bg-muted mt-3 grid grid-cols-3 rounded-full p-1">
@@ -621,6 +637,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                             ))}
                         </div>
                     </div>
+                    )}
 
                     <label className="block">
                         <span className="text-sm font-medium">

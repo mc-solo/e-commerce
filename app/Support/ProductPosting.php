@@ -71,9 +71,21 @@ class ProductPosting
 
     private static function fields(array $validated): array
     {
-        $categoryName = Subcategory::with('category')->find($validated['subcategory_id'])?->category?->name;
+        $subcategory = Subcategory::with('category')->find($validated['subcategory_id']);
+        $categoryName = $subcategory?->category?->name;
         $isHouses = $categoryName === 'Houses';
-        $isCars = $categoryName === 'Automotives';
+        // Fuel type only makes sense for cars. Bikes and spare
+        // parts under Automotives must post without it.
+        $isCars = $categoryName === 'Automotives' && $subcategory?->name === 'Cars';
+        // The Rent and Sale subcategories already say the tenure,
+        // so a house listing there never fails for a missing chip.
+        if ($isHouses && empty($validated['tenure'])) {
+            $validated['tenure'] = match ($subcategory?->name) {
+                'Rent' => 'rent',
+                'Sale' => 'sale',
+                default => null,
+            };
+        }
         if ($isHouses && empty($validated['tenure'])) {
             throw ValidationException::withMessages(['tenure' => 'Choose rent or selling for a house listing.']);
         }

@@ -5,16 +5,27 @@ use App\Http\Controllers\MasterAdmin\AdminHomeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Moderator\ModeratorController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 use App\Http\Controllers\Products\ProductController;
 use App\Http\Controllers\User\WatchlistController;
 
-Route::get('/', function () {
-    return Inertia::render('welcome');
-})->name('landing.page');
+// Root is the marketplace: anyone starts browsing listings at /,
+// guests included. It is never behind auth or otp.verified, so
+// there is no / to /login loop for any user state.
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
-Route::get('home/{query?}', [HomeController::class, 'index'])->name('home');
-Route::middleware(['auth', 'otp.verified', \App\Http\Middleware\RoleMiddleware::class . ':user'])->group(function () {
+// Old /home links (shared, bookmarked, indexed) land on / with
+// their query string intact.
+Route::get('home/{query?}', function (\Illuminate\Http\Request $request) {
+    $query = $request->getQueryString();
+
+    return redirect()->to('/'.($query ? '?'.$query : ''), 301);
+});
+
+// Watchlist, sales insights and posting are for every signed-in
+// account, whatever its role. Guests are sent to login by the
+// auth middleware, which remembers the intended page and returns
+// there after sign-in.
+Route::middleware(['auth', 'otp.verified'])->group(function () {
 
     // our products home page
 

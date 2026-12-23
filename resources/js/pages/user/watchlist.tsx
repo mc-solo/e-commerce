@@ -28,7 +28,7 @@ export default function Watchlist({ products }: { products: WatchlistProduct[] }
                         <Heart className="text-muted-foreground mx-auto h-10 w-10" strokeWidth={1.5} />
                         <p className="mt-4 text-lg font-semibold">Nothing saved yet</p>
                         <p className="text-muted-foreground mt-1 text-sm">Open a listing and tap the heart to save it here.</p>
-                        <Link href="/home" className="bg-brand hover:bg-brand-hover mt-5 inline-flex min-h-11 items-center rounded-full px-6 text-sm font-semibold text-black transition">
+                        <Link href="/" className="bg-brand hover:bg-brand-hover mt-5 inline-flex min-h-11 items-center rounded-full px-6 text-sm font-semibold text-black transition">
                             Browse latest posts
                         </Link>
                     </div>

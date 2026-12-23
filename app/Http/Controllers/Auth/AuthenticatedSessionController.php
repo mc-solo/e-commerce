@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\AfterAuthRedirect;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,29 +34,25 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
-        if (Auth::check()) {
-            $user = Auth::user();
 
-            if (! $user->hasVerifiedContact()) {
-                return redirect()->route('otp.verify');
-            }
+        $user = Auth::user();
 
-            // Check if user has any roles first
-            if ($user->roles->isEmpty()) {
-                return redirect()->route('home');
-            }
-            // Use contains() or has() method for role checking
-            if ($user->roles->contains('id', 1)) {
-                return redirect()->intended(route('dashboard'));
-            } if ($user->roles->contains('id', 2)) {
-                return redirect()->intended(route('moderator-dashboard'));
-            }
-
-            return redirect()->intended(route('home'));
+        if (! $user->hasVerifiedContact()) {
+            // Intended page stays in the session; OTP verification
+            // returns the user there afterwards.
+            return redirect()->route('otp.verify');
         }
 
-        // Not authenticated
-        return redirect()->route('home');
+        // The page the guest originally asked for wins. Staff
+        // without an intended page land on their dashboard,
+        // everyone else on the marketplace root.
+        $default = match (true) {
+            $user->hasRole('master_admin') => route('dashboard'),
+            $user->hasRole('moderator') => route('moderator-dashboard'),
+            default => route('home'),
+        };
+
+        return redirect()->to(AfterAuthRedirect::intendedOrHome($request, $default));
     }
 
     /**
@@ -77,7 +74,9 @@ class AuthenticatedSessionController extends Controller
         $rememberCookie = Cookie::forget(Auth::getRecallerName());
 
         // Redirect with cookie clearing
-        return redirect('/login')
+        // Logout lands on the marketplace root, where anyone can
+        // keep browsing as a guest.
+        return redirect()->route('home')
             ->withCookies([$cookie, $rememberCookie])
             ->withHeaders([
                 'Cache-Control' => 'no-cache, no-store, max-age=0, must-revalidate',

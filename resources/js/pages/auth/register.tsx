@@ -1,5 +1,5 @@
 import AuthFlow from '@/components/auth/auth-flow';
 
 export default function Register() {
-    return <AuthFlow />;
+    return <AuthFlow mode="register" />;
 }

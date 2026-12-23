@@ -1,5 +1,4 @@
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
-import { FloatingPostButton } from '@/components/floating-post-button';
 import AppLayout from '@/layouts/app-layout';
 import { Product } from '@/types';
 import { Head, router } from '@inertiajs/react';
@@ -56,7 +55,7 @@ export default function Homepage({ products, pagination, search, filters = EMPTY
         if (!hasMore) return;
         const timer = setTimeout(() => {
             router.prefetch(
-                '/home',
+                '/',
                 {
                     method: 'get',
                     data: { ...filterQuery(filters), page: page + 1 },
@@ -73,7 +72,7 @@ export default function Homepage({ products, pagination, search, filters = EMPTY
         setLoading(true);
 
         router.get(
-            '/home',
+            '/',
             { ...filterQuery(filters), page: page + 1 },
             {
                 preserveState: true,
@@ -95,7 +94,6 @@ export default function Homepage({ products, pagination, search, filters = EMPTY
     return (
         <AppLayout>
             <AppSidebarHeader />
-            <FloatingPostButton />
             <Head title="Home" />
 
             <div className="flex h-full flex-1 flex-col px-4 py-4 sm:px-6 sm:py-5">
