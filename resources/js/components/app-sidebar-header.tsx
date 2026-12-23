@@ -47,13 +47,8 @@ export function AppSidebarHeader({
                         {/* No logo at mobile width (issue #59): spacer keeps
                             the fixed menu trigger's place so actions stay right */}
                         <div className="w-11 shrink-0" aria-hidden="true" />
-                        <div className="flex-1 text-center">
-                            {!isAuthenticated && (
-                                <Button variant="outline" asChild>
-                                    <a href={route('login')}>Login</a>
-                                </Button>
-                            )}
-                        </div>
+                        {/* Empty middle: no logo, no centered auth (issue #59) */}
+                        <div className="flex-1" aria-hidden="true" />
                         <div className="flex items-center gap-1">
                             {isAuthenticated ? (
                                 <>
@@ -66,9 +61,14 @@ export function AppSidebarHeader({
                                     <LanguageDropdown />
                                 </>
                             ) : (
-                                <Button asChild>
-                                    <a href={route('register')}>Register</a>
-                                </Button>
+                                <>
+                                    <LanguageDropdown />
+                                    {/* Single guest action on mobile: combined
+                                        log in or sign up screen (issue #59) */}
+                                    <Button asChild>
+                                        <a href={route('login')}>Login</a>
+                                    </Button>
+                                </>
                             )}
                         </div>
                     </div>
