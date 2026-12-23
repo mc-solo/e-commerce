@@ -22,6 +22,10 @@ class ProductResource extends JsonResource
             'negotiable' => (bool) $this->negotiable,
             'location' => $this->location,
             'condition' => $this->condition,
+            'tenure' => $this->tenure,
+            'fuel_type' => $this->fuel_type,
+            'category_id' => $this->category_id,
+            'is_watchlisted' => (bool) ($this->is_watchlisted ?? false),
             'subcategory_id' => $this->subcategory_id,
             'category' => $this->whenLoaded('subcategory', fn () => $this->subcategory?->category ? [
                 'id' => $this->subcategory->category->id,
@@ -43,6 +47,7 @@ class ProductResource extends JsonResource
                 'member_since' => $this->user->created_at?->format('Y'),
             ]),
             'created_at' => $this->created_at?->toIso8601String(),
+            'posted_at' => $this->created_at?->toIso8601String(),
             'expires_at' => $this->expires_at?->toIso8601String(),
             'is_expired' => (bool) $this->is_expired,
             'days_remaining' => $this->days_remaining,

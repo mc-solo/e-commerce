@@ -137,13 +137,13 @@ export default function Homepage({ products, pagination, search, filters = EMPTY
                                     className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                                 />
                             </div>
-                            <div className="mt-3 px-1 pb-2">
+                            <div className="mt-3 px-1 pb-2 text-center">
                                 {(product.brand || product.location) && (
                                     <p className="text-muted-foreground line-clamp-1 text-[11px] font-semibold tracking-[0.14em] uppercase">
                                         {[product.brand, product.location].filter(Boolean).join(' · ')}
                                     </p>
                                 )}
-                                <p className="mt-1 line-clamp-2 text-[17px] leading-snug font-semibold tracking-tight">{product.title}</p>
+                                <p className="mt-1 line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight" title={product.title}>{product.title.length > 42 ? `${product.title.slice(0, 42).trimEnd()}…` : product.title}</p>
                                 <p className="text-brand-text mt-1.5 text-[15px] font-semibold tabular-nums">ETB {Number(product.price).toLocaleString('en-US')}</p>
                             </div>
                         </a>

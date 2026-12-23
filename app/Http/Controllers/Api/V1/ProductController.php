@@ -35,7 +35,7 @@ class ProductController extends Controller
             $filters->cacheKey('api.products', $page, $perPage),
             120,
             fn () => $filters->paginate($perPage, $page,
-                ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'negotiable', 'location', 'condition', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at', 'expires_at'],
+                ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'negotiable', 'location', 'condition', 'tenure', 'fuel_type', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at', 'expires_at'],
                 ['images:id,product_id,path,thumb_path,medium_path,is_primary,position', 'subcategory:id,category_id,name,slug', 'subcategory.category:id,name,slug'])
         );
 
@@ -89,6 +89,9 @@ class ProductController extends Controller
 
             return (new ProductResource($model))->resolve();
         });
+
+        $user = auth('sanctum')->user();
+        $data['is_watchlisted'] = $user ? $user->watchlistProducts()->whereKey($model->id)->exists() : false;
 
         return response()->json(['data' => $data]);
     }

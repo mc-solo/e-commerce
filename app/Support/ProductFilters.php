@@ -21,6 +21,10 @@ class ProductFilters
 
     public const CONDITIONS = ['new', 'used', 'refurbished'];
 
+    public const TENURES = ['rent', 'sale'];
+
+    public const FUEL_TYPES = ['ev', 'petrol', 'diesel', 'hybrid'];
+
     public function __construct(
         public string $q = '',
         public ?int $categoryId = null,
@@ -30,6 +34,8 @@ class ProductFilters
         public ?float $maxPrice = null,
         public ?string $condition = null,
         public string $sort = 'newest',
+        public ?string $tenure = null,
+        public ?string $fuelType = null,
     ) {}
 
     public static function rules(): array
@@ -43,6 +49,8 @@ class ProductFilters
             'max_price' => 'nullable|numeric|min:0',
             'condition' => 'nullable|in:'.implode(',', self::CONDITIONS),
             'sort' => 'nullable|in:'.implode(',', self::SORTS),
+            'tenure' => 'nullable|in:'.implode(',', self::TENURES),
+            'fuel_type' => 'nullable|in:'.implode(',', self::FUEL_TYPES),
         ];
     }
 
@@ -63,6 +71,8 @@ class ProductFilters
             maxPrice: $max,
             condition: $v['condition'] ?? null,
             sort: in_array($v['sort'] ?? null, self::SORTS, true) ? $v['sort'] : 'newest',
+            tenure: in_array($v['tenure'] ?? null, self::TENURES, true) ? $v['tenure'] : null,
+            fuelType: in_array($v['fuel_type'] ?? null, self::FUEL_TYPES, true) ? $v['fuel_type'] : null,
         );
     }
 
@@ -96,6 +106,8 @@ class ProductFilters
             'max_price' => $this->maxPrice,
             'condition' => $this->condition,
             'sort' => $this->sort !== 'newest' ? $this->sort : null,
+            'tenure' => $this->tenure,
+            'fuel_type' => $this->fuelType,
         ], fn ($v) => $v !== null);
     }
 
@@ -113,6 +125,8 @@ class ProductFilters
             ->when($this->subcategoryId, fn ($q) => $q->where('subcategory_id', $this->subcategoryId))
             ->when($this->location, fn ($q) => $q->where('location', $this->location))
             ->when($this->condition, fn ($q) => $q->where('condition', $this->condition))
+            ->when($this->tenure, fn ($q) => $q->where('tenure', $this->tenure))
+            ->when($this->fuelType, fn ($q) => $q->where('fuel_type', $this->fuelType))
             ->when($this->minPrice !== null, fn ($q) => $q->where('price', '>=', $this->minPrice))
             ->when($this->maxPrice !== null, fn ($q) => $q->where('price', '<=', $this->maxPrice));
     }
@@ -141,6 +155,12 @@ class ProductFilters
         }
         if ($this->condition) {
             $search->where('condition', $this->condition);
+        }
+        if ($this->tenure) {
+            $search->where('tenure', $this->tenure);
+        }
+        if ($this->fuelType) {
+            $search->where('fuel_type', $this->fuelType);
         }
         if ($this->minPrice !== null) {
             $search->where('price', '>=', $this->minPrice);
@@ -220,6 +240,8 @@ class ProductFilters
                 'categories' => $categories,
                 'conditions' => self::CONDITIONS,
                 'sorts' => self::SORTS,
+                'tenures' => self::TENURES,
+                'fuel_types' => self::FUEL_TYPES,
             ];
         });
     }

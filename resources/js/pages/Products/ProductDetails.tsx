@@ -1,7 +1,7 @@
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     BadgeCheck,
     ChevronLeft,
@@ -42,6 +42,9 @@ interface ProductDetail {
     subcategory: { name: string; slug: string | null } | null;
     posted_at: string | null;
     posted_ago: string | null;
+    tenure: string | null;
+    fuel_type: string | null;
+    is_watchlisted: boolean;
     is_owner: boolean;
     seller: {
         name: string | null;
@@ -68,7 +71,8 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
     const images = product.images.length > 0 ? product.images : [{ thumb_url: null, medium_url: '/headPhones.jpg', url: '/headPhones.jpg', is_primary: true, position: 0 }];
     const [index, setIndex] = useState(0);
     const [lightbox, setLightbox] = useState(false);
-    const [saved, setSaved] = useState(false);
+    const [saved, setSaved] = useState(product.is_watchlisted);
+    const authUser = (usePage().props as any).auth?.user;
     const [copied, setCopied] = useState(false);
     const [touchX, setTouchX] = useState<number | null>(null);
 
@@ -119,7 +123,9 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
         ...(product.condition ? [['Condition', product.condition.charAt(0).toUpperCase() + product.condition.slice(1)] as [string, string]] : []),
         ['Price', product.negotiable ? 'Negotiable' : 'Fixed'] as [string, string],
         ...(product.location ? [['Location', product.location] as [string, string]] : []),
-        ...(product.posted_ago ? [['Posted', product.posted_ago] as [string, string]] : []),
+        ...(product.tenure ? [['Tenure', product.tenure === 'rent' ? 'For rent' : 'For sale'] as [string, string]] : []),
+        ...(product.fuel_type ? [['Fuel', product.fuel_type === 'ev' ? 'EV · Electric' : product.fuel_type.charAt(0).toUpperCase() + product.fuel_type.slice(1)] as [string, string]] : []),
+        ...(product.posted_at ? [['Posted at', new Date(product.posted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })] as [string, string]] : []),
     ];
 
     return (
@@ -218,7 +224,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                     <MapPin className="h-4 w-4" /> {product.location}
                                 </span>
                             )}
-                            {product.posted_ago && <span>Posted {product.posted_ago}</span>}
+                            {product.posted_at && <span>Posted at {new Date(product.posted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}{product.posted_ago ? ` · ${product.posted_ago}` : ''}</span>}
                         </p>
 
                         {product.description && (
@@ -259,7 +265,11 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => setSaved((v) => !v)}
+                                        onClick={() => {
+                                            if (!authUser) { router.get('/login'); return; }
+                                            setSaved((v) => !v);
+                                            router.post(`/products/${product.id}/watchlist`, {}, { preserveScroll: true, onError: () => setSaved((v) => !v) });
+                                        }}
                                         aria-label="Save listing"
                                         aria-pressed={saved}
                                         className="hover:bg-accent flex h-10 w-10 items-center justify-center rounded-full transition"

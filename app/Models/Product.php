@@ -22,6 +22,8 @@ class Product extends Model
     protected $fillable = [
         'user_id',
         'condition',
+        'tenure',
+        'fuel_type',
         'location',
         'title',
         'slug',
@@ -66,6 +68,11 @@ class Product extends Model
     public function images()
     {
         return $this->hasMany(ProductImage::class)->orderBy('position');
+    }
+
+    public function watchlistUsers()
+    {
+        return $this->belongsToMany(User::class, 'watchlist_items')->withTimestamps();
     }
 
     public function subcategory()
@@ -134,6 +141,8 @@ class Product extends Model
             'category_name' => $this->category_name ?? $this->category?->name,
             'location' => $this->location,
             'condition' => $this->condition,
+            'tenure' => $this->tenure,
+            'fuel_type' => $this->fuel_type,
             'subcategory_id' => $this->subcategory_id ? (int) $this->subcategory_id : null,
             'price' => (float) $this->price,
             'user_id' => (int) $this->user_id,

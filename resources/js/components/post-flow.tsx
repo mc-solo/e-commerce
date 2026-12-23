@@ -49,6 +49,8 @@ export interface PostInitial {
     description: string;
     condition: string;
     location: string;
+    tenure: string;
+    fuelType: string;
 }
 
 interface Props {
@@ -78,6 +80,8 @@ const emptyInitial: PostInitial = {
     description: '',
     condition: 'used',
     location: 'Addis Ababa',
+    tenure: '',
+    fuelType: '',
 };
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -104,6 +108,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
     const [draftRestored, setDraftRestored] = useState(false);
     const [dragKey, setDragKey] = useState<string | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
+    const cameraRef = useRef<HTMLInputElement>(null);
     const restoredRef = useRef(false);
 
     const set = <K extends keyof PostInitial>(key: K, value: PostInitial[K]) =>
@@ -235,7 +240,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
 
     const stepValid = (s: number): boolean => {
         if (s === 1) return photos.length >= 1;
-        if (s === 2) return fields.title.trim().length >= 3 && fields.subcategoryId !== '';
+        if (s === 2) return fields.title.trim().length >= 3 && fields.subcategoryId !== '' && (categoryName !== 'Houses' || fields.tenure !== '') && (categoryName !== 'Automotives' || fields.fuelType !== '');
         if (s === 3) return fields.price !== '' && Number(fields.price) >= 0 && fields.location !== '';
         return stepValid(1) && stepValid(2) && stepValid(3);
     };
@@ -251,6 +256,8 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
         data.append('description', fields.description.trim());
         data.append('condition', fields.condition);
         data.append('location', fields.location);
+        if (fields.tenure) data.append('tenure', fields.tenure);
+        if (fields.fuelType) data.append('fuel_type', fields.fuelType);
 
         const newPhotos = photos.filter((p) => p.file);
         newPhotos.forEach((p) => data.append('images[]', p.file!));
@@ -281,7 +288,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                 setErrors(errs as Record<string, string>);
                 const keys = Object.keys(errs);
                 if (keys.some((k) => k.startsWith('images'))) setStep(1);
-                else if (keys.some((k) => ['title', 'subcategory_id', 'brand', 'condition'].includes(k))) setStep(2);
+                else if (keys.some((k) => ['title', 'subcategory_id', 'brand', 'condition', 'tenure', 'fuel_type'].includes(k))) setStep(2);
                 else setStep(3);
             },
             onFinish: () => {
@@ -363,6 +370,26 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                             e.target.value = '';
                         }}
                     />
+
+                    <input
+                        ref={cameraRef}
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        className="hidden"
+                        onChange={(e) => {
+                            if (e.target.files) addFiles(e.target.files);
+                            e.target.value = '';
+                        }}
+                    />
+                    <div className="mt-4 flex gap-2">
+                        <button type="button" onClick={() => fileRef.current?.click()} className="border-border inline-flex min-h-11 items-center gap-2 rounded-full border px-5 text-sm font-medium">
+                            <ImagePlus className="h-4 w-4" /> Choose from gallery
+                        </button>
+                        <button type="button" onClick={() => cameraRef.current?.click()} className="border-border inline-flex min-h-11 items-center gap-2 rounded-full border px-5 text-sm font-medium">
+                            <Camera className="h-4 w-4" /> Take photo
+                        </button>
+                    </div>
 
                     {photos.length === 0 ? (
                         <button
@@ -526,6 +553,8 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                     onClick={() => {
                                         set('categoryId', String(c.id));
                                         set('subcategoryId', '');
+                                        set('tenure', '');
+                                        set('fuelType', '');
                                     }}
                                 >
                                     {cap(c.name)}
@@ -551,6 +580,29 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         )}
                         {errors.subcategory_id && <p className="text-destructive mt-2 text-sm">{errors.subcategory_id}</p>}
                     </div>
+
+                    {categoryName === 'Houses' && (
+                        <div>
+                            <p className="text-sm font-medium">Rent or selling</p>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                {[['rent', 'For rent'], ['sale', 'For sale']].map(([v, label]) => (
+                                    <button key={v} type="button" className={chipCls(fields.tenure === v)} onClick={() => set('tenure', v)}>{label}</button>
+                                ))}
+                            </div>
+                            {errors.tenure && <p className="text-destructive mt-2 text-sm">{errors.tenure}</p>}
+                        </div>
+                    )}
+                    {categoryName === 'Automotives' && (
+                        <div>
+                            <p className="text-sm font-medium">Fuel type</p>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                {[['ev', 'EV'], ['petrol', 'Petrol'], ['diesel', 'Diesel'], ['hybrid', 'Hybrid']].map(([v, label]) => (
+                                    <button key={v} type="button" className={chipCls(fields.fuelType === v)} onClick={() => set('fuelType', v)}>{label}</button>
+                                ))}
+                            </div>
+                            {errors.fuel_type && <p className="text-destructive mt-2 text-sm">{errors.fuel_type}</p>}
+                        </div>
+                    )}
 
                     <div>
                         <p className="text-sm font-medium">Condition</p>

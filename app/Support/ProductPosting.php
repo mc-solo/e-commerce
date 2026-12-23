@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Jobs\ProcessProductImage;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\Subcategory;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,8 @@ class ProductPosting
             'images.*' => 'image|max:'.self::MAX_IMAGE_KB,
             // Index into images[] chosen as the cover photo.
             'cover_index' => 'nullable|integer|min:0|max:'.(self::MAX_IMAGES - 1),
+            'tenure' => 'nullable|in:rent,sale',
+            'fuel_type' => 'nullable|in:ev,petrol,diesel,hybrid',
         ];
     }
 
@@ -61,11 +64,23 @@ class ProductPosting
             'image_order' => 'nullable|array|max:'.self::MAX_IMAGES,
             'image_order.*' => 'string|max:32',
             'cover_index' => 'nullable|integer|min:0|max:'.(self::MAX_IMAGES - 1),
+            'tenure' => 'nullable|in:rent,sale',
+            'fuel_type' => 'nullable|in:ev,petrol,diesel,hybrid',
         ];
     }
 
     private static function fields(array $validated): array
     {
+        $categoryName = Subcategory::with('category')->find($validated['subcategory_id'])?->category?->name;
+        $isHouses = $categoryName === 'Houses';
+        $isCars = $categoryName === 'Automotives';
+        if ($isHouses && empty($validated['tenure'])) {
+            throw ValidationException::withMessages(['tenure' => 'Choose rent or selling for a house listing.']);
+        }
+        if ($isCars && empty($validated['fuel_type'])) {
+            throw ValidationException::withMessages(['fuel_type' => 'Choose the fuel type for a car listing.']);
+        }
+
         return [
             'title' => trim($validated['title']),
             'subcategory_id' => $validated['subcategory_id'],
@@ -74,6 +89,8 @@ class ProductPosting
             'negotiable' => (bool) ($validated['negotiable'] ?? false),
             'description' => filled($validated['description'] ?? null) ? trim($validated['description']) : null,
             'condition' => $validated['condition'],
+            'tenure' => $isHouses ? $validated['tenure'] : null,
+            'fuel_type' => $isCars ? $validated['fuel_type'] : null,
             'location' => trim($validated['location']),
         ];
     }

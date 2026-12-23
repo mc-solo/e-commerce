@@ -70,6 +70,11 @@ class User extends Authenticatable
     {
         return $this->hasMany(Product::class);
     }
+
+    public function watchlistProducts()
+    {
+        return $this->belongsToMany(Product::class, 'watchlist_items')->withTimestamps();
+    }
     /**
      * Display avatar: a user-set avatar wins, otherwise the
      * Telegram profile picture. Null means show initials.
