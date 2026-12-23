@@ -1,7 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { BadgeCheck, LoaderCircle, Send } from 'lucide-react';
-import { FormEventHandler } from 'react';
+import { FormEventHandler, useState } from 'react';
 
+import TelegramLoginButton from '@/components/auth/telegram-login-button';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,6 +23,8 @@ export default function CompleteProfile({ name, email, phoneNumber, phoneVerifie
         email: email ?? '',
         phone_number: phoneNumber ?? '',
     });
+
+    const [telegramError, setTelegramError] = useState<string | null>(null);
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -63,12 +66,11 @@ export default function CompleteProfile({ name, email, phoneNumber, phoneVerifie
                     ) : (
                         <div className="grid gap-2">
                             <Label>Phone number</Label>
-                            <Button asChild className="h-11 w-full bg-[#229ED9] text-white hover:bg-[#1b8ac2]">
-                                <a href={route('auth.telegram')}>
-                                    <Send className="h-4 w-4" />
-                                    Share phone number with Telegram
-                                </a>
-                            </Button>
+                            <TelegramLoginButton className="h-11 w-full bg-[#229ED9] text-white hover:bg-[#1b8ac2]" onError={setTelegramError}>
+                                <Send className="h-4 w-4" />
+                                Share phone number with Telegram
+                            </TelegramLoginButton>
+                            <InputError message={telegramError ?? undefined} />
                             <p className="text-muted-foreground text-sm">
                                 Needed before you can post an item, so buyers can call you. Telegram confirms the number, no code to type.
                             </p>
