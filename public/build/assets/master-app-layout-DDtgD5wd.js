@@ -1,0 +1,1 @@
+import{j as a}from"./app-C_eUGP63.js";import{M as p}from"./moderator-app-sidebar-layout-BEEyflde.js";const m=({children:o,breadcrumbs:r,...t})=>a.jsx(p,{breadcrumbs:r,...t,children:o});export{m as M};
