@@ -2,25 +2,35 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Support\DevSeedData;
 use Illuminate\Database\Seeder;
-use App\Models\Product;
 
 class DatabaseSeeder extends Seeder
 {
     /**
      * Seed the application's database.
+     *
+     * Roles and categories are production data and always seed.
+     * Dev accounts and fake products seed only where DevSeedData
+     * allows it (local, testing, or SEED_DEV_DATA=true).
      */
     public function run(): void
     {
         $this->call([
             RoleSeeder::class,
-            UserSeeder::class,
             CategorySeeder::class,
             SubCategorySeeder::class,
-            ProductSeeder::class,
+        ]);
 
-            // ProductImageSeeder::class,
+        if (! DevSeedData::allowed()) {
+            $this->command?->warn('Skipping dev accounts and fake products: not a local/testing environment and SEED_DEV_DATA is not true.');
+
+            return;
+        }
+
+        $this->call([
+            UserSeeder::class,
+            ProductSeeder::class,
         ]);
     }
 }

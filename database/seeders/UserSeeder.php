@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Support\DevSeedData;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -15,10 +16,17 @@ class UserSeeder extends Seeder
      *   admin@etcom.test     master_admin
      *   moderator@etcom.test moderator
      *   user@etcom.test      user
-     * Change or remove these before any real deployment.
+     * Guarded by DevSeedData: never seeds in production unless
+     * SEED_DEV_DATA=true is set explicitly for a dev database.
      */
     public function run(): void
     {
+        if (! DevSeedData::allowed()) {
+            $this->command?->warn('Skipping dev accounts: not a local/testing environment and SEED_DEV_DATA is not true.');
+
+            return;
+        }
+
         $accounts = [
             ['name' => 'ET COM Admin', 'email' => 'admin@etcom.test', 'phone_number' => '+251911000001', 'role' => 'master_admin'],
             ['name' => 'ET COM Moderator', 'email' => 'moderator@etcom.test', 'phone_number' => '+251911000002', 'role' => 'moderator'],

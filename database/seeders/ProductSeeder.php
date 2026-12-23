@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Support\DevSeedData;
 use App\Support\SeedProductImage;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Seeder;
@@ -20,9 +21,18 @@ class ProductSeeder extends Seeder
      * generated seed image for the product title. Safe to rerun:
      *
      *   php artisan db:seed --class=ProductSeeder
+     *
+     * Guarded by DevSeedData: never seeds in production unless
+     * SEED_DEV_DATA=true is set explicitly for a dev database.
      */
     public function run(): void
     {
+        if (! DevSeedData::allowed()) {
+            $this->command?->warn('Skipping fake products: not a local/testing environment and SEED_DEV_DATA is not true.');
+
+            return;
+        }
+
         // Generate every title image up front (cached, ~15 files).
         foreach (ProductFactory::TITLES as $title) {
             SeedProductImage::ensureForTitle($title);
