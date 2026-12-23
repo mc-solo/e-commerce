@@ -4,10 +4,9 @@ import { Input } from '@/components/ui/input';
 import { type BreadcrumbItem as BreadcrumbItemType } from '@/types';
 import { Bell as BellIcon, MessageCircle as ChatBubbleLeftIcon, Plus as PlusIcon, Search as MagnifyingGlassIcon } from 'lucide-react';
 import { PageProps } from '@inertiajs/core';
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import SearchBox from './search-bar';
-import AppLogoIcon from './app-logo-icon';
 import { LanguageDropdown } from './language-dropdown';
 
 interface User {
@@ -45,19 +44,11 @@ export function AppSidebarHeader({
                 <div className="block md:hidden">
                     {/* First Row */}
                     <div className="flex h-16 items-center justify-between gap-2 px-4">
-                        {/* Space for the fixed hamburger trigger, then the brand mark */}
-                        <div className="flex items-center gap-2 pl-12">
-                            <Link href="/home" prefetch aria-label="ET COM home" className="flex shrink-0 items-center">
-                                <AppLogoIcon className="size-9" />
-                            </Link>
-                        </div>
-                        <div className="flex-1 text-center">
-                            {!isAuthenticated && (
-                                <Button variant="outline" asChild>
-                                    <a href={route('login')}>Login</a>
-                                </Button>
-                            )}
-                        </div>
+                        {/* No logo at mobile width (issue #59): spacer keeps
+                            the fixed menu trigger's place so actions stay right */}
+                        <div className="w-11 shrink-0" aria-hidden="true" />
+                        {/* Empty middle: no logo, no centered auth (issue #59) */}
+                        <div className="flex-1" aria-hidden="true" />
                         <div className="flex items-center gap-1">
                             {isAuthenticated ? (
                                 <>
@@ -70,9 +61,14 @@ export function AppSidebarHeader({
                                     <LanguageDropdown />
                                 </>
                             ) : (
-                                <Button asChild>
-                                    <a href={route('register')}>Register</a>
-                                </Button>
+                                <>
+                                    <LanguageDropdown />
+                                    {/* Single guest action on mobile: combined
+                                        log in or sign up screen (issue #59) */}
+                                    <Button asChild>
+                                        <a href={route('login')}>Login</a>
+                                    </Button>
+                                </>
                             )}
                         </div>
                     </div>
