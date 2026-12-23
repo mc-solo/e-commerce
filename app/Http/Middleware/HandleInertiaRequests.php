@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Support\CatalogCache;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
 
@@ -78,6 +79,34 @@ class HandleInertiaRequests extends Middleware
                 'location' => $request->url(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // Telegram Login library config for the auth pages. The
+            // client ID is public; the secret never leaves the
+            // server. The nonce is generated once per session,
+            // stored server-side, and checked against the ID token
+            // claim when the popup returns.
+            'telegram' => fn () => $this->telegramProps($request),
         ];
+    }
+
+    /**
+     * @return array{client_id: int|null, nonce: string|null}
+     */
+    private function telegramProps(Request $request): array
+    {
+        $clientId = config('services.telegram.client_id');
+        $authRoutes = ['login', 'register', 'profile.complete', 'otp.verify'];
+
+        if (! filled($clientId) || ! $request->routeIs(...$authRoutes)) {
+            return ['client_id' => filled($clientId) ? (int) $clientId : null, 'nonce' => null];
+        }
+
+        $nonce = $request->session()->get('telegram_login_nonce');
+
+        if (! is_string($nonce) || $nonce === '') {
+            $nonce = Str::random(40);
+            $request->session()->put('telegram_login_nonce', $nonce);
+        }
+
+        return ['client_id' => (int) $clientId, 'nonce' => $nonce];
     }
 }

@@ -24,6 +24,12 @@ Route::get('auth/telegram/callback', [TelegramAuthController::class, 'callback']
     ->middleware('throttle:api-auth')
     ->name('auth.telegram.callback');
 
+// Login library popup flow: the page posts the ID token Telegram
+// returned; it is verified server-side before login.
+Route::post('auth/telegram/token', [TelegramAuthController::class, 'token'])
+    ->middleware('throttle:api-auth')
+    ->name('auth.telegram.token');
+
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');

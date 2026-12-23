@@ -12,10 +12,14 @@ use Spatie\Permission\Models\Role;
 /**
  * Telegram OpenID Connect login (https://core.telegram.org/bots/telegram-login).
  *
- * Authorization Code flow with PKCE (S256). Scopes are
- * "openid profile phone" only: name, username, photo and, with the
- * user's consent, their verified phone number. Telegram returns no
- * email, so email login stays as the fallback and recovery path.
+ * Primary web flow is Telegram's official Login library popup,
+ * which returns an ID token to the page for server-side
+ * verification. The manual Authorization Code flow with PKCE
+ * (S256) stays as fallback, and the API accepts ID tokens from
+ * native SDKs. Scopes are "openid profile phone" only: name,
+ * username, photo and, with the user's consent, their verified
+ * phone number. Telegram returns no email, so email login stays
+ * as the fallback and recovery path.
  *
  * The ID token is a signed JWT. Nothing inside it is trusted until
  * the RS256 signature checks out against Telegram's JWKS and the
@@ -148,17 +152,14 @@ class TelegramAuthService
     }
 
     /**
-     * Find, link or create the account for verified Telegram claims.
-     *
-     * Match order: telegram_id first, then the verified phone number
-     * (links Telegram to the existing account instead of creating a
-     * duplicate), then a fresh account. Declining the phone share
-     * still creates the account; posting stays gated on a verified
-     * phone.
+     * The existing account these claims belong to, if any: matched
+     * by telegram_id first, then by verified phone number. Used to
+     * reject a signed-in phone re-ask for a different account
+     * before anything is created or linked.
      *
      * @param  array<string, mixed>  $claims
      */
-    public function userFromClaims(array $claims): User
+    public function resolveExistingUser(array $claims): ?User
     {
         $telegramId = (string) ($claims['id'] ?? $claims['sub']);
         $phone = self::normalizePhone($claims['phone_number'] ?? null);
@@ -170,6 +171,29 @@ class TelegramAuthService
         if (! $user && $phone !== null && $phoneVerified) {
             $user = User::where('phone_number', $phone)->first();
         }
+
+        return $user;
+    }
+
+    /**
+     * Find, link or create the account for verified Telegram claims.
+     * Declining the phone share still creates the account; posting
+     * stays gated on a verified phone.
+     *
+     * @param  array<string, mixed>  $claims
+     * @param  User|null  $linkTo  Signed-in account running a phone
+     *                             re-ask; claims that match no existing
+     *                             account link to it instead of
+     *                             creating a duplicate.
+     */
+    public function userFromClaims(array $claims, ?User $linkTo = null): User
+    {
+        $telegramId = (string) ($claims['id'] ?? $claims['sub']);
+        $phone = self::normalizePhone($claims['phone_number'] ?? null);
+        $phoneVerified = $phone !== null
+            && ($claims['phone_number_verified'] ?? true) === true;
+
+        $user = $this->resolveExistingUser($claims) ?? $linkTo;
 
         $isNew = $user === null;
         $user ??= new User;
