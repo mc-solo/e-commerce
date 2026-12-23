@@ -1,0 +1,10 @@
+---
+# cPanel Git Version Control deployment for ET COM.
+# The repository is cloned directly into ~/etcom and the subdomain
+# etcom.thephoneboss.net document root points to ~/etcom/public.
+# Pressing "Deploy HEAD Commit" in cPanel Git runs deploy.sh in place,
+# so the untracked .env and storage/ contents survive every deploy.
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/thephofv/etcom/
+    - cd $DEPLOYPATH && /bin/bash deploy.sh
