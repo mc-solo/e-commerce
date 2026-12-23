@@ -54,8 +54,14 @@ Anything else is rejected with a 422. Phone numbers are unique per account.
 
 `POST /auth/telegram` with a Telegram ID token returns a Sanctum
 token. The client obtains the ID token from Telegram's native login
-SDK (Android/iOS) or the web OIDC flow, using scopes
-`openid profile phone`. The server verifies the token signature
+SDK (Android/iOS) or the official Telegram Login library on the
+web, using scopes `openid profile phone`. On the web, the login
+pages load `telegram-login.js`, open the library popup with the
+public client ID and a server-generated session nonce, and post
+the returned ID token to the web endpoint `POST /auth/telegram/token`
+(session login, not a Sanctum token); the manual OIDC redirect
+flow (`GET /auth/telegram` + callback) remains as fallback when
+the library script cannot load. The server verifies the token signature
 against Telegram's JWKS plus the `iss`, `aud` and `exp` claims
 before trusting it, then matches by Telegram ID, links by verified
 phone number to an existing account, or creates a new account with
