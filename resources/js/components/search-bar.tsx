@@ -3,6 +3,7 @@ import { Clock, LayoutGrid, LoaderCircle, Search, Trash2, X } from 'lucide-react
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { goBrowse } from '@/lib/browse';
 import { CommandK } from './command-k';
 
 interface SuggestionProduct {
@@ -162,7 +163,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                 const v = params.get(key);
                 if (v) kept[key] = v;
             }
-            router.get('/home', { ...kept, q: clean, page: 1 }, { preserveState: true, preserveScroll: false, only: ['products', 'pagination', 'search', 'filters'] });
+            goBrowse({ ...kept, q: clean, page: 1 }, window.location.pathname);
         },
         [close, onNavigate],
     );
@@ -186,11 +187,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                     const v = params.get(key);
                     if (v) kept[key] = v;
                 }
-                router.get(
-                    '/home',
-                    { ...kept, q: trimmed, category_id: row.category.id, page: 1 },
-                    { preserveState: true, preserveScroll: false, only: ['products', 'pagination', 'search', 'filters'] },
-                );
+                goBrowse({ ...kept, q: trimmed, category_id: row.category.id, page: 1 }, window.location.pathname);
             } else {
                 submitSearch(row.label);
             }

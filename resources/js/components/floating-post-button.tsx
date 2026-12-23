@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
  * this renders below the md breakpoint only.
  */
 export function FloatingPostButton() {
+    const { url } = usePage();
     const [visible, setVisible] = useState(true);
     const anchorY = useRef(0);
     const ticking = useRef(false);
@@ -41,6 +42,11 @@ export function FloatingPostButton() {
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => window.removeEventListener('scroll', onScroll);
     }, []);
+
+    // Not on the post form itself.
+    if (url.startsWith('/products/create') || url.includes('/edit')) {
+        return null;
+    }
 
     return (
         <Link

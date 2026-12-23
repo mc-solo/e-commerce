@@ -18,7 +18,7 @@ export default function Gone({ title }: { title?: string }) {
                     different post.
                 </p>
                 <Link
-                    href="/home"
+                    href="/"
                     className="bg-primary text-primary-foreground hover:bg-primary/90 mt-8 inline-flex min-h-12 items-center gap-2 rounded-full px-7 font-semibold transition"
                 >
                     <Search className="h-5 w-5" /> Browse listings

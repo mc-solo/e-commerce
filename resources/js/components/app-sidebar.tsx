@@ -14,6 +14,7 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { goBrowse } from '@/lib/browse';
 import { type NavItem } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import * as LucideIcons from 'lucide-react';
@@ -68,9 +69,10 @@ export function AppSidebar() {
     // expand only. Subcategory = narrow to that subcategory. Other
     // active filters in the URL are preserved either way.
     const goLatest = () => {
-        if (currentPath === '/home' && !activeCategoryId && !activeSubcategoryId) return;
+        if (currentPath === '/' && !activeCategoryId && !activeSubcategoryId) return;
         setOpenMobile(false);
-        router.get('/home', { page: 1 }, { preserveState: true, preserveScroll: false, only: ['products', 'pagination', 'search', 'filters'] });
+        setCurrentSubmenu(null);
+        goBrowse({ page: 1 }, currentPath);
     };
 
     const goCategory = (categoryId: unknown, subcategoryId?: unknown) => {
@@ -81,10 +83,9 @@ export function AppSidebar() {
             if (v) kept[key] = v;
         }
         setOpenMobile(false);
-        router.get(
-            '/home',
+        goBrowse(
             { ...kept, category_id: String(categoryId), ...(subcategoryId ? { subcategory_id: String(subcategoryId) } : {}), page: 1 },
-            { preserveState: true, preserveScroll: false, only: ['products', 'pagination', 'search', 'filters'] },
+            currentPath,
         );
     };
 
@@ -116,7 +117,7 @@ export function AppSidebar() {
                             </div>
                         ) : (
                             <div className="flex items-center justify-between">
-                                <Link href="/home" prefetch className="flex items-center space-x-2">
+                                <Link href="/" prefetch className="flex items-center space-x-2">
                                     <AppLogo isCollapsed={false} />
                                 </Link>
                                 <SidebarTrigger className="ml-8" />
@@ -136,13 +137,13 @@ export function AppSidebar() {
                             <SidebarMenuItem>
                                 <SidebarMenuButton
                                     onClick={goLatest}
-                                    aria-current={currentPath === '/home' && !activeCategoryId ? 'page' : undefined}
-                                    className={`hover:bg-accent hover:text-accent-foreground w-full rounded-md transition-all duration-100 ${currentPath === '/home' && !activeCategoryId ? 'bg-accent' : ''}`}
+                                    aria-current={currentPath === '/' && !activeCategoryId ? 'page' : undefined}
+                                    className={`hover:bg-accent hover:text-accent-foreground w-full rounded-md transition-all duration-100 ${currentPath === '/' && !activeCategoryId ? 'bg-accent' : ''}`}
                                 >
                                     <div className={`flex items-center ${state === 'collapsed' ? 'w-full justify-center' : 'gap-3'}`}>
-                                        {state !== 'collapsed' && <span aria-hidden="true" className={`h-2 w-2 shrink-0 ${currentPath === '/home' && !activeCategoryId ? 'bg-brand' : 'bg-transparent'}`} />}
+                                        {state !== 'collapsed' && <span aria-hidden="true" className={`h-2 w-2 shrink-0 ${currentPath === '/' && !activeCategoryId ? 'bg-brand' : 'bg-transparent'}`} />}
                                         <div className="text-brand-text flex items-center justify-center"><Sparkles className="h-6 w-6" strokeWidth={1.75} /></div>
-                                        {state !== 'collapsed' && <span className={`text-sm ${currentPath === '/home' && !activeCategoryId ? 'font-semibold' : ''}`}>Latest posts</span>}
+                                        {state !== 'collapsed' && <span className={`text-sm ${currentPath === '/' && !activeCategoryId ? 'font-semibold' : ''}`}>Latest posts</span>}
                                     </div>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>

@@ -74,7 +74,7 @@ export function activeFilterCount(f: FilterState): number {
 
 export function applyFilters(f: FilterState) {
     router.get(
-        '/home',
+        '/',
         { ...filterQuery(f), page: 1 },
         { preserveState: true, preserveScroll: false, only: ['products', 'pagination', 'search', 'filters'] },
     );

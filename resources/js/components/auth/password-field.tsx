@@ -11,6 +11,7 @@ interface PasswordFieldProps {
     error?: string;
     disabled?: boolean;
     autoComplete?: string;
+    placeholder?: string;
     labelAction?: ReactNode;
 }
 
@@ -20,6 +21,7 @@ export default function PasswordField({
     error,
     disabled = false,
     autoComplete = 'current-password',
+    placeholder = 'Enter your password',
     labelAction,
 }: PasswordFieldProps) {
     const [visible, setVisible] = useState(false);
@@ -40,8 +42,8 @@ export default function PasswordField({
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
                     disabled={disabled}
-                    placeholder="Password"
-                    className="pr-11"
+                    placeholder={placeholder}
+                    className="h-12 pr-11 text-base"
                 />
                 <button
                     type="button"

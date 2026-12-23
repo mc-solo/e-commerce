@@ -1,5 +1,5 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, LoaderCircle, Mail, Send } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ArrowLeft, LoaderCircle, Send } from 'lucide-react';
 import { FormEventHandler, useEffect, useRef, useState } from 'react';
 
 import PasswordField from '@/components/auth/password-field';
@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
 import { cn } from '@/lib/utils';
 
-type Step = 'identifier' | 'password' | 'otp' | 'set-password';
+type Step = 'main' | 'otp' | 'set-password';
 
 function isValidEmail(value: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -49,20 +49,44 @@ function firstError(data: Record<string, unknown>): string {
     return typeof data.message === 'string' ? data.message : 'Something went wrong. Please try again.';
 }
 
-export default function AuthFlow({ canResetPassword = true, status }: { canResetPassword?: boolean; status?: string }) {
-    const [step, setStep] = useState<Step>('identifier');
+/**
+ * One clean auth page. Continue with Telegram on top, then the
+ * divider, then email and password directly under it. No
+ * identifier-first step and no continue-with-email button.
+ *
+ * Login posts email and password straight to the login endpoint.
+ * Register posts the same two fields to the register endpoint,
+ * which then verifies the email with a code. The email code
+ * login stays as a quiet secondary option under the form, for
+ * people who forgot their password or never set one.
+ */
+export default function AuthFlow({
+    canResetPassword = true,
+    status,
+    mode = 'login',
+}: {
+    canResetPassword?: boolean;
+    status?: string;
+    mode?: 'login' | 'register';
+}) {
+    const isRegister = mode === 'register';
+    const [step, setStep] = useState<Step>('main');
     const [direction, setDirection] = useState<'forward' | 'back'>('forward');
-    const [identifier, setIdentifier] = useState('');
+    const [email, setEmail] = useState('');
     const [touched, setTouched] = useState(false);
     const [busy, setBusy] = useState(false);
     const [flowError, setFlowError] = useState<string | null>(null);
     const [maskedDestination, setMaskedDestination] = useState('');
     const [code, setCode] = useState('');
     const [cooldown, setCooldown] = useState(0);
-    const [exists, setExists] = useState(false);
     const codeInputRef = useRef<HTMLInputElement>(null);
 
-    const passwordForm = useForm({ login: '', password: '', remember: false });
+    const form = useForm<{ login: string; identifier: string; password: string; remember: boolean }>({
+        login: '',
+        identifier: '',
+        password: '',
+        remember: false,
+    });
     const setPasswordForm = useForm({ password: '' });
 
     useEffect(() => {
@@ -77,11 +101,9 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
         }
     }, [step]);
 
-    const valid = isValidEmail(identifier);
-    // Only scold after the user typed something and left the field.
-    // An empty field stays clean: the disabled Continue button
-    // already says what is missing.
-    const showIdentifierError = touched && identifier.trim().length > 0 && !valid;
+    const validEmail = isValidEmail(email);
+    const showEmailError = touched && email.trim().length > 0 && !validEmail;
+    const canSubmit = validEmail && form.data.password.length > 0 && !form.processing;
 
     const goTo = (next: Step, dir: 'forward' | 'back' = 'forward') => {
         setDirection(dir);
@@ -89,8 +111,24 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
         setStep(next);
     };
 
+    const submitMain: FormEventHandler = (e) => {
+        e.preventDefault();
+        setTouched(true);
+        if (!canSubmit) return;
+        setFlowError(null);
+
+        form.transform((data) => ({
+            ...data,
+            login: email.trim(),
+            identifier: email.trim(),
+        }));
+        form.post(isRegister ? route('register') : route('login'), {
+            onFinish: () => form.reset('password'),
+        });
+    };
+
     const startOtp = async (): Promise<boolean> => {
-        const result = await postJson(route('auth.otp.start'), { identifier: identifier.trim() });
+        const result = await postJson(route('auth.otp.start'), { identifier: email.trim() });
         if (!result.ok) {
             setFlowError(firstError(result.data));
             return false;
@@ -101,45 +139,11 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
         return true;
     };
 
-    const continueFromIdentifier: FormEventHandler = async (e) => {
-        e.preventDefault();
+    const tryCodeInstead = async () => {
         setTouched(true);
-        if (!valid || busy) return;
-
+        if (!validEmail || busy) return;
         setBusy(true);
         setFlowError(null);
-        try {
-            const check = await postJson(route('auth.identifier-check'), { identifier: identifier.trim() });
-            if (!check.ok) {
-                setFlowError(firstError(check.data));
-                return;
-            }
-
-            const accountExists = Boolean(check.data.exists);
-            setExists(accountExists);
-            setMaskedDestination(String(check.data.masked_destination ?? ''));
-
-            if (accountExists) {
-                passwordForm.setData('login', identifier.trim());
-                goTo('password');
-            } else if (await startOtp()) {
-                goTo('otp');
-            }
-        } finally {
-            setBusy(false);
-        }
-    };
-
-    const submitPassword: FormEventHandler = (e) => {
-        e.preventDefault();
-        passwordForm.post(route('login'), {
-            onFinish: () => passwordForm.reset('password'),
-        });
-    };
-
-    const tryAnotherWay = async () => {
-        if (busy) return;
-        setBusy(true);
         try {
             if (await startOtp()) {
                 goTo('otp');
@@ -202,17 +206,12 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
     };
 
     const titles: Record<Step, { title: string; description: string }> = {
-        identifier: {
-            title: 'Log in or sign up',
-            description: 'Continue with Telegram, or use your email',
-        },
-        password: {
-            title: 'Welcome back',
-            description: `Enter your password for ${maskedDestination || identifier}`,
-        },
+        main: isRegister
+            ? { title: 'Create your account', description: 'Continue with Telegram, or sign up with email' }
+            : { title: 'Welcome back', description: 'Continue with Telegram, or log in with email' },
         otp: {
-            title: exists ? 'Enter your code' : 'Confirm your email',
-            description: `We sent a 6-digit code to ${maskedDestination || identifier}`,
+            title: 'Enter your code',
+            description: `We sent a 6-digit code to ${maskedDestination || email}`,
         },
         'set-password': {
             title: 'Create a password',
@@ -222,37 +221,40 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
 
     return (
         <AuthLayout title={titles[step].title} description={titles[step].description}>
-            <Head title="Log in or sign up" />
+            <Head title={isRegister ? 'Create account' : 'Log in'} />
 
-            {step !== 'identifier' && (
+            {step !== 'main' && (
                 <button
                     type="button"
-                    onClick={() => goTo(step === 'set-password' ? 'otp' : 'identifier', 'back')}
-                    className="text-muted-foreground hover:text-foreground mb-4 flex items-center gap-1 text-sm transition-colors"
+                    onClick={() => goTo('main', 'back')}
+                    className="text-muted-foreground hover:text-foreground mb-4 flex min-h-11 items-center gap-1 text-sm transition-colors"
                 >
                     <ArrowLeft className="h-4 w-4" />
                     Back
                 </button>
             )}
 
-            <div
-                key={step}
-                className={cn('auth-step', direction === 'back' && 'auth-step-back')}
-            >
-                {step === 'identifier' && (
+            <div key={step} className={cn('auth-step', direction === 'back' && 'auth-step-back')}>
+                {step === 'main' && (
                     <div className="flex flex-col gap-6">
-                        {status && <p className="text-center text-sm font-medium text-red-600">{status}</p>}
+                        {status && (
+                            <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-700 dark:bg-red-950 dark:text-red-200">
+                                {status}
+                            </p>
+                        )}
 
-                        <TelegramLoginButton
-                            className="h-12 w-full rounded-full bg-[#229ED9] text-base font-semibold text-white hover:bg-[#1b8ac2]"
-                            onError={setFlowError}
-                        >
-                            <Send className="h-5 w-5" />
-                            Continue with Telegram
-                        </TelegramLoginButton>
-                        <p className="text-muted-foreground -mt-3 text-center text-sm">
-                            Fastest way in. Telegram confirms your phone number, no code to type.
-                        </p>
+                        <div>
+                            <TelegramLoginButton
+                                className="h-12 w-full rounded-full bg-[#229ED9] text-base font-semibold text-white hover:bg-[#1b8ac2]"
+                                onError={setFlowError}
+                            >
+                                <Send className="h-5 w-5" />
+                                Continue with Telegram
+                            </TelegramLoginButton>
+                            <p className="text-muted-foreground mt-3 text-center text-sm">
+                                Fastest way in. Telegram confirms your phone number, no code to type.
+                            </p>
+                        </div>
 
                         <div className="flex items-center gap-3" aria-hidden="true">
                             <span className="bg-border h-px flex-1" />
@@ -260,56 +262,43 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
                             <span className="bg-border h-px flex-1" />
                         </div>
 
-                        <form className="flex flex-col gap-6" onSubmit={continueFromIdentifier} noValidate>
+                        <form className="flex flex-col gap-5" onSubmit={submitMain} noValidate>
                             <div
-                                className={cn('grid gap-2', showIdentifierError && '[&_input]:border-destructive')}
+                                className={cn('grid gap-2', showEmailError && '[&_input]:border-destructive')}
                                 onBlur={() => setTouched(true)}
                             >
-                                <Label htmlFor="identifier">Email address</Label>
+                                <Label htmlFor="email">Email address</Label>
                                 <Input
-                                    id="identifier"
+                                    id="email"
                                     type="email"
                                     inputMode="email"
                                     required
                                     tabIndex={1}
                                     autoComplete="email"
-                                    value={identifier}
-                                    onChange={(e) => setIdentifier(e.target.value)}
-                                    disabled={busy}
-                                    placeholder="you@example.com"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    disabled={form.processing}
+                                    placeholder="Enter your email address"
+                                    className="h-12 text-base"
                                 />
-                                <InputError message={showIdentifierError ? 'Enter a valid email address.' : undefined} />
+                                <InputError
+                                    message={
+                                        showEmailError
+                                            ? 'Enter a valid email address.'
+                                            : (form.errors.login ?? form.errors.identifier)
+                                    }
+                                />
                             </div>
 
-                            <InputError message={flowError ?? undefined} />
-
-                            <Button
-                                type="submit"
-                                variant="outline"
-                                className="sticky bottom-4 h-12 w-full rounded-full text-base sm:static"
-                                disabled={!valid || busy}
-                            >
-                                {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-                                Continue with email
-                            </Button>
-
-                            <p className="text-muted-foreground text-center text-sm">
-                                New here? We will create your account after verifying your email.
-                            </p>
-                        </form>
-                    </div>
-                )}
-
-                {step === 'password' && (
-                    <form className="flex flex-col gap-6" onSubmit={submitPassword}>
-                        <div className="grid gap-6">
                             <PasswordField
-                                value={passwordForm.data.password}
-                                onChange={(value) => passwordForm.setData('password', value)}
-                                error={passwordForm.errors.password ?? passwordForm.errors.login}
-                                disabled={passwordForm.processing}
+                                value={form.data.password}
+                                onChange={(value) => form.setData('password', value)}
+                                error={form.errors.password}
+                                disabled={form.processing}
+                                autoComplete={isRegister ? 'new-password' : 'current-password'}
+                                placeholder={isRegister ? 'Create a password' : 'Enter your password'}
                                 labelAction={
-                                    canResetPassword ? (
+                                    !isRegister && canResetPassword ? (
                                         <TextLink href={route('password.request')} className="ml-auto text-sm" tabIndex={5}>
                                             Forgot password?
                                         </TextLink>
@@ -317,33 +306,60 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
                                 }
                             />
 
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    checked={passwordForm.data.remember}
-                                    onClick={() => passwordForm.setData('remember', !passwordForm.data.remember)}
-                                    tabIndex={3}
-                                />
-                                <Label htmlFor="remember">Remember me</Label>
-                            </div>
+                            {!isRegister && (
+                                <div className="flex items-center space-x-3">
+                                    <Checkbox
+                                        id="remember"
+                                        name="remember"
+                                        checked={form.data.remember}
+                                        onClick={() => form.setData('remember', !form.data.remember)}
+                                        tabIndex={3}
+                                    />
+                                    <Label htmlFor="remember">Remember me</Label>
+                                </div>
+                            )}
 
-                            <Button type="submit" className="sticky bottom-4 h-12 w-full text-base sm:static" disabled={passwordForm.processing}>
-                                {passwordForm.processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                                Log in
+                            <InputError message={flowError ?? undefined} />
+
+                            <Button
+                                type="submit"
+                                className="bg-brand hover:bg-brand-hover sticky bottom-4 h-12 w-full rounded-full text-base font-semibold text-black sm:static"
+                                disabled={!canSubmit}
+                            >
+                                {form.processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                                {isRegister ? 'Create account' : 'Log in'}
                             </Button>
+                        </form>
 
+                        {!isRegister && (
                             <button
                                 type="button"
-                                onClick={tryAnotherWay}
-                                disabled={busy}
-                                className="text-sm font-medium underline-offset-4 hover:underline"
+                                onClick={tryCodeInstead}
+                                disabled={busy || !validEmail}
+                                className="text-muted-foreground -mt-2 min-h-11 text-sm font-medium underline-offset-4 enabled:hover:underline disabled:opacity-60"
                             >
-                                {busy ? 'Sending code...' : 'Try another way: get a code by email'}
+                                {busy ? 'Sending code...' : 'No password? Get a code by email'}
                             </button>
-                            <InputError message={flowError ?? undefined} />
-                        </div>
-                    </form>
+                        )}
+
+                        <p className="text-muted-foreground text-center text-sm">
+                            {isRegister ? (
+                                <>
+                                    Already have an account?{' '}
+                                    <Link href={route('login')} className="text-foreground font-semibold underline-offset-4 hover:underline">
+                                        Log in
+                                    </Link>
+                                </>
+                            ) : (
+                                <>
+                                    New to ET COM?{' '}
+                                    <Link href={route('register')} className="text-foreground font-semibold underline-offset-4 hover:underline">
+                                        Create an account
+                                    </Link>
+                                </>
+                            )}
+                        </p>
+                    </div>
                 )}
 
                 {step === 'otp' && (
@@ -369,7 +385,11 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
                                 <InputError message={flowError ?? undefined} />
                             </div>
 
-                            <Button type="submit" className="sticky bottom-4 h-12 w-full text-base sm:static" disabled={busy || code.length !== 6}>
+                            <Button
+                                type="submit"
+                                className="bg-brand hover:bg-brand-hover sticky bottom-4 h-12 w-full rounded-full text-base font-semibold text-black sm:static"
+                                disabled={busy || code.length !== 6}
+                            >
                                 {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
                                 Continue
                             </Button>
@@ -378,7 +398,7 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
                                 type="button"
                                 onClick={resendCode}
                                 disabled={cooldown > 0 || busy}
-                                className="text-muted-foreground text-sm font-medium underline-offset-4 enabled:hover:underline disabled:opacity-60"
+                                className="text-muted-foreground min-h-11 text-sm font-medium underline-offset-4 enabled:hover:underline disabled:opacity-60"
                             >
                                 {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
                             </button>
@@ -395,11 +415,12 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
                                 error={flowError ?? undefined}
                                 disabled={busy}
                                 autoComplete="new-password"
+                                placeholder="Create a password"
                             />
 
                             <Button
                                 type="submit"
-                                className="sticky bottom-4 h-12 w-full text-base sm:static"
+                                className="bg-brand hover:bg-brand-hover sticky bottom-4 h-12 w-full rounded-full text-base font-semibold text-black sm:static"
                                 disabled={busy || setPasswordForm.data.password.length < 8}
                             >
                                 {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
