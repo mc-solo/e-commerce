@@ -19,7 +19,8 @@ paths:
       summary: Log in with a Telegram ID token
       description: |
         The client obtains the ID token from Telegram's native login
-        SDK or the web OIDC flow (scopes openid profile phone). The
+        SDK or the official Telegram Login library on the web
+        (scopes openid profile phone). The
         server verifies the signature against Telegram's JWKS plus
         iss, aud and exp, then matches by Telegram ID, links by
         verified phone to an existing account, or creates a new

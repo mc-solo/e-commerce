@@ -28,10 +28,13 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
-    // Telegram OpenID Connect login. Create a bot with @BotFather,
-    // then Bot Settings > Web Login: register the site origin and
-    // the /auth/telegram/callback redirect URL, and copy the
-    // Client ID and Secret shown there. Secrets live in .env only.
+    // Telegram login. Create a bot with @BotFather, then Bot
+    // Settings > Web Login: register the site origin (used by the
+    // official Login library popup, the primary web flow) and the
+    // /auth/telegram/callback redirect URL (manual OIDC fallback),
+    // and copy the Client ID and Secret shown there. The client ID
+    // is public and shared with the login pages; the secret lives
+    // in .env only.
     'telegram' => [
         'client_id' => env('TELEGRAM_CLIENT_ID'),
         'client_secret' => env('TELEGRAM_CLIENT_SECRET'),

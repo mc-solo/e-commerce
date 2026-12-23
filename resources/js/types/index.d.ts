@@ -31,6 +31,7 @@ export interface NavItem {
 
 export interface SharedData {
   name: string;
+  telegram: { client_id: number | null; nonce: string | null };
   quote: { message: string; author: string };
   auth: Auth;
   ziggy: Config & { location: string };

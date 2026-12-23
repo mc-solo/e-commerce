@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { LoaderCircle, Mail, Send } from 'lucide-react';
 import { FormEventHandler, useEffect, useState } from 'react';
 
+import TelegramLoginButton from '@/components/auth/telegram-login-button';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ export default function VerifyOtp({ email, status }: { email: string | null; sta
     const [cooldown, setCooldown] = useState(0);
     const [sending, setSending] = useState(false);
     const [sendError, setSendError] = useState<string | null>(null);
+    const [telegramError, setTelegramError] = useState<string | null>(null);
 
     const { data, setData, post, processing, errors } = useForm({
         code: '',
@@ -62,12 +64,11 @@ export default function VerifyOtp({ email, status }: { email: string | null; sta
             <Head title="Verify your account" />
 
             <div className="grid gap-6">
-                <Button asChild className="h-12 w-full bg-[#229ED9] text-base text-white hover:bg-[#1b8ac2]">
-                    <a href={route('auth.telegram')}>
-                        <Send className="h-5 w-5" />
-                        Continue with Telegram
-                    </a>
-                </Button>
+                <TelegramLoginButton className="h-12 w-full bg-[#229ED9] text-base text-white hover:bg-[#1b8ac2]" onError={setTelegramError}>
+                    <Send className="h-5 w-5" />
+                    Continue with Telegram
+                </TelegramLoginButton>
+                <InputError message={telegramError ?? undefined} />
 
                 {email && (
                     <>

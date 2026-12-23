@@ -6,20 +6,29 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\TelegramAuthException;
 use App\Services\Auth\TelegramAuthService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 /**
- * Continue with Telegram: OIDC redirect + callback.
+ * Continue with Telegram.
  *
- * Also serves the posting re-ask: a signed-in user who declined the
- * phone share can run the same flow again to link a verified phone
- * to the account they already have.
+ * Primary web flow is Telegram's official Login library popup: the
+ * page receives an ID token and posts it to token() below, where it
+ * is verified server-side before anything in it is trusted. The
+ * manual OIDC redirect + callback stays as fallback for when the
+ * library script cannot load.
+ *
+ * Both flows also serve the posting re-ask: a signed-in user who
+ * declined the phone share can run the flow again to link a
+ * verified phone to the account they already have.
  */
 class TelegramAuthController extends Controller
 {
+    private const DIFFERENT_ACCOUNT_MESSAGE = 'That Telegram account belongs to a different ET COM account. Share the phone number of this account to post.';
+
     public function __construct(
         private TelegramAuthService $telegram,
     ) {}
@@ -70,22 +79,100 @@ class TelegramAuthController extends Controller
                 (string) $flow['code_verifier'],
                 $this->redirectUri(),
             );
-            $user = $this->telegram->userFromClaims($claims);
         } catch (TelegramAuthException $e) {
             return redirect()->route('login')->with('status', $e->getMessage());
         }
 
-        // Phone re-ask from a signed-in account: only accept the
-        // result when it resolved to that same account.
-        if (! empty($flow['user_id']) && (int) $flow['user_id'] !== $user->id) {
+        $current = ! empty($flow['user_id']) ? User::find($flow['user_id']) : null;
+        $user = $this->loginUserFromClaims($claims, $current);
+
+        if ($user === null) {
             return redirect()->route('profile.complete')
-                ->with('status', 'That Telegram account belongs to a different ET COM account. Share the phone number of this account to post.');
+                ->with('status', self::DIFFERENT_ACCOUNT_MESSAGE);
         }
 
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
         return redirect()->intended($this->afterAuthUrl($user));
+    }
+
+
+    /**
+     * Login library flow: the page posts the ID token Telegram's
+     * popup returned. The decoded user object from the client is
+     * never trusted; only verified claims are used. The session
+     * nonce issued with the page must match the token's nonce
+     * claim, and it is consumed either way so a token cannot be
+     * replayed. Error responses carry a fresh nonce for the retry.
+     */
+    public function token(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id_token' => ['required', 'string'],
+        ]);
+
+        if (! filled(config('services.telegram.client_id'))) {
+            return response()->json([
+                'message' => 'Telegram login is not set up yet. Continue with email.',
+            ], 422);
+        }
+
+        $issuedNonce = $request->session()->pull('telegram_login_nonce');
+
+        try {
+            $claims = $this->telegram->verifyIdToken($validated['id_token']);
+        } catch (TelegramAuthException $e) {
+            return $this->tokenError($request, $e->getMessage());
+        }
+
+        if ($issuedNonce !== null
+            && ! hash_equals((string) $issuedNonce, (string) ($claims['nonce'] ?? ''))) {
+            return $this->tokenError($request, 'Telegram login did not complete. Please try again.');
+        }
+
+        $user = $this->loginUserFromClaims($claims, $request->user());
+
+        if ($user === null) {
+            return $this->tokenError($request, self::DIFFERENT_ACCOUNT_MESSAGE);
+        }
+
+        Auth::login($user, remember: true);
+        $request->session()->regenerate();
+
+        return response()->json([
+            'redirect' => $this->afterAuthUrl($user),
+        ]);
+    }
+
+    private function tokenError(Request $request, string $message): JsonResponse
+    {
+        $nonce = Str::random(40);
+        $request->session()->put('telegram_login_nonce', $nonce);
+
+        return response()->json([
+            'message' => $message,
+            'nonce' => $nonce,
+        ], 422);
+    }
+
+    /**
+     * Resolve verified claims to the account to log in. A signed-in
+     * phone re-ask only accepts claims for that same account (or
+     * claims matching no account yet, which link to it); claims for
+     * a different existing account return null and change nothing.
+     *
+     * @param  array<string, mixed>  $claims
+     */
+    private function loginUserFromClaims(array $claims, ?User $current): ?User
+    {
+        $existing = $this->telegram->resolveExistingUser($claims);
+
+        if ($current !== null && $existing !== null && $existing->id !== $current->id) {
+            return null;
+        }
+
+        return $this->telegram->userFromClaims($claims, $current);
     }
 
     private function redirectUri(): string

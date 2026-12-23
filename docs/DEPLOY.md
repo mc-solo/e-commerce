@@ -142,6 +142,15 @@ settings), set:
 - Redirect URI: `https://etcom.thephoneboss.net/auth/telegram/callback`
 - Trusted origin: `https://etcom.thephoneboss.net`
 
+No further BotFather change is needed for the web login flow: the
+login pages use Telegram's official Login library popup with the
+already-registered trusted origin, and the manual redirect flow
+above stays as fallback. One caution from Telegram's docs: the
+library popup communicates through a popup window, so the site
+must not send `Cross-Origin-Opener-Policy: same-origin`; if that
+header is ever added, use `same-origin-allow-popups` instead or
+the popup login will fail.
+
 Then test sign-in on the subdomain with a real Telegram account.
 
 ## 10. Dev-phase notes

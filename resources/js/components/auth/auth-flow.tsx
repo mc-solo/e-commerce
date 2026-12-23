@@ -3,6 +3,7 @@ import { ArrowLeft, LoaderCircle, Mail, Send } from 'lucide-react';
 import { FormEventHandler, useEffect, useRef, useState } from 'react';
 
 import PasswordField from '@/components/auth/password-field';
+import TelegramLoginButton from '@/components/auth/telegram-login-button';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -242,12 +243,13 @@ export default function AuthFlow({ canResetPassword = true, status }: { canReset
                     <div className="flex flex-col gap-6">
                         {status && <p className="text-center text-sm font-medium text-red-600">{status}</p>}
 
-                        <Button asChild className="h-12 w-full rounded-full bg-[#229ED9] text-base font-semibold text-white hover:bg-[#1b8ac2]">
-                            <a href={route('auth.telegram')}>
-                                <Send className="h-5 w-5" />
-                                Continue with Telegram
-                            </a>
-                        </Button>
+                        <TelegramLoginButton
+                            className="h-12 w-full rounded-full bg-[#229ED9] text-base font-semibold text-white hover:bg-[#1b8ac2]"
+                            onError={setFlowError}
+                        >
+                            <Send className="h-5 w-5" />
+                            Continue with Telegram
+                        </TelegramLoginButton>
                         <p className="text-muted-foreground -mt-3 text-center text-sm">
                             Fastest way in. Telegram confirms your phone number, no code to type.
                         </p>

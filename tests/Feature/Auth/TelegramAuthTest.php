@@ -309,3 +309,118 @@ test('missing telegram picture falls back to initials and api avatar_url is null
 
     expect(User::sole()->avatar_url)->toBeNull();
 });
+
+function telegramTokenLogin($test, string $idToken, ?string $sessionNonce = 'test-nonce')
+{
+    fakeTelegramEndpoints($idToken);
+
+    $request = $sessionNonce === null
+        ? $test
+        : $test->withSession(['telegram_login_nonce' => $sessionNonce]);
+
+    return $request->postJson('/auth/telegram/token', ['id_token' => $idToken]);
+}
+
+test('login library token logs in and returns the home destination', function () {
+    $response = telegramTokenLogin($this, telegramIdToken(['nonce' => 'test-nonce']));
+
+    $response->assertOk()->assertJsonPath('redirect', route('home'));
+    $this->assertAuthenticated();
+    $response->assertSessionMissing('telegram_login_nonce');
+
+    $user = User::sole();
+    expect($user->telegram_id)->toBe('987654321')
+        ->and($user->phone_number)->toBe('+251912345678')
+        ->and($user->phone_verified_at)->not->toBeNull();
+});
+
+test('login library token without phone returns the profile complete destination', function () {
+    $response = telegramTokenLogin($this, telegramIdToken([
+        'nonce' => 'test-nonce',
+        'phone_number' => null,
+        'phone_number_verified' => null,
+    ]));
+
+    $response->assertOk()->assertJsonPath('redirect', route('profile.complete'));
+    $this->assertAuthenticated();
+    expect(User::sole()->phone_verified_at)->toBeNull();
+});
+
+test('login library token rejects an invalid token and issues a fresh nonce', function () {
+    $forged = telegramIdToken(['nonce' => 'test-nonce']);
+    $forged = substr($forged, 0, -4).'AAAA';
+
+    $response = telegramTokenLogin($this, $forged);
+
+    $response->assertUnprocessable()->assertJsonStructure(['message', 'nonce']);
+    $this->assertGuest();
+    expect(User::count())->toBe(0)
+        ->and($response->json('nonce'))->not->toBe('test-nonce');
+    $response->assertSessionHas('telegram_login_nonce', $response->json('nonce'));
+});
+
+test('login library token rejects a nonce mismatch', function () {
+    $response = telegramTokenLogin($this, telegramIdToken(['nonce' => 'other-nonce']));
+
+    $response->assertUnprocessable();
+    $this->assertGuest();
+    expect(User::count())->toBe(0);
+});
+
+test('signed-in phone re-ask links telegram to the same account', function () {
+    $user = User::factory()->create([
+        'email' => 'abebe@example.com',
+        'phone_number' => null,
+        'phone_verified_at' => null,
+    ]);
+
+    $response = telegramTokenLogin(
+        $this->actingAs($user),
+        telegramIdToken(['nonce' => 'test-nonce']),
+    );
+
+    $response->assertOk()->assertJsonPath('redirect', route('home'));
+    $this->assertAuthenticatedAs($user);
+    expect(User::count())->toBe(1)
+        ->and($user->fresh()->telegram_id)->toBe('987654321')
+        ->and($user->fresh()->phone_number)->toBe('+251912345678')
+        ->and($user->fresh()->phone_verified_at)->not->toBeNull();
+});
+
+test('signed-in phone re-ask rejects a different telegram account', function () {
+    $telegramOwner = User::factory()->create([
+        'telegram_id' => '987654321',
+        'phone_number' => '+251912345678',
+        'phone_verified_at' => now(),
+    ]);
+    $signedIn = User::factory()->create([
+        'email' => 'other@example.com',
+        'phone_number' => null,
+        'phone_verified_at' => null,
+    ]);
+
+    $response = telegramTokenLogin(
+        $this->actingAs($signedIn),
+        telegramIdToken(['nonce' => 'test-nonce']),
+    );
+
+    $response->assertUnprocessable()
+        ->assertJsonPath('message', 'That Telegram account belongs to a different ET COM account. Share the phone number of this account to post.');
+    $this->assertAuthenticatedAs($signedIn);
+    expect(User::count())->toBe(2)
+        ->and($signedIn->fresh()->telegram_id)->toBeNull()
+        ->and($signedIn->fresh()->phone_number)->toBeNull()
+        ->and($telegramOwner->fresh()->phone_number)->toBe('+251912345678');
+});
+
+test('login page shares the telegram client id and a session nonce', function () {
+    config(['services.telegram.client_id' => '123456789']);
+
+    $this->withoutVite();
+    $response = $this->get('/login');
+
+    $response->assertOk()->assertInertia(fn ($page) => $page
+        ->where('telegram.client_id', 123456789)
+        ->where('telegram.nonce', fn ($nonce) => is_string($nonce) && $nonce !== ''));
+    $response->assertSessionHas('telegram_login_nonce');
+});
