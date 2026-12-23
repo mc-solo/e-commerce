@@ -14,6 +14,8 @@ interface EditProduct {
     description: string | null;
     condition: string;
     location: string;
+    tenure: string | null;
+    fuel_type: string | null;
     images: { id: number; url: string | null }[];
 }
 
@@ -38,6 +40,8 @@ export default function EditForm({ product, cities, can_post }: { product: EditP
                     description: product.description ?? '',
                     condition: product.condition,
                     location: product.location,
+                    tenure: product.tenure ?? '',
+                    fuelType: product.fuel_type ?? '',
                 }}
             />
         </AppLayout>

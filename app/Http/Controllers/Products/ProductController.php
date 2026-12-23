@@ -89,6 +89,8 @@ class ProductController extends Controller
                 'brand' => $product->brand,
                 'location' => $product->location,
                 'condition' => $product->condition,
+                'tenure' => $product->tenure,
+                'fuel_type' => $product->fuel_type,
                 'category' => $product->subcategory?->category ? [
                     'name' => $product->subcategory->category->name,
                     'slug' => $product->subcategory->category->slug,
@@ -123,6 +125,7 @@ class ProductController extends Controller
             'product' => [
                 ...$payload,
                 'is_owner' => Auth::check() && Auth::id() === $product->user_id,
+                'is_watchlisted' => Auth::check() && Auth::user()->watchlistProducts()->whereKey($product->id)->exists(),
             ],
         ]);
     }
@@ -177,6 +180,8 @@ class ProductController extends Controller
                 'negotiable' => (bool) $product->negotiable,
                 'description' => $product->description,
                 'condition' => $product->condition ?? 'used',
+                'tenure' => $product->tenure,
+                'fuel_type' => $product->fuel_type,
                 'location' => $product->location,
                 'url' => $product->url,
                 'images' => $product->images->map(fn ($img) => [

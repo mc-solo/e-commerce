@@ -270,7 +270,9 @@ Public. Query parameters:
 | `min_price` | Minimum price in ETB |
 | `max_price` | Maximum price in ETB |
 | `condition` | `new`, `used`, or `refurbished` |
-| `sort` | `newest` (default), `price_asc`, or `price_desc` |
+| `sort` | `newest` (default, the **Latest posts** feed), `price_asc`, or `price_desc` |
+| `tenure` | Houses only: `rent` or `sale` |
+| `fuel_type` | Cars only: `ev`, `petrol`, `diesel`, or `hybrid` |
 | `page` | Page number, default 1 |
 | `per_page` | Page size, default 30, max 50 |
 
@@ -291,17 +293,22 @@ Response `200`:
       "currency": "ETB",
       "location": "Addis Ababa",
       "condition": "used",
+      "tenure": null,
+      "fuel_type": null,
+      "category_id": 1,
+      "is_watchlisted": false,
       "subcategory_id": 1,
       "category": { "id": 1, "name": "Electronics", "slug": "electronics" },
       "images": [{ "url": "https://images.example.com/products/a.webp", "thumb_url": "https://images.example.com/products/a-thumb.webp", "medium_url": "https://images.example.com/products/a-medium.webp", "is_primary": true, "position": 0 }],
-      "created_at": "2026-12-18T00:00:00+03:00"
+      "created_at": "2026-12-18T00:00:00+03:00",
+      "posted_at": "2026-12-18T00:00:00+03:00"
     }
   ],
   "meta": { "current_page": 1, "per_page": 30, "total": 1, "last_page": 1 }
 }
 ```
 
-Invalid `sort` or `condition` values return 422. Filters combine
+Invalid `sort`, `condition`, `tenure`, or `fuel_type` values return 422. `posted_at` is the exact posted date (alias of `created_at`). `tenure` is set only on Houses listings, `fuel_type` only on Automotives, both `null` elsewhere. Filters combine
 with `q` search and with each other, and the same filters drive the
 web home grid, so web and API results always match. Example:
 `GET /products?category_id=1&location=Addis%20Ababa&max_price=10000&condition=used&sort=price_asc`
@@ -322,7 +329,9 @@ condition options, and sort options.
         "subcategories": [{ "id": 1, "name": "Phones" }] }
     ],
     "conditions": ["new", "used", "refurbished"],
-    "sorts": ["newest", "price_asc", "price_desc"]
+    "sorts": ["newest", "price_asc", "price_desc"],
+    "tenures": ["rent", "sale"],
+    "fuel_types": ["ev", "petrol", "diesel", "hybrid"]
   }
 }
 ```
@@ -338,10 +347,25 @@ numeric id. On the web, numeric and wrong-slug URLs 301 redirect to
 the canonical slug.
 
 Same product shape as the list, plus `seller`
-(`id`, `name`, `phone_number`, `member_since`). Unknown listing
+(`id`, `name`, `phone_number`, `member_since`) for Call seller, and
+`is_watchlisted` (true only when the request carries a Sanctum token
+for a user who saved it, false for guests). Unknown listing
 returns 404. An expired (30 days), deleted or inactive listing returns **410 Gone**
 with `slug` and `public_id`; its URL never points to a different
 post.
+
+### Watchlist
+
+Auth (Sanctum bearer). Guests get 401, so clients gate saving to
+login first. Saving happens from the detail page, not listing cards.
+
+- `GET /watchlist` returns the signed-in user's saved active
+  listings, newest saved first, same product shape with
+  `is_watchlisted: true`, paginated meta like `GET /products`.
+- `POST /products/{id}/watchlist` toggles: 201 with
+  `{ "data": { "product_id": 1, "is_watchlisted": true } }` when
+  saved, 200 with `is_watchlisted: false` when removed. Saving the
+  same listing twice never duplicates.
 
 ### POST /products
 
@@ -361,6 +385,8 @@ at publish time, not before the seller fills the form.
 | `condition` | yes | `new`, `used`, or `refurbished` |
 | `location` | yes | City, for example `Addis Ababa` |
 | `images[]` | yes | 1 to 6 image files, each max 4 MB |
+| `tenure` | Houses only | `rent` or `sale`, required when the subcategory is under Houses, ignored (stored `null`) elsewhere |
+| `fuel_type` | Cars only | `ev`, `petrol`, `diesel`, or `hybrid`, required under Automotives, ignored elsewhere |
 | `cover_index` | no | Index into `images[]` chosen as the cover photo, default `0`. The cover becomes `primary_image` and first in `images` |
 
 Compress photos on the client before upload: resize the long edge

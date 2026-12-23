@@ -17,7 +17,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { type NavItem } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import * as LucideIcons from 'lucide-react';
-import { BookOpen, Briefcase, Car, ChartNoAxesCombined, Heart, Home, LayoutGrid, Shirt, Smartphone, Sofa, Wrench } from 'lucide-react';
+import { BookOpen, Briefcase, Car, ChartNoAxesCombined, Heart, Home, LayoutGrid, Shirt, Smartphone, Sofa, Sparkles, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import AppLogo from './app-logo';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -67,9 +67,16 @@ export function AppSidebar() {
     // Category row = whole category (all subcategories). Chevron =
     // expand only. Subcategory = narrow to that subcategory. Other
     // active filters in the URL are preserved either way.
+    const goLatest = () => {
+        if (currentPath === '/home' && !activeCategoryId && !activeSubcategoryId) return;
+        setOpenMobile(false);
+        router.get('/home', { page: 1 }, { preserveState: true, preserveScroll: false, only: ['products', 'pagination', 'search', 'filters'] });
+    };
+
     const goCategory = (categoryId: unknown, subcategoryId?: unknown) => {
+        if (String(categoryId) === activeCategoryId && String(subcategoryId ?? '') === String(activeSubcategoryId ?? '')) return;
         const kept: Record<string, string> = {};
-        for (const key of ['q', 'location', 'min_price', 'max_price', 'condition', 'sort']) {
+        for (const key of ['q', 'min_price', 'max_price', 'tenure', 'fuel_type']) {
             const v = urlParams.get(key);
             if (v) kept[key] = v;
         }
@@ -126,6 +133,19 @@ export function AppSidebar() {
                             <p className="text-muted-foreground px-4 pt-6 pb-1 text-[11px] font-semibold tracking-[0.14em] uppercase">Categories</p>
                         )}
                         <SidebarMenu className="mt-2 space-y-1 px-2">
+                            <SidebarMenuItem>
+                                <SidebarMenuButton
+                                    onClick={goLatest}
+                                    aria-current={currentPath === '/home' && !activeCategoryId ? 'page' : undefined}
+                                    className={`hover:bg-accent hover:text-accent-foreground w-full rounded-md transition-all duration-100 ${currentPath === '/home' && !activeCategoryId ? 'bg-accent' : ''}`}
+                                >
+                                    <div className={`flex items-center ${state === 'collapsed' ? 'w-full justify-center' : 'gap-3'}`}>
+                                        {state !== 'collapsed' && <span aria-hidden="true" className={`h-2 w-2 shrink-0 ${currentPath === '/home' && !activeCategoryId ? 'bg-brand' : 'bg-transparent'}`} />}
+                                        <div className="text-brand-text flex items-center justify-center"><Sparkles className="h-6 w-6" strokeWidth={1.75} /></div>
+                                        {state !== 'collapsed' && <span className={`text-sm ${currentPath === '/home' && !activeCategoryId ? 'font-semibold' : ''}`}>Latest posts</span>}
+                                    </div>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
                             {categories.map((item) => {
                                 const Icon = getLucideIcon(typeof item.icon === 'string' ? item.icon : undefined, item.name);
                                 const isActive = activeCategoryId !== null && String(item.id) === activeCategoryId;

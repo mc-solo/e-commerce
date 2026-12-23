@@ -15,7 +15,7 @@ class HomeController extends Controller
         // dropped, the page still loads. API validates strictly.
         $filters = ProductFilters::fromRequestLenient($request->only([
             'q', 'category_id', 'subcategory_id', 'location',
-            'min_price', 'max_price', 'condition', 'sort',
+            'min_price', 'max_price', 'condition', 'sort', 'tenure', 'fuel_type',
         ]));
         $page = max(1, (int) $request->input('page', 1));
 
@@ -23,7 +23,7 @@ class HomeController extends Controller
             $filters->cacheKey('home', $page, 30),
             120,
             fn () => $filters->paginate(30, $page,
-                ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'location', 'condition', 'category_id', 'subcategory_id', 'created_at', 'expires_at'],
+                ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'location', 'condition', 'tenure', 'fuel_type', 'category_id', 'subcategory_id', 'created_at', 'expires_at'],
                 ['images:id,product_id,path,thumb_path,is_primary,position'])
         );
 
@@ -45,6 +45,8 @@ class HomeController extends Controller
                 'max_price' => $filters->maxPrice,
                 'condition' => $filters->condition,
                 'sort' => $filters->sort,
+                'tenure' => $filters->tenure,
+                'fuel_type' => $filters->fuelType,
             ],
             'facets' => ProductFilters::facets(),
         ]);

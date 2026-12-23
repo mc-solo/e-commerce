@@ -1,6 +1,6 @@
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { router } from '@inertiajs/react';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { BookOpen, Briefcase, Car, Filter, Home, LayoutGrid, Shirt, Smartphone, Sofa, Sparkles, Wrench, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export interface FilterState {
@@ -12,6 +12,8 @@ export interface FilterState {
     max_price: number | null;
     condition: string | null;
     sort: string;
+    tenure: string | null;
+    fuel_type: string | null;
 }
 
 export interface Facets {
@@ -25,6 +27,8 @@ export interface Facets {
     }>;
     conditions: string[];
     sorts: string[];
+    tenures?: string[];
+    fuel_types?: string[];
 }
 
 export const EMPTY_FILTERS: FilterState = {
@@ -36,6 +40,8 @@ export const EMPTY_FILTERS: FilterState = {
     max_price: null,
     condition: null,
     sort: 'newest',
+    tenure: null,
+    fuel_type: null,
 };
 
 export function filterQuery(f: FilterState): Record<string, string | number> {
@@ -48,6 +54,8 @@ export function filterQuery(f: FilterState): Record<string, string | number> {
     if (f.max_price !== null) out.max_price = f.max_price;
     if (f.condition) out.condition = f.condition;
     if (f.sort && f.sort !== 'newest') out.sort = f.sort;
+    if (f.tenure) out.tenure = f.tenure;
+    if (f.fuel_type) out.fuel_type = f.fuel_type;
     return out;
 }
 
@@ -59,6 +67,8 @@ export function activeFilterCount(f: FilterState): number {
     if (f.min_price !== null || f.max_price !== null) n++;
     if (f.condition) n++;
     if (f.sort && f.sort !== 'newest') n++;
+    if (f.tenure) n++;
+    if (f.fuel_type) n++;
     return n;
 }
 
@@ -109,6 +119,75 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     );
 }
 
+
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+    Electronics: Smartphone,
+    'Fashion & Beauty': Shirt,
+    Automotives: Car,
+    Houses: Home,
+    'Furniture & Appliances': Sofa,
+    Services: Wrench,
+    Jobs: Briefcase,
+    Books: BookOpen,
+    Others: LayoutGrid,
+};
+
+const SHORT_LABELS: Record<string, string> = {
+    'Fashion & Beauty': 'Fashion',
+    Automotives: 'Cars',
+    'Furniture & Appliances': 'Furniture',
+};
+
+/**
+ * Same category slider as Flutter: neutral circle, icon above a
+ * short label, selected gets the orange ring/icon/label/dot.
+ * Latest posts sits in the center and is the default.
+ */
+export function CategorySlider({
+    categories,
+    selectedId,
+    onSelect,
+}: {
+    categories: Facets['categories'];
+    selectedId: number | null;
+    onSelect: (id: number | null) => void;
+}) {
+    const items: Array<{ id: number | null; name: string; label: string }> = categories.map((c) => ({
+        id: c.id,
+        name: c.name,
+        label: SHORT_LABELS[c.name] ?? c.name,
+    }));
+    const mid = Math.floor(items.length / 2);
+    items.splice(mid, 0, { id: null, name: 'Latest posts', label: 'Latest posts' });
+
+    return (
+        <div className="-mx-6 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="listbox" aria-label="Category">
+            <div className="flex w-max gap-1">
+                {items.map((item) => {
+                    const active = selectedId === item.id;
+                    const Icon = item.id === null ? Sparkles : (CATEGORY_ICONS[item.name] ?? LayoutGrid);
+                    return (
+                        <button
+                            key={item.name}
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            onClick={() => { if (!active) onSelect(item.id); }}
+                            className="flex w-16 shrink-0 flex-col items-center gap-1 py-1"
+                        >
+                            <span className={`flex h-11 w-11 items-center justify-center rounded-full border-2 transition ${active ? 'border-brand bg-muted' : 'border-transparent bg-muted'}`}>
+                                <Icon className={`h-5 w-5 ${active ? 'text-brand-text' : ''}`} strokeWidth={1.75} />
+                            </span>
+                            <span className={`text-[11px] leading-tight ${active ? 'text-brand-text font-semibold' : 'text-muted-foreground'}`}>{item.label}</span>
+                            <span aria-hidden="true" className={`h-1 w-1 rounded-full ${active ? 'bg-brand' : 'bg-transparent'}`} />
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
+
 export function ProductFilters({ filters, facets }: { filters: FilterState; facets: Facets }) {
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState<FilterState>(filters);
@@ -128,7 +207,7 @@ export function ProductFilters({ filters, facets }: { filters: FilterState; face
                 onClick={() => setOpen(true)}
                 className="border-border hover:border-foreground/60 relative inline-flex min-h-11 items-center gap-2 rounded-full border px-5 text-sm font-medium transition"
             >
-                <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />
+                <Filter className="h-4 w-4" strokeWidth={1.75} />
                 Filters
                 {count > 0 && (
                     <span className="bg-brand inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-black">
@@ -148,63 +227,35 @@ export function ProductFilters({ filters, facets }: { filters: FilterState; face
 
                     <div className="flex-1 overflow-y-auto px-6">
                         <Section title="Category">
-                            <div className="flex flex-wrap gap-2">
-                                <Chip
-                                    active={!draft.category_id}
-                                    onClick={() => set({ category_id: null, subcategory_id: null })}
-                                >
-                                    All
-                                </Chip>
-                                {facets.categories.map((c) => (
-                                    <Chip
-                                        key={c.id}
-                                        active={draft.category_id === c.id && !draft.subcategory_id}
-                                        onClick={() => set({ category_id: c.id, subcategory_id: null })}
-                                    >
-                                        {c.name}
-                                    </Chip>
-                                ))}
-                            </div>
-                            {selectedCategory && selectedCategory.subcategories.length > 0 && (
-                                <div className="mt-3 flex flex-wrap gap-2">
-                                    {selectedCategory.subcategories.map((s) => (
-                                        <Chip
-                                            key={s.id}
-                                            active={draft.subcategory_id === s.id}
-                                            onClick={() =>
-                                                set({
-                                                    category_id: selectedCategory.id,
-                                                    subcategory_id: draft.subcategory_id === s.id ? null : s.id,
-                                                })
-                                            }
-                                        >
-                                            {s.name}
-                                        </Chip>
+                            <CategorySlider
+                                categories={facets.categories}
+                                selectedId={draft.category_id}
+                                onSelect={(id) => set({ category_id: id, subcategory_id: null, tenure: null, fuel_type: null })}
+                            />
+                        </Section>
+
+                        {selectedCategory?.name === 'Houses' && (
+                            <Section title="Rent or selling">
+                                <div className="flex flex-wrap gap-2">
+                                    <Chip active={!draft.tenure} onClick={() => set({ tenure: null })}>All</Chip>
+                                    <Chip active={draft.tenure === 'rent'} onClick={() => set({ tenure: 'rent' })}>For rent</Chip>
+                                    <Chip active={draft.tenure === 'sale'} onClick={() => set({ tenure: 'sale' })}>For sale</Chip>
+                                </div>
+                            </Section>
+                        )}
+
+                        {selectedCategory?.name === 'Automotives' && (
+                            <Section title="Fuel type">
+                                <div className="flex flex-wrap gap-2">
+                                    <Chip active={!draft.fuel_type} onClick={() => set({ fuel_type: null })}>All</Chip>
+                                    {[['ev', 'EV'], ['petrol', 'Petrol'], ['diesel', 'Diesel'], ['hybrid', 'Hybrid']].map(([v, label]) => (
+                                        <Chip key={v} active={draft.fuel_type === v} onClick={() => set({ fuel_type: v })}>{label}</Chip>
                                     ))}
                                 </div>
-                            )}
-                            <p className="text-muted-foreground mt-2 text-xs">
-                                A category shows everything under it. Pick a subcategory only to narrow down.
-                            </p>
-                        </Section>
+                            </Section>
+                        )}
 
-                        <Section title="Location">
-                            <select
-                                value={draft.location ?? ''}
-                                onChange={(e) => set({ location: e.target.value || null })}
-                                className="border-border bg-background min-h-11 w-full rounded-xl border px-3 text-sm"
-                                aria-label="Location"
-                            >
-                                <option value="">All locations</option>
-                                {facets.locations.map((city) => (
-                                    <option key={city} value={city}>
-                                        {city}
-                                    </option>
-                                ))}
-                            </select>
-                        </Section>
-
-                        <Section title="Price (ETB)">
+<Section title="Price (ETB)">
                             <div className="flex flex-wrap gap-2">
                                 {PRICE_RANGES.map((r) => (
                                     <Chip
@@ -245,38 +296,7 @@ export function ProductFilters({ filters, facets }: { filters: FilterState; face
                             </div>
                         </Section>
 
-                        <Section title="Condition">
-                            <div className="flex flex-wrap gap-2">
-                                <Chip active={!draft.condition} onClick={() => set({ condition: null })}>
-                                    Any
-                                </Chip>
-                                {facets.conditions.map((c) => (
-                                    <Chip key={c} active={draft.condition === c} onClick={() => set({ condition: c })}>
-                                        {c.charAt(0).toUpperCase() + c.slice(1)}
-                                    </Chip>
-                                ))}
-                            </div>
-                        </Section>
-
-                        <Section title="Sort by">
-                            <div className="flex flex-col gap-2">
-                                {facets.sorts.map((s) => (
-                                    <button
-                                        key={s}
-                                        type="button"
-                                        onClick={() => set({ sort: s })}
-                                        aria-pressed={draft.sort === s}
-                                        className={`flex min-h-11 items-center justify-between rounded-xl border px-4 text-sm font-medium transition ${
-                                            draft.sort === s ? 'border-black dark:border-white' : 'border-border'
-                                        }`}
-                                    >
-                                        {SORT_LABELS[s] ?? s}
-                                        {draft.sort === s && <span className="bg-brand h-2 w-2" />}
-                                    </button>
-                                ))}
-                            </div>
-                        </Section>
-                    </div>
+                        </div>
 
                     <div className="border-border/60 flex items-center justify-between gap-3 border-t px-6 py-4">
                         <button
@@ -310,7 +330,6 @@ export function ActiveFilterChips({ filters, facets }: { filters: FilterState; f
 
     if (category && !subcategory) chips.push({ key: 'cat', label: category.name, clear: { category_id: null, subcategory_id: null } });
     if (subcategory) chips.push({ key: 'sub', label: subcategory.name, clear: { subcategory_id: null } });
-    if (filters.location) chips.push({ key: 'loc', label: filters.location, clear: { location: null } });
     if (filters.min_price !== null || filters.max_price !== null) {
         const label =
             filters.min_price !== null && filters.max_price !== null
@@ -320,14 +339,10 @@ export function ActiveFilterChips({ filters, facets }: { filters: FilterState; f
                   : `Under ETB ${filters.max_price?.toLocaleString()}`;
         chips.push({ key: 'price', label, clear: { min_price: null, max_price: null } });
     }
-    if (filters.condition)
-        chips.push({
-            key: 'cond',
-            label: filters.condition.charAt(0).toUpperCase() + filters.condition.slice(1),
-            clear: { condition: null },
-        });
-    if (filters.sort && filters.sort !== 'newest')
-        chips.push({ key: 'sort', label: SORT_LABELS[filters.sort] ?? filters.sort, clear: { sort: 'newest' } });
+    if (filters.tenure)
+        chips.push({ key: 'tenure', label: filters.tenure === 'rent' ? 'For rent' : 'For sale', clear: { tenure: null } });
+    if (filters.fuel_type)
+        chips.push({ key: 'fuel', label: filters.fuel_type === 'ev' ? 'EV' : filters.fuel_type.charAt(0).toUpperCase() + filters.fuel_type.slice(1), clear: { fuel_type: null } });
 
     if (chips.length === 0) return null;
 

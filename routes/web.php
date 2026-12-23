@@ -7,6 +7,7 @@ use App\Http\Controllers\Moderator\ModeratorController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\Products\ProductController;
+use App\Http\Controllers\User\WatchlistController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
@@ -18,6 +19,8 @@ Route::middleware(['auth', 'otp.verified', \App\Http\Middleware\RoleMiddleware::
     // our products home page
 
     // this is the route for the user to see their sales insights and perform cruds
+    Route::get('user/watchlist', [WatchlistController::class, 'index'])->name('watchlist');
+    Route::post('products/{product}/watchlist', [WatchlistController::class, 'toggle'])->name('products.watchlist');
     Route::get('user/sales-insights', [SalesAnalyticsController::class, 'index'])->name('sales-insights');
 
 
