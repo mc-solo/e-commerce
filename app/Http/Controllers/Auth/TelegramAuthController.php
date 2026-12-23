@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\TelegramAuthException;
 use App\Services\Auth\TelegramAuthService;
+use App\Support\AfterAuthRedirect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -94,9 +95,8 @@ class TelegramAuthController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
-        return redirect()->intended($this->afterAuthUrl($user));
+        return redirect()->to($this->afterAuthUrl($request, $user));
     }
-
 
     /**
      * Login library flow: the page posts the ID token Telegram's
@@ -141,7 +141,7 @@ class TelegramAuthController extends Controller
         $request->session()->regenerate();
 
         return response()->json([
-            'redirect' => $this->afterAuthUrl($user),
+            'redirect' => $this->afterAuthUrl($request, $user),
         ]);
     }
 
@@ -180,13 +180,11 @@ class TelegramAuthController extends Controller
         return config('services.telegram.redirect') ?: route('auth.telegram.callback');
     }
 
-    private function afterAuthUrl(User $user): string
+    private function afterAuthUrl(Request $request, User $user): string
     {
-        if (empty($user->name) || empty($user->phone_verified_at)) {
-            return route('profile.complete');
-        }
-
-        return route('home');
+        // Complete-profile first when needed, then the intended
+        // page, then the marketplace root. See AfterAuthRedirect.
+        return AfterAuthRedirect::url($request, $user);
     }
 
     /**
@@ -208,6 +206,6 @@ class TelegramAuthController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
-        return redirect()->intended($this->afterAuthUrl($user));
+        return redirect()->to($this->afterAuthUrl($request, $user));
     }
 }

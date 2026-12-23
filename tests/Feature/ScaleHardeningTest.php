@@ -74,7 +74,7 @@ test('scout database driver search works on web and api with filters', function 
     $this->getJson('/api/v1/products?q=Samsung&category_id=99999')
         ->assertOk()->assertJsonCount(0, 'data');
 
-    $this->get('/home?q=Samsung')->assertOk();
+    $this->get('/?q=Samsung')->assertOk();
 });
 
 test('product list cache is invalidated when a product is created', function () {

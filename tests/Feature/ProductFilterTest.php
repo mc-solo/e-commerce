@@ -79,7 +79,7 @@ test('api rejects invalid sort and condition with 422', function () {
 test('web home filters and invalid values are dropped not fatal', function () {
     $f = filterFixture();
 
-    $this->get('/home?category_id='.$f['electronics']->id)
+    $this->get('/?category_id='.$f['electronics']->id)
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('home')
             ->where('pagination.total', 2)
@@ -87,7 +87,7 @@ test('web home filters and invalid values are dropped not fatal', function () {
             ->has('facets.locations')
             ->has('facets.categories'));
 
-    $this->get('/home?sort=cheapest&condition=broken')->assertOk();
+    $this->get('/?sort=cheapest&condition=broken')->assertOk();
 });
 
 test('search combines with filters', function () {

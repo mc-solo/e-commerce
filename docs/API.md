@@ -314,7 +314,7 @@ Response `200`:
 }
 ```
 
-Invalid `sort`, `condition`, `tenure`, or `fuel_type` values return 422. `posted_at` is the exact posted date (alias of `created_at`). `tenure` is set only on Houses listings, `fuel_type` only on Automotives, both `null` elsewhere. Filters combine
+Invalid `sort`, `condition`, `tenure`, or `fuel_type` values return 422. `posted_at` is the exact posted date (alias of `created_at`). `tenure` is set only on Houses listings, `fuel_type` only on Cars listings, both `null` elsewhere. Filters combine
 with `q` search and with each other, and the same filters drive the
 web home grid, so web and API results always match. Example:
 `GET /products?category_id=1&location=Addis%20Ababa&max_price=10000&condition=used&sort=price_asc`
@@ -391,8 +391,8 @@ at publish time, not before the seller fills the form.
 | `condition` | yes | `new`, `used`, or `refurbished` |
 | `location` | yes | City, for example `Addis Ababa` |
 | `images[]` | yes | 1 to 6 image files, each max 4 MB |
-| `tenure` | Houses only | `rent` or `sale`, required when the subcategory is under Houses, ignored (stored `null`) elsewhere |
-| `fuel_type` | Cars only | `ev`, `petrol`, `diesel`, or `hybrid`, required under Automotives, ignored elsewhere |
+| `tenure` | Houses only | `rent` or `sale`. Inferred from the Rent or Sale subcategory when omitted, required for other Houses subcategories such as Land, ignored (stored `null`) elsewhere |
+| `fuel_type` | Cars only | `ev`, `petrol`, `diesel`, or `hybrid`, required for the Cars subcategory only. Bikes and Spare Parts post without it. Ignored elsewhere |
 | `cover_index` | no | Index into `images[]` chosen as the cover photo, default `0`. The cover becomes `primary_image` and first in `images` |
 
 Compress photos on the client before upload: resize the long edge

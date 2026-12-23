@@ -60,7 +60,7 @@ test('watchlist api requires auth, toggles without duplicates, isolates users', 
     expect($buyer->watchlistProducts()->count())->toBe(0);
 });
 
-test('posting a house without tenure and car without fuel is rejected, values nullified elsewhere', function () {
+test('house tenure is inferred from Rent subcategory, required for Land, car fuel required, values nullified elsewhere', function () {
     Storage::fake('public');
     $f = api64Fixture();
     $payload = fn ($sub, $extra = []) => array_merge([
@@ -68,7 +68,12 @@ test('posting a house without tenure and car without fuel is rejected, values nu
         'condition' => 'used', 'location' => 'Addis Ababa',
         'images' => [UploadedFile::fake()->image('a.jpg')],
     ], $extra);
-    $this->actingAs($f['seller'], 'sanctum')->postJson('/api/v1/products', $payload($f['rent']->id))
+    // Rent subcategory already says the tenure (issue #68).
+    $inferred = $this->actingAs($f['seller'], 'sanctum')->postJson('/api/v1/products', $payload($f['rent']->id))
+        ->assertCreated();
+    $inferred->assertJsonPath('data.tenure', 'rent');
+    $land = Subcategory::create(['category_id' => $f['houses']->id, 'name' => 'Land', 'slug' => 'land-'.uniqid()]);
+    $this->actingAs($f['seller'], 'sanctum')->postJson('/api/v1/products', $payload($land->id))
         ->assertUnprocessable()->assertJsonValidationErrors('tenure');
     $this->actingAs($f['seller'], 'sanctum')->postJson('/api/v1/products', $payload($f['carSub']->id))
         ->assertUnprocessable()->assertJsonValidationErrors('fuel_type');

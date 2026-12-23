@@ -15,6 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Guests go to login (intended URL remembered by the auth
+        // middleware). Signed-in users hitting guest pages such as
+        // /login go to the marketplace root, never /dashboard,
+        // which regular users cannot open.
+        $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->redirectUsersTo('/');
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
         $middleware->append([
             \App\Http\Middleware\HandleCors::class,
