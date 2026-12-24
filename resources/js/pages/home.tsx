@@ -127,7 +127,10 @@ export default function Homepage({ products, pagination, search, filters = EMPTY
                             href={product.url || `/products/${product.slug || product.id}`}
                             className="group relative overflow-hidden rounded-2xl transition-colors duration-200"
                         >
-                            <div className="border-border aspect-square w-full overflow-hidden rounded-2xl border bg-white dark:bg-neutral-900">
+                            <div className="border-border relative aspect-square w-full overflow-hidden rounded-2xl border bg-white dark:bg-neutral-900">
+                                {product.is_featured && (
+                                    <span className="bg-brand absolute top-2 left-2 z-10 rounded-full px-2.5 py-0.5 text-xs font-semibold text-black">Featured</span>
+                                )}
                                 <img
                                     loading="lazy"
                                     src={product.images[0]?.thumb_url || product.images[0]?.url || '/headPhones.jpg'}

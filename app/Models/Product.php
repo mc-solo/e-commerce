@@ -41,10 +41,19 @@ class Product extends Model
         'rating_count',
         'expires_at',
         'images_purged_at',
+        'moderation_status',
+        'moderation_reason',
+        'moderated_by',
+        'moderated_at',
+        'sold_at',
+        'is_featured',
+        'featured_at',
     ];
 
     protected $attributes = [
         'is_active' => true,
+        'moderation_status' => 'visible',
+        'is_featured' => false,
     ];
 
     protected $casts = [
@@ -53,6 +62,10 @@ class Product extends Model
         'price' => 'decimal:2',
         'expires_at' => 'datetime',
         'images_purged_at' => 'datetime',
+        'moderated_at' => 'datetime',
+        'sold_at' => 'datetime',
+        'is_featured' => 'boolean',
+        'featured_at' => 'datetime',
     ];
 
     public function user()
@@ -88,6 +101,37 @@ class Product extends Model
     public function scopeNotExpired($query)
     {
         return $query->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+    }
+
+    /** Publicly browsable: visible to everyone, not sold. */
+    public function scopePubliclyVisible($query)
+    {
+        return $query->where('moderation_status', 'visible')->whereNull('sold_at');
+    }
+
+    public function getIsSoldAttribute(): bool
+    {
+        return $this->sold_at !== null;
+    }
+
+    public function isModerated(): bool
+    {
+        return $this->moderation_status !== 'visible';
+    }
+
+    /** Owner and staff may see hidden or removed listings. */
+    public function visibleTo(?User $viewer): bool
+    {
+        if (! $this->isModerated()) {
+            return true;
+        }
+
+        return $viewer !== null && ($viewer->id === $this->user_id || $viewer->isStaff());
+    }
+
+    public function reports()
+    {
+        return $this->hasMany(Report::class);
     }
 
     public function scopeExpired($query)
@@ -147,6 +191,9 @@ class Product extends Model
             'price' => (float) $this->price,
             'user_id' => (int) $this->user_id,
             'is_active' => (bool) $this->is_active,
+            'moderation_status' => $this->moderation_status ?? 'visible',
+            'is_featured' => (bool) $this->is_featured,
+            'sold_at' => $this->sold_at?->timestamp,
             'created_at' => $this->created_at?->timestamp,
             'expires_at' => $this->expires_at?->timestamp,
         ];
@@ -154,7 +201,8 @@ class Product extends Model
 
     public function shouldBeSearchable(): bool
     {
-        return (bool) $this->is_active && ! $this->trashed() && ! $this->is_expired;
+        return (bool) $this->is_active && ! $this->trashed() && ! $this->is_expired
+            && ($this->moderation_status ?? 'visible') === 'visible' && $this->sold_at === null;
     }
 
 

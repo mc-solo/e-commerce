@@ -47,8 +47,8 @@ class AuthenticatedSessionController extends Controller
         // without an intended page land on their dashboard,
         // everyone else on the marketplace root.
         $default = match (true) {
-            $user->hasRole('master_admin') => route('dashboard'),
-            $user->hasRole('moderator') => route('moderator-dashboard'),
+            $user->isAdmin() => route('dashboard'),
+            $user->isModerator() => route('moderator-dashboard'),
             default => route('home'),
         };
 

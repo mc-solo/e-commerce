@@ -31,6 +31,8 @@ export interface NavItem {
 
 export interface SharedData {
   name: string;
+  flash?: { success: string | null; error: string | null };
+  announcements?: Array<{ id: number; title: string; body: string }>;
   telegram: { client_id: number | null; nonce: string | null };
   quote: { message: string; author: string };
   auth: Auth;
@@ -38,6 +40,8 @@ export interface SharedData {
   sidebarOpen: boolean;
   [key: string]: unknown;
 }
+
+export type UserRole = 'admin' | 'moderator' | 'user';
 
 export interface User {
   id: number;
@@ -48,7 +52,12 @@ export interface User {
   email_verified_at: string | null;
   created_at: string;
   updated_at: string;
-  roles?: Role[];
+  role?: UserRole;
+  roles?: string[];
+  permissions?: string[];
+  is_suspended?: boolean;
+  suspension_reason?: string | null;
+  warning_count?: number;
   [key: string]: unknown; // This allows for additional properties...
 }
 
@@ -62,13 +71,17 @@ export type HomePageProps = {
   users: {
     data: Array<{
       id: number;
-      name: string;
-      email: string;
-      phone_number?: string;
-      roles: Array<{
-        id: number;
-        name: string;
-      }>;
+      name: string | null;
+      email: string | null;
+      phone_number?: string | null;
+      role: UserRole;
+      roles: Array<{ name: string }>;
+      is_suspended: boolean;
+      suspension_reason: string | null;
+      warning_count: number;
+      products_count: number;
+      deleted_at: string | null;
+      created_at: string | null;
     }>;
     current_page: number;
     first_page_url: string;
@@ -88,9 +101,10 @@ export type HomePageProps = {
     total: number;
   };
   roles: Array<{
-    id: number;
+    id: number | string;
     name: string;
   }>;
+  q?: string;
 }
 
 
@@ -110,11 +124,13 @@ export interface Product {
   url?: string | null;
   title: string;
   price: number;
-  images: Array<{ url: string }>;
+  images: Array<{ url: string; thumb_url?: string | null }>;
   brand?: string;
   location?: string;
-  sales: number;
-  stock: number;
+  is_featured?: boolean;
+  is_sold?: boolean;
+  sales?: number;
+  stock?: number;
 }
 
 export interface Order {

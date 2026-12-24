@@ -13,7 +13,7 @@ class UserSeeder extends Seeder
      * Run the database seeds.
      *
      * Known local development accounts (password: "password"):
-     *   admin@etcom.test     master_admin
+     *   admin@etcom.test     admin
      *   moderator@etcom.test moderator
      *   user@etcom.test      user
      * Guarded by DevSeedData: never seeds in production unless
@@ -28,7 +28,7 @@ class UserSeeder extends Seeder
         }
 
         $accounts = [
-            ['name' => 'ET COM Admin', 'email' => 'admin@etcom.test', 'phone_number' => '+251911000001', 'role' => 'master_admin'],
+            ['name' => 'ET COM Admin', 'email' => 'admin@etcom.test', 'phone_number' => '+251911000001', 'role' => 'admin'],
             ['name' => 'ET COM Moderator', 'email' => 'moderator@etcom.test', 'phone_number' => '+251911000002', 'role' => 'moderator'],
             ['name' => 'ET COM User', 'email' => 'user@etcom.test', 'phone_number' => '+251911000003', 'role' => 'user'],
         ];
@@ -54,7 +54,7 @@ class UserSeeder extends Seeder
             ->create();
 
         foreach ($users as $user) {
-            $user->syncRoles(rand(1, 3));
+            $user->syncRoles(['user']);
         }
     }
 }

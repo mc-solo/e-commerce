@@ -2,23 +2,20 @@
 
 namespace Database\Seeders;
 
+use App\Support\Rbac;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
 
 class RoleSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
-     *
-     * @return void
+     * Roles admin, moderator and user with their permission sets
+     * (see App\Support\Rbac). Production data: safe to run on
+     * every deploy, creates no accounts. The RBAC migration does
+     * the same, so migrate alone is enough; this seeder keeps
+     * fresh local installs identical.
      */
     public function run()
     {
-        // Reset cached roles and permissions
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
-
-        Role::firstOrCreate(['name' => 'master_admin']);
-        Role::firstOrCreate(['name' => 'moderator']);
-        Role::firstOrCreate(['name' => 'user']);
+        Rbac::ensureRolesAndPermissions();
     }
 }

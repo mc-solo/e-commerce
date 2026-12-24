@@ -9,6 +9,12 @@ class ProductResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        // Moderation fields are owner and staff only. The viewer
+        // may come from the web session or a Sanctum token.
+        $viewer = $request->user() ?? auth('sanctum')->user();
+        $canSeeModeration = $viewer !== null
+            && ($viewer->id === $this->user_id || $viewer->isStaff());
+
         return [
             'id' => $this->id,
             'slug' => $this->slug,
@@ -49,6 +55,12 @@ class ProductResource extends JsonResource
             'created_at' => $this->created_at?->toIso8601String(),
             'posted_at' => $this->created_at?->toIso8601String(),
             'expires_at' => $this->expires_at?->toIso8601String(),
+            'is_sold' => $this->sold_at !== null,
+            'sold_at' => $this->sold_at?->toIso8601String(),
+            'is_featured' => (bool) $this->is_featured,
+            'moderation_status' => $this->when($canSeeModeration, fn () => $this->moderation_status ?? 'visible'),
+            'moderation_reason' => $this->when($canSeeModeration, fn () => $this->moderation_reason),
+            'moderated_at' => $this->when($canSeeModeration, fn () => $this->moderated_at?->toIso8601String()),
             'is_expired' => (bool) $this->is_expired,
             'days_remaining' => $this->days_remaining,
             'primary_image' => $this->whenLoaded('images', fn () => ($img = $this->images->firstWhere('is_primary', true) ?? $this->images->first()) ? [

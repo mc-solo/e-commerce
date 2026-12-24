@@ -1,175 +1,106 @@
-import MasterAppLayout from "@/layouts/master-app-layout";
-import { Order, Product } from "@/types";
-import { Head } from "@inertiajs/react";
-import { useState } from "react";
-import {
-  Flex,
-  Box,
-  Text,
-  Card,
-  Heading,
-  Select,
-  Button,
-  Table,
-  Badge,
-} from "@radix-ui/themes";
-import "@radix-ui/themes/styles.css";
+import { StaffPageHeader, StatCard } from '@/components/staff-ui';
+import MasterAppLayout from '@/layouts/master-app-layout';
+import { Head, Link } from '@inertiajs/react';
+import { ChartNoAxesCombined } from 'lucide-react';
+
+interface Analytics {
+    users: {
+        total: number;
+        by_role: { admin: number; moderator: number; user: number };
+        suspended: number;
+        deleted: number;
+        new_7d: number;
+        new_30d: number;
+    };
+    listings: {
+        total: number;
+        active: number;
+        sold: number;
+        hidden: number;
+        removed: number;
+        expired: number;
+        featured: number;
+        deleted: number;
+        new_7d: number;
+        new_30d: number;
+    };
+    reports: { total: number; open: number; reviewing: number; resolved: number; dismissed: number };
+    watchlist_saves: number;
+    archived_listings: number;
+    top_categories: Array<{ category: string; listings_count: number }>;
+}
 
 /**
- * Dashboard component for Master Admin
- *
- * Displays key performance indicators (KPIs), sales trend, top products, and recent orders
- *
- * @returns {JSX.Element} The Dashboard component
+ * Admin dashboard with real platform counts. There is no
+ * payment system, so there are no revenue or order numbers.
  */
+export default function Dashboard({ analytics }: { analytics: Analytics }) {
+    const { users, listings, reports } = analytics;
 
+    return (
+        <MasterAppLayout>
+            <Head title="Admin dashboard" />
+            <div className="w-full space-y-8 p-4 md:p-8">
+                <StaffPageHeader
+                    icon={ChartNoAxesCombined}
+                    title="Admin dashboard"
+                    subtitle="Real counts from the platform right now. No revenue numbers: ET COM has no payment system."
+                />
 
-const Dashboard = () => {
-  const [timeRange, setTimeRange] = useState<string>("week");
+                <section>
+                    <h2 className="mb-3 text-lg font-semibold tracking-tight">People</h2>
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                        <StatCard label="Total users" value={users.total} hint={`${users.by_role.admin} admin, ${users.by_role.moderator} moderator, ${users.by_role.user} regular`} />
+                        <StatCard label="New users, 7 days" value={users.new_7d} />
+                        <StatCard label="New users, 30 days" value={users.new_30d} />
+                        <StatCard label="Suspended" value={users.suspended} hint={`${users.deleted} deleted accounts`} />
+                    </div>
+                </section>
 
-  // Sample data
-  const revenueData = [12000, 19000, 15000, 8000, 12000, 14000, 18000];
-  const orders: Order[] = [
-    { id: "#1001", customer: "John Doe", date: "2023-10-01", amount: 120, status: "Delivered" },
-    { id: "#1002", customer: "Jane Smith", date: "2023-10-02", amount: 89, status: "Shipped" },
-    { id: "#1003", customer: "Bob Johnson", date: "2023-10-03", amount: 156, status: "Pending" },
-  ];
-  const topProducts: Product[] = [
-    { id: 1, title: "Wireless Headphones", price: 89.99, images: [{ url: "/headPhones.jpg" }], sales: 1200, stock: 45 },
-    { id: 2, title: "Smart Watch", price: 89.99, images: [{ url: "/headPhones.jpg" }], sales: 980, stock: 12 },
-    { id: 3, title: "Bluetooth Speaker", price: 89.99, images: [{ url: "/headPhones.jpg" }], sales: 750, stock: 30 },
-    { id: 1, title: "Wireless Headphones", price: 89.99, images: Array({ url: "/headPhones.jpg" }), sales: 1200, stock: 45 },
-    { id: 2, title: "Smart Watch", price: 89.99, images: Array({ url: "/headPhones.jpg" }), sales: 980, stock: 12 },
-    { id: 3, title: "Bluetooth Speaker", price: 89.99, images: Array({ url: "/headPhones.jpg" }), sales: 750, stock: 30 },
-  ];
+                <section>
+                    <h2 className="mb-3 text-lg font-semibold tracking-tight">Listings</h2>
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                        <StatCard label="Active listings" value={listings.active} hint={`${listings.total} posted in total`} />
+                        <StatCard label="New listings, 7 days" value={listings.new_7d} hint={`${listings.new_30d} in 30 days`} />
+                        <StatCard label="Sold" value={listings.sold} hint={`${listings.featured} featured`} />
+                        <StatCard label="Hidden or removed" value={listings.hidden + listings.removed} hint={`${listings.hidden} hidden, ${listings.removed} removed`} />
+                        <StatCard label="Expired" value={listings.expired} hint={`${analytics.archived_listings} archived`} />
+                        <StatCard label="Watchlist saves" value={analytics.watchlist_saves} />
+                    </div>
+                </section>
 
-  const handleTimeRangeChange = (value: string) => setTimeRange(value);
+                <section>
+                    <h2 className="mb-3 text-lg font-semibold tracking-tight">Reports</h2>
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                        <StatCard label="Open reports" value={reports.open} />
+                        <StatCard label="Reviewing" value={reports.reviewing} />
+                        <StatCard label="Resolved" value={reports.resolved} hint={`${reports.dismissed} dismissed`} />
+                        <div className="border-border bg-card flex items-center rounded-2xl border p-4">
+                            <Link href="/moderation" className="bg-brand hover:bg-brand-hover inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-black transition">
+                                Open moderation queue
+                            </Link>
+                        </div>
+                    </div>
+                </section>
 
-  return (
-    <MasterAppLayout>
-      <Head title="Dashboard" />
-      <Box className="min-h-screen p-4 md:p-8">
-        {/* Header */}
-        <Flex justify="between" align="center" mb="6">
-          <Heading as="h1" size="6" weight="bold">
-            Dashboard
-          </Heading>
-          <Flex gap="2">
-            <Select.Root value={timeRange} onValueChange={setTimeRange}>
-              <Select.Trigger />
-              <Select.Content>
-                <Select.Item value="day">Today</Select.Item>
-                <Select.Item value="week">This Week</Select.Item>
-                <Select.Item value="month">This Month</Select.Item>
-              </Select.Content>
-            </Select.Root>
-            <Button variant="solid">Export</Button>
-          </Flex>
-        </Flex>
-
-
-        {/* KPI Cards */}
-        <Flex gap="4" mb="6" direction="row" className="w-full md:flex-row">
-          <Card size="2" className="flex-1">
-            <Flex direction="column" gap="1">
-              <Text color="gray">Total Revenue</Text>
-              <Heading size="5">$24,500</Heading>
-              <Text color="green">↑ 12% from last week</Text>
-            </Flex>
-          </Card>
-          <Card size="2" className="flex-1">
-            <Flex direction="column" gap="1">
-              <Text color="gray">Orders</Text>
-              <Heading size="5">1,240</Heading>
-              <Text color="green">↑ 8% from last week</Text>
-            </Flex>
-          </Card>
-          <Card size="2" className="flex-1">
-            <Flex direction="column" gap="1">
-              <Text color="gray">Avg. Order Value</Text>
-              <Heading size="5">$89.23</Heading>
-              <Text color="red">↓ 3% from last week</Text>
-            </Flex>
-          </Card>
-          <Card size="2" className="flex-1">
-            <Flex direction="column" gap="1">
-              <Text color="gray">Conversion Rate</Text>
-              <Heading size="5">3.2%</Heading>
-              <Text color="green">↑ 1.5% from last week</Text>
-            </Flex>
-          </Card>
-        </Flex>
-        {/* Charts & Tables */}
-        <Flex direction="column" gap="6" mb="6" className="lg:flex-row">
-          {/* Sales Trend (Mock Chart) */}
-          <Card size="2" className="lg:flex-2">
-            <Heading as="h3" size="4" mb="4">
-              Sales Trend
-            </Heading>
-            <Box className="h-64 bg-gray-3 rounded flex items-center justify-center">
-              <Text color="gray">Line Chart Visualization</Text>
-            </Box>
-          </Card>
-
-          {/* Top Products */}
-          <Card size="2" className="lg:flex-1">
-            <Heading as="h3" size="4" mb="4">
-              Top Products
-            </Heading>
-            <Flex direction="column" gap="4">
-              {topProducts.map((product) => (
-                <Flex key={product.id} justify="between" align="center">
-                  <Text>{product.title}</Text>
-                  <Text weight="bold">${product.sales}</Text>
-                </Flex>
-              ))}
-            </Flex>
-          </Card>
-        </Flex>
-
-        {/* Recent Orders Table */}
-        <Card size="2">
-          <Heading as="h3" size="4" mb="4">
-            Recent Orders
-          </Heading>
-          <Table.Root>
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeaderCell>Order ID</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>Customer</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>Date</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>Amount</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>Status</Table.ColumnHeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {orders.map((order) => (
-                <Table.Row key={order.id}>
-                  <Table.RowHeaderCell>{order.id}</Table.RowHeaderCell>
-                  <Table.Cell>{order.customer}</Table.Cell>
-                  <Table.Cell>{order.date}</Table.Cell>
-                  <Table.Cell>${order.amount}</Table.Cell>
-                  <Table.Cell>
-                    <Badge
-                      color={
-                        order.status === "Delivered"
-                          ? "green"
-                          : order.status === "Shipped"
-                            ? "blue"
-                            : "yellow"
-                      }
-                    >
-                      {order.status}
-                    </Badge>
-                  </Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
-        </Card>
-      </Box>
-    </MasterAppLayout>
-  );
-};
-
-export default Dashboard;
+                <section>
+                    <h2 className="mb-3 text-lg font-semibold tracking-tight">Top categories by listings</h2>
+                    <div className="border-border bg-card rounded-2xl border p-4">
+                        {analytics.top_categories.length === 0 ? (
+                            <p className="text-muted-foreground text-sm">No listings yet.</p>
+                        ) : (
+                            <ul className="divide-border divide-y">
+                                {analytics.top_categories.map((row) => (
+                                    <li key={row.category} className="flex items-center justify-between py-2.5 text-sm">
+                                        <span className="font-medium">{row.category}</span>
+                                        <span className="tabular-nums">{row.listings_count.toLocaleString()} listings</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                </section>
+            </div>
+        </MasterAppLayout>
+    );
+}

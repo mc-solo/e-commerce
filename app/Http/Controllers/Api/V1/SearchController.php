@@ -28,7 +28,7 @@ class SearchController extends Controller
         $cacheKey = 'search.suggestions.'.md5(mb_strtolower($term));
 
         $payload = Cache::remember($cacheKey, 60, function () use ($term) {
-            $search = Product::search($term)->where('is_active', true)->where('expires_at', '>', now()->timestamp);
+            $search = Product::search($term)->where('is_active', true)->where('moderation_status', 'visible')->where('expires_at', '>', now()->timestamp);
 
             // Meilisearch: only retrieve fields the dropdown renders.
             if (config('scout.driver') === 'meilisearch') {
@@ -38,7 +38,8 @@ class SearchController extends Controller
             try {
                 $products = $search
                     ->query(fn ($query) => $query
-                        ->select(['id', 'title', 'slug', 'public_id', 'brand', 'price', 'category_name', 'expires_at'])
+                        ->select(['id', 'title', 'slug', 'public_id', 'brand', 'price', 'category_name', 'expires_at', 'moderation_status', 'sold_at'])
+                        ->publiclyVisible()
                         ->notExpired()
                         ->with(['images:id,product_id,path,thumb_path,is_primary,position']))
                     ->take(5)
@@ -52,6 +53,7 @@ class SearchController extends Controller
                 $like = '%'.$term.'%';
                 $products = Product::query()
                     ->where('is_active', true)
+                    ->publiclyVisible()
                     ->notExpired()
                     ->where(fn ($q) => $q->where('title', 'like', $like)
                         ->orWhere('brand', 'like', $like)

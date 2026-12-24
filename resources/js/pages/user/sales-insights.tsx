@@ -1,208 +1,184 @@
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { StatCard, StatusBadge } from '@/components/staff-ui';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, router } from '@inertiajs/react';
-import { ChevronDown, Eye, Heart, Pen, Trash2, Zap } from 'lucide-react';
-import { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import { CheckCircle2, Heart, Pencil, Trash2 } from 'lucide-react';
 
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: '/dashboard',
-    },
-];
-
-interface ProductImage {
+interface OwnListing {
     id: number;
-    image_path: string;
-    product_id: number;
-    created_at: string;
-    updated_at: string;
-}
-
-interface Product {
-    id: number;
-    slug?: string | null;
-    url?: string | null;
+    slug: string | null;
+    url: string;
     title: string;
-    description: string;
     price: number;
-    user_id: number;
-    created_at: string;
-    updated_at: string;
-    expires_at?: string | null;
-    days_remaining?: number | null;
-    images: ProductImage[];
+    created_at: string | null;
+    expires_at: string | null;
+    days_remaining: number | null;
+    is_sold: boolean;
+    sold_at: string | null;
+    is_featured: boolean;
+    moderation_status: string;
+    moderation_reason: string | null;
+    watchlist_saves: number;
+    image_url: string | null;
 }
 
-interface User {
-    id: number;
-    name: string;
-    email: string;
-}
-
-interface SalesInsightsProps {
+interface Props {
     item_data: {
         items: {
-            data: Product[];
+            data: OwnListing[];
             current_page: number;
             last_page: number;
-            per_page: number;
             total: number;
+            prev_page_url: string | null;
+            next_page_url: string | null;
         };
         total_items_posted_so_far: number;
     };
-    auth: {
-        user: User;
+    metrics: {
+        active: number;
+        sold: number;
+        hidden: number;
+        removed: number;
+        watchlist_saves_received: number;
+        reports_on_own_listings: number;
+        total_posted_so_far: number;
     };
+    auth: { user: { name: string | null } };
 }
 
-export default function Dashboard({ item_data, auth }: SalesInsightsProps) {
-    const formatDate = (dateString: string) => {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
-    };
+const fmt = (value: string | null) =>
+    value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
 
+/**
+ * Own listings with real metrics: active and sold counts,
+ * watchlist saves received, reports on own listings. No
+ * revenue numbers, ET COM has no payment system.
+ */
+export default function SalesInsights({ item_data, metrics, auth }: Props) {
+    const items = item_data.items;
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Sales Insights" />
+        <AppLayout>
+            <Head title="Sales insights" />
             <AppSidebarHeader />
             <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
-                {/* Metrics Grid */}
-                <div className="grid gap-4 sm:gap-6 md:grid-cols-3">
-                    {/* Metric Card 1 */}
-                    <div className="bg-card border-border/50 dark:border-border/80 dark:bg-card/80 relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all hover:shadow-lg">
-                        <div className="space-y-1">
-                            <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">your posts so far</h3>
-                            <p className="text-2xl font-bold md:text-3xl">{item_data.total_items_posted_so_far}</p>
-                        </div>
-                        <div className="bg-primary/10 text-primary absolute top-4 right-4 h-12 w-12 rounded-full p-2"></div>
-                    </div>
-
-                    {/* Metric Card 2 */}
-                    <div className="bg-card border-border/50 dark:border-border/80 dark:bg-card/80 relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all hover:shadow-lg">
-                        <div className="space-y-1">
-                            <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Revenue</h3>
-                            <p className="text-2xl font-bold md:text-3xl">ETB 23,456</p>
-                        </div>
-                        <div className="absolute top-4 right-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 p-2 text-brand-text"></div>
-                    </div>
-
-                    {/* Metric Card 3 */}
-                    <div className="bg-card border-border/50 dark:border-border/80 dark:bg-card/80 relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all hover:shadow-lg">
-                        <div className="space-y-1">
-                            <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Rating</h3>
-                            <p className="text-2xl font-bold md:text-3xl">5.0</p>
-                        </div>
-                        <div className="absolute top-4 right-4 h-12 w-12 rounded-full bg-brand/10 p-2 text-brand-text"></div>
-                    </div>
+                <div>
+                    <h1 className="text-2xl font-bold tracking-tight">Sales insights</h1>
+                    <p className="text-muted-foreground text-sm">Your listings and how buyers respond to them.</p>
                 </div>
 
-                {/* Main Content Area */}
-                <div className="border-border/50 dark:border-border/80 bg-card flex-1 rounded-xl border shadow-sm transition-all hover:shadow-md">
-                    <div className="p-4 md:p-6">
-                        <div className="mb-6 flex items-center justify-between">
-                            <h2 className="text-lg font-semibold">Active Listings</h2>
-                            <button className="text-primary hover:text-primary/80 text-sm font-medium transition-colors">View All</button>
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <StatCard label="Active listings" value={metrics.active} />
+                    <StatCard label="Sold" value={metrics.sold} />
+                    <StatCard label="Watchlist saves received" value={metrics.watchlist_saves_received} />
+                    <StatCard label="Posted so far" value={metrics.total_posted_so_far} hint={metrics.reports_on_own_listings > 0 ? `${metrics.reports_on_own_listings} report(s) on your listings` : undefined} />
+                </div>
+
+                {(metrics.hidden > 0 || metrics.removed > 0) && (
+                    <div role="alert" className="border-border bg-card rounded-2xl border px-4 py-3 text-sm">
+                        {metrics.hidden > 0 && <p>{metrics.hidden} of your listings are hidden by moderation and do not show in browse.</p>}
+                        {metrics.removed > 0 && <p>{metrics.removed} of your listings were removed by moderation.</p>}
+                    </div>
+                )}
+
+                <section className="border-border bg-card rounded-2xl border p-4 md:p-6">
+                    <h2 className="mb-4 text-lg font-semibold tracking-tight">Your listings</h2>
+                    {items.data.length === 0 ? (
+                        <div className="py-10 text-center">
+                            <p className="text-muted-foreground text-lg">Dear {auth.user.name || 'seller'}, you currently have no listings.</p>
+                            <Link
+                                href="/products/create"
+                                className="bg-brand hover:bg-brand-hover mt-5 inline-flex min-h-11 items-center rounded-full px-6 text-sm font-semibold text-black transition"
+                            >
+                                Post your first listing
+                            </Link>
                         </div>
-
-                        {/* Active Ads List - Card Format */}
-                        <div className="space-y-3">
-                            {item_data.items.data.length === 0 ? (
-                                <div className="py-10 text-center">
-                                    <p className="text-muted-foreground text-lg">Dear {auth.user.name || 'seller'}, you currently have no active listings.</p>
-                                    <p className="text-muted-foreground mt-2">Start by creating your first product listing!</p>
-                                </div>
-                            ) : (
-                                item_data.items.data.map((item) => {
-                                    const [isExpanded, setIsExpanded] = useState(false);
-
-                                    return (
-                                        <div
-                                            key={item.id}
-                                            className="border-border/20 dark:border-border/40 hover:bg-muted/40 flex flex-col gap-3 rounded-lg border p-3 transition-colors"
+                    ) : (
+                        <ul className="divide-border divide-y">
+                            {items.data.map((item) => (
+                                <li key={item.id} className="flex flex-wrap items-center gap-4 py-4">
+                                    {item.image_url && <img src={item.image_url} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />}
+                                    <div className="min-w-52 flex-1">
+                                        <p className="flex flex-wrap items-center gap-2">
+                                            <Link href={item.url} className="font-semibold hover:underline">
+                                                {item.title}
+                                            </Link>
+                                            {item.is_sold && <StatusBadge status="sold" />}
+                                            {item.is_featured && <StatusBadge status="featured" />}
+                                            {item.moderation_status !== 'visible' && <StatusBadge status={item.moderation_status} />}
+                                        </p>
+                                        <p className="text-muted-foreground mt-1 text-sm">
+                                            ETB {item.price.toLocaleString()} · Posted {fmt(item.created_at)}
+                                            {item.is_sold
+                                                ? ` · Sold ${fmt(item.sold_at)}`
+                                                : item.days_remaining !== null
+                                                  ? ` · ${item.days_remaining} day${item.days_remaining === 1 ? '' : 's'} left`
+                                                  : ''}
+                                        </p>
+                                        {item.moderation_status !== 'visible' && item.moderation_reason && (
+                                            <p className="text-muted-foreground mt-1 text-sm">Moderation reason: {item.moderation_reason}</p>
+                                        )}
+                                        <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-sm">
+                                            <Heart className="h-4 w-4" /> {item.watchlist_saves} watchlist save{item.watchlist_saves === 1 ? '' : 's'}
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        {!item.is_sold && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    if (confirm('Mark this listing as sold? It will leave browse and search.')) {
+                                                        router.post(`/products/${item.slug || item.id}/mark-sold`, {}, { preserveScroll: true });
+                                                    }
+                                                }}
+                                                className="bg-brand hover:bg-brand-hover inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-black transition"
+                                            >
+                                                <CheckCircle2 className="h-4 w-4" /> Mark sold
+                                            </button>
+                                        )}
+                                        <Link
+                                            href={`/products/${item.slug || item.id}/edit`}
+                                            className="hover:bg-accent inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-medium"
                                         >
-                                            <div
-                                                className="flex cursor-pointer items-center justify-between"
-                                                onClick={() => setIsExpanded(!isExpanded)}
-                                            >
-                                                <div className="flex-1 space-y-1">
-                                                    <h4 className="text-base font-medium sm:text-lg"><a href={item.url || `/products/${item.slug || item.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{item.title}</a></h4>
-                                                    <p className="text-muted-foreground text-sm">Posted: {formatDate(item.created_at)}</p>
-                                                    <p className="text-sm font-medium">
-                                                        {item.days_remaining !== null && item.days_remaining !== undefined
-                                                            ? item.days_remaining <= 3
-                                                                ? <span className="text-brand-text">{item.days_remaining} day{item.days_remaining === 1 ? '' : 's'} left, removed after 30 days</span>
-                                                                : <span className="text-muted-foreground">{item.days_remaining} days left</span>
-                                                            : null}
-                                                    </p>
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-muted-foreground text-sm font-medium">ETB {item.price}</span>
-                                                    <ChevronDown
-                                                        className={`text-muted-foreground h-5 w-5 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}
-                                                    />
-                                                </div>
-                                            </div>
+                                            <Pencil className="h-4 w-4" /> Edit
+                                        </Link>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (confirm('Delete this listing? Its link will stop working for everyone.')) {
+                                                    router.delete(`/products/${item.slug || item.id}`, { preserveScroll: true });
+                                                }
+                                            }}
+                                            className="border-destructive/40 text-destructive hover:bg-destructive/10 inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-medium"
+                                        >
+                                            <Trash2 className="h-4 w-4" /> Delete
+                                        </button>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
 
-                                            {/* Expandable Content */}
-                                            <div
-                                                className={`overflow-hidden transition-all duration-300 ease-in-out ${isExpanded ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'
-                                                    }`}
-                                            >
-                                                <div className="border-border/20 mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-                                                    {/* Stats */}
-                                                    <div className="flex flex-wrap items-center gap-4">
-                                                        <div className="flex items-center gap-1.5">
-                                                            <Eye className="text-muted-foreground h-4 w-4" />
-                                                            <span className="text-sm font-medium">12k Views</span>
-                                                        </div>
-                                                        <div className="flex items-center gap-1.5">
-                                                            <Heart className="text-muted-foreground h-4 w-4" />
-                                                            <span className="text-sm font-medium">234 Saves</span>
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Action Buttons */}
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <a href={`/products/${item.slug || item.id}/edit`}>
-                                                            <button className="flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent focus:ring-2 focus:ring-brand/50 focus:outline-none">
-                                                                <Pen className="h-3.5 w-3.5" />
-                                                                <span>Update</span>
-                                                            </button>
-                                                        </a>
-                                                        <button
-                                                            onClick={() => {
-                                                                if (confirm('Delete this listing? Its link will stop working for everyone.')) {
-                                                                    router.delete(`/products/${item.slug || item.id}`);
-                                                                }
-                                                            }}
-                                                            className="flex cursor-pointer items-center gap-1.5 rounded-full border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 focus:ring-2 focus:ring-destructive/40 focus:outline-none"
-                                                        >
-                                                            <Trash2 className="h-3.5 w-3.5" />
-                                                            <span>Delete</span>
-                                                        </button>
-                                                        <button className="flex cursor-pointer items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-black transition-colors hover:bg-brand-hover focus:ring-2 focus:ring-brand/50 focus:outline-none">
-                                                            <Zap className="h-3.5 w-3.5" />
-                                                            <span>Boost</span>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    );
-                                })
-                            )}
+                    {items.last_page > 1 && (
+                        <div className="text-muted-foreground mt-4 flex items-center justify-between text-sm">
+                            <span>
+                                Page {items.current_page} of {items.last_page}
+                            </span>
+                            <span className="flex gap-2">
+                                {items.prev_page_url && (
+                                    <Link href={items.prev_page_url} className="hover:bg-accent rounded-full border px-4 py-2 font-medium">
+                                        Previous
+                                    </Link>
+                                )}
+                                {items.next_page_url && (
+                                    <Link href={items.next_page_url} className="hover:bg-accent rounded-full border px-4 py-2 font-medium">
+                                        Next
+                                    </Link>
+                                )}
+                            </span>
                         </div>
-                    </div>
-                </div>
+                    )}
+                </section>
             </div>
         </AppLayout>
     );

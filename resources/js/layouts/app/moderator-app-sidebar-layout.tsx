@@ -1,3 +1,4 @@
+import { AccountBanners } from '@/components/account-banners';
 import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { ModeratorAppSidebar } from '@/components/moderator-app-sidebar';
@@ -9,7 +10,7 @@ export default function ModeratorAppSidebarLayout({ children, breadcrumbs = [] }
         <AppShell variant="sidebar">
             <ModeratorAppSidebar />
             <AppContent variant="sidebar">
-                {/* <AppSidebarHeader breadcrumbs={breadcrumbs} /> */}
+                <AccountBanners />
                 {children}
             </AppContent>
         </AppShell>
