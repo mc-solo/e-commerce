@@ -7,7 +7,7 @@ use Inertia\Inertia;
 class WatchlistController extends Controller {
     public function index(Request $request) {
         $products = $request->user()->watchlistProducts()
-            ->where('is_active', true)->notExpired()
+            ->where('is_active', true)->where('moderation_status', 'visible')->notExpired()
             ->with('images:id,product_id,path,thumb_path,is_primary,position')
             ->orderByPivot('created_at', 'desc')->get()
             ->map(fn ($p) => [

@@ -14,6 +14,8 @@ import {
     Share2,
     ShieldCheck,
     Trash2,
+    Flag,
+    CheckCircle2,
     X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -46,7 +48,14 @@ interface ProductDetail {
     fuel_type: string | null;
     is_watchlisted: boolean;
     is_owner: boolean;
+    is_sold: boolean;
+    sold_at: string | null;
+    is_featured: boolean;
+    moderation_status: string | null;
+    moderation_reason: string | null;
+    can_moderate: boolean;
     seller: {
+        id: number | null;
         name: string | null;
         avatar_url: string | null;
         phone_number: string | null;
@@ -66,6 +75,59 @@ const initials = (name: string | null) =>
         .slice(0, 2)
         .join('')
         .toUpperCase();
+
+function ReportForm({ url, label }: { url: string; label: string }) {
+    const [open, setOpen] = useState(false);
+    const [reason, setReason] = useState('');
+    const [details, setDetails] = useState('');
+    const authUser = (usePage().props as any).auth?.user;
+
+    if (!open) {
+        return (
+            <button
+                type="button"
+                onClick={() => (authUser ? setOpen(true) : router.get('/login'))}
+                className="text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition"
+            >
+                <Flag className="h-4 w-4" /> {label}
+            </button>
+        );
+    }
+
+    return (
+        <form
+            className="border-border mt-3 space-y-2 rounded-2xl border p-3"
+            onSubmit={(e) => {
+                e.preventDefault();
+                router.post(url, { reason, details }, { preserveScroll: true, onSuccess: () => setOpen(false) });
+            }}
+        >
+            <label className="flex flex-col gap-1 text-xs font-medium">
+                Reason
+                <select value={reason} onChange={(e) => setReason(e.target.value)} required className="bg-background h-10 rounded-xl border px-3 text-sm">
+                    <option value="">Choose a reason</option>
+                    <option value="Scam or fraud">Scam or fraud</option>
+                    <option value="Prohibited item">Prohibited item</option>
+                    <option value="Misleading listing">Misleading listing</option>
+                    <option value="Spam">Spam</option>
+                    <option value="Other">Other</option>
+                </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium">
+                Details (optional)
+                <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={2} className="bg-background rounded-xl border px-3 py-2 text-sm" />
+            </label>
+            <div className="flex gap-2">
+                <button type="submit" className="bg-brand hover:bg-brand-hover inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-black transition">
+                    Send report
+                </button>
+                <button type="button" onClick={() => setOpen(false)} className="hover:bg-accent inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    );
+}
 
 export default function ProductDetails({ product }: { product: ProductDetail }) {
     const images = product.images.length > 0 ? product.images : [{ thumb_url: null, medium_url: '/headPhones.jpg', url: '/headPhones.jpg', is_primary: true, position: 0 }];
@@ -154,6 +216,22 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                         </>
                     )}
                 </nav>
+
+                {product.is_sold && (
+                    <div role="status" className="mb-4 flex items-center gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-white dark:bg-white dark:text-black">
+                        <CheckCircle2 className="h-5 w-5 shrink-0" />
+                        <p className="text-sm font-semibold">This item is sold.</p>
+                    </div>
+                )}
+                {product.moderation_status && product.moderation_status !== 'visible' && (
+                    <div role="alert" className="bg-brand mb-4 flex items-start gap-3 rounded-2xl px-4 py-3 text-black">
+                        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
+                        <p className="text-sm">
+                            <span className="font-semibold">This listing is {product.moderation_status} by moderation</span> and does not show in browse.
+                            {product.moderation_reason ? ` Reason: ${product.moderation_reason}` : ''}
+                        </p>
+                    </div>
+                )}
 
                 <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
                     {/* Gallery + description */}
@@ -306,7 +384,8 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                             </div>
 
                             {product.is_owner ? (
-                                <div className="mt-5 grid grid-cols-2 gap-2">
+                                <div className="mt-5 space-y-2">
+                                <div className="grid grid-cols-2 gap-2">
                                     <Link
                                         href={`/products/${product.slug}/edit`}
                                         className="bg-primary text-primary-foreground hover:bg-brand-hover inline-flex min-h-12 items-center justify-center gap-2 rounded-full font-semibold transition"
@@ -324,6 +403,20 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                     >
                                         <Trash2 className="h-4 w-4" /> Delete
                                     </button>
+                                </div>
+                                {!product.is_sold && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (confirm('Mark this listing as sold? It will leave browse and search.')) {
+                                                router.post(`/products/${product.slug}/mark-sold`, {}, { preserveScroll: true });
+                                            }
+                                        }}
+                                        className="bg-brand hover:bg-brand-hover flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-semibold text-black transition"
+                                    >
+                                        <CheckCircle2 className="h-4 w-4" /> Mark as sold
+                                    </button>
+                                )}
                                 </div>
                             ) : phone ? (
                                 <div className="mt-5 space-y-2">
@@ -361,6 +454,56 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
                                 Meet in a public place, check the item before paying, and never send money in advance.
                             </p>
+
+                            {!product.is_owner && (
+                                <div className="mt-3 flex flex-wrap">
+                                    <ReportForm url={`/products/${product.id}/report`} label="Report listing" />
+                                    {product.seller.id && <ReportForm url={`/users/${product.seller.id}/report`} label="Report seller" />}
+                                </div>
+                            )}
+
+                            {product.can_moderate && (
+                                <div className="border-border mt-4 border-t pt-4">
+                                    <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">Moderation</p>
+                                    <div className="mt-2 flex flex-wrap gap-2">
+                                        {product.moderation_status === 'visible' ? (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const reason = prompt('Reason for hiding this listing (required)');
+                                                        if (reason) router.post(`/moderation/products/${product.id}/hide`, { reason }, { preserveScroll: true });
+                                                    }}
+                                                    className="hover:bg-accent inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium"
+                                                >
+                                                    Hide listing
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const reason = prompt('Reason for removing this listing (required)');
+                                                        if (reason) router.post(`/moderation/products/${product.id}/remove`, { reason }, { preserveScroll: true });
+                                                    }}
+                                                    className="border-destructive/40 text-destructive hover:bg-destructive/10 inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium"
+                                                >
+                                                    Remove listing
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => router.post(`/moderation/products/${product.id}/restore`, {}, { preserveScroll: true })}
+                                                className="bg-brand hover:bg-brand-hover inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-black transition"
+                                            >
+                                                Restore listing
+                                            </button>
+                                        )}
+                                        <Link href="/moderation" className="hover:bg-accent inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium">
+                                            Moderation queue
+                                        </Link>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </aside>
                 </div>

@@ -100,15 +100,26 @@ php artisan config:cache
 Use the same PHP binary the deploy printed (for example `ea-php83`)
 instead of plain `php` if plain `php` is an older version.
 
-`db:seed` in production creates roles and categories only. No dev
-accounts, no fake products.
+`db:seed` in production creates roles (admin, moderator, user, with
+their permissions) and categories only. No dev accounts, no fake
+products. Run it after every deploy that adds roles or permissions;
+it is safe to run repeatedly.
+
+The old `master_admin` role was renamed to `admin` by the RBAC
+migration (issue #71). Existing admin accounts keep their access;
+no manual step is needed for them.
 
 Create your real admin account by registering on the site, then promote
 it in Terminal:
 
 ```bash
-php artisan tinker --execute="App\Models\User::where('email','YOUR_EMAIL')->first()->syncRoles(['master_admin']);"
+php artisan tinker --execute="App\Models\User::where('email','YOUR_EMAIL')->first()->syncRoles(['admin']);"
 ```
+
+Use `moderator` instead of `admin` for a moderator account. Never
+seed the local dev accounts (`admin@etcom.test` and friends) in
+production; they only exist where `SEED_DEV_DATA=true` or the
+environment is local or testing.
 
 ## 7. Cron jobs
 

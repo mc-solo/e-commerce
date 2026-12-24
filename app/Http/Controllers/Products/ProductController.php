@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Products;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\Report;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -53,6 +55,13 @@ class ProductController extends Controller
      */
     public function show(Request $request, Product $product)
     {
+        // Hidden or removed listings answer 404 to guests and
+        // non-owner regular users. Owner and staff can view them
+        // with the moderation status shown.
+        if (! $product->visibleTo($request->user())) {
+            abort(404);
+        }
+
         if ($product->trashed() || ! $product->is_active || $product->is_expired) {
             return Inertia::render('Products/Gone', [
                 'title' => $product->title,
@@ -104,11 +113,12 @@ class ProductController extends Controller
                 'days_remaining' => $product->days_remaining,
                 'posted_ago' => $product->created_at?->diffForHumans(),
                 'seller' => [
+                    'id' => $seller?->id,
                     'name' => $seller?->name,
                     'avatar_url' => $seller?->avatar_url,
                     'phone_number' => $seller?->phone_number,
                     'member_since' => $seller?->created_at?->format('Y'),
-                    'listings_count' => $seller ? Product::where('user_id', $seller->id)->where('is_active', true)->notExpired()->count() : 0,
+                    'listings_count' => $seller ? Product::where('user_id', $seller->id)->where('is_active', true)->publiclyVisible()->notExpired()->count() : 0,
                     'is_verified' => (bool) ($seller && ($seller->email_verified_at || $seller->phone_verified_at)),
                 ],
                 'images' => $product->images->map(fn ($img) => [
@@ -121,11 +131,20 @@ class ProductController extends Controller
             ];
         });
 
+        $viewer = $request->user();
+        $canSeeModeration = $viewer && ($viewer->id === $product->user_id || $viewer->isStaff());
+
         return Inertia::render('Products/ProductDetails', [
             'product' => [
                 ...$payload,
                 'is_owner' => Auth::check() && Auth::id() === $product->user_id,
                 'is_watchlisted' => Auth::check() && Auth::user()->watchlistProducts()->whereKey($product->id)->exists(),
+                'is_sold' => $product->sold_at !== null,
+                'sold_at' => $product->sold_at?->toIso8601String(),
+                'is_featured' => (bool) $product->is_featured,
+                'moderation_status' => $canSeeModeration ? ($product->moderation_status ?? 'visible') : null,
+                'moderation_reason' => $canSeeModeration ? $product->moderation_reason : null,
+                'can_moderate' => (bool) ($viewer && $viewer->canDo('listings.moderate')),
             ],
         ]);
     }
@@ -210,6 +229,60 @@ class ProductController extends Controller
         return redirect()->route('sales-insights')->with('success', 'Listing deleted.');
     }
 
+    /** Mark own listing sold. It leaves browse; the detail page stays. */
+    public function markSold(Request $request, Product $product)
+    {
+        if (! Auth::check() || Auth::id() !== $product->user_id) {
+            abort(403, 'Unauthorized action.');
+        }
+        if ($product->sold_at === null) {
+            $product->forceFill(['sold_at' => now()])->save();
+        }
+
+        return back()->with('success', 'Listing marked as sold.');
+    }
+
+    public function report(Request $request, Product $product)
+    {
+        if ($product->user_id === $request->user()->id) {
+            return back()->with('error', 'You cannot report your own listing.');
+        }
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+            'details' => ['nullable', 'string', 'max:2000'],
+        ]);
+        Report::create([
+            'reporter_id' => $request->user()->id,
+            'product_id' => $product->id,
+            'reported_user_id' => $product->user_id,
+            'reason' => $validated['reason'],
+            'details' => $validated['details'] ?? null,
+            'status' => 'open',
+        ]);
+
+        return back()->with('success', 'Report sent. Our team will review it.');
+    }
+
+    public function reportSeller(Request $request, User $user)
+    {
+        if ($user->id === $request->user()->id) {
+            return back()->with('error', 'You cannot report yourself.');
+        }
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+            'details' => ['nullable', 'string', 'max:2000'],
+        ]);
+        Report::create([
+            'reporter_id' => $request->user()->id,
+            'reported_user_id' => $user->id,
+            'reason' => $validated['reason'],
+            'details' => $validated['details'] ?? null,
+            'status' => 'open',
+        ]);
+
+        return back()->with('success', 'Report sent. Our team will review it.');
+    }
+
     public function showSubcategory($category, $subcategory,$id)
     {
         $term = $id;
@@ -229,6 +302,7 @@ class ProductController extends Controller
                 // base query: filter by category and subcategory
                 $query = Product::with('images')
                 ->where('is_active', true)
+                ->publiclyVisible()
                 ->notExpired()
                 ->latest();
 

@@ -93,6 +93,7 @@ Route::middleware('auth')->group(function () {
         ->name('profile.complete');
 
     Route::post('complete-profile', [CompleteProfileController::class, 'update'])
+        ->middleware('not-suspended')
         ->name('profile.complete.update');
 
     Route::get('verify-email', EmailVerificationPromptController::class)

@@ -1,176 +1,79 @@
+import { StaffPageHeader, StatCard, StatusBadge } from '@/components/staff-ui';
+import ModeratorAppLayout from '@/layouts/moderator-app-layout';
+import { Head, Link } from '@inertiajs/react';
+import { ShieldAlert } from 'lucide-react';
 
-import { Order, Product } from "@/types";
-import { Head } from "@inertiajs/react";
-import { useState } from "react";
-import {
-  Flex,
-  Box,
-  Text,
-  Card,
-  Heading,
-  Select,
-  Button,
-  Table,
-  Badge,
-} from "@radix-ui/themes";
-import "@radix-ui/themes/styles.css";
-import ModeratorAppLayout from "@/layouts/moderator-app-layout";
+interface QueueSummary {
+    reports_open: number;
+    reports_reviewing: number;
+    reports_resolved: number;
+    listings_hidden: number;
+    listings_removed: number;
+    users_suspended: number;
+    archived_listings: number;
+}
 
-/**
- * Dashboard component for Master Admin
- *
- * Displays key performance indicators (KPIs), sales trend, top products, and recent orders
- *
- * @returns {JSX.Element} The Dashboard component
- */
+interface RecentReport {
+    id: number;
+    reason: string;
+    status: string;
+    created_at: string | null;
+    reporter: { id: number; name: string | null } | null;
+    product: { id: number; title: string; url: string } | null;
+    reported_user: { id: number; name: string | null } | null;
+}
 
+/** Moderator dashboard: real queue counts, no mock data. */
+export default function Dashboard({ queue, recent_reports }: { queue: QueueSummary; recent_reports: RecentReport[] }) {
+    return (
+        <ModeratorAppLayout>
+            <Head title="Moderator dashboard" />
+            <div className="w-full space-y-8 p-4 md:p-8">
+                <StaffPageHeader icon={ShieldAlert} title="Moderator dashboard" subtitle="Reports waiting for review and current moderation state." />
 
-const Dashboard = () => {
-  const [timeRange, setTimeRange] = useState<string>("week");
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <StatCard label="Open reports" value={queue.reports_open} />
+                    <StatCard label="Reviewing" value={queue.reports_reviewing} />
+                    <StatCard label="Resolved" value={queue.reports_resolved} />
+                    <StatCard label="Suspended users" value={queue.users_suspended} />
+                    <StatCard label="Hidden listings" value={queue.listings_hidden} />
+                    <StatCard label="Removed listings" value={queue.listings_removed} />
+                    <StatCard label="Archived ads" value={queue.archived_listings} hint="Metadata only, no poster contact" />
+                    <div className="border-border bg-card flex items-center rounded-2xl border p-4">
+                        <Link href="/moderation" className="bg-brand hover:bg-brand-hover inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-black transition">
+                            Open moderation queue
+                        </Link>
+                    </div>
+                </div>
 
-  // Sample data
-  const revenueData = [12000, 19000, 15000, 8000, 12000, 14000, 18000];
-  const orders: Order[] = [
-    { id: "#1001", customer: "John Doe", date: "2023-10-01", amount: 120, status: "Delivered" },
-    { id: "#1002", customer: "Jane Smith", date: "2023-10-02", amount: 89, status: "Shipped" },
-    { id: "#1003", customer: "Bob Johnson", date: "2023-10-03", amount: 156, status: "Pending" },
-  ];
-  const topProducts: Product[] = [
-    { id: 1, title: "Wireless Headphones", price: 89.99, images: [{ url: "/headPhones.jpg" }], sales: 1200, stock: 45 },
-    { id: 2, title: "Smart Watch", price: 89.99, images: [{ url: "/headPhones.jpg" }], sales: 980, stock: 12 },
-    { id: 3, title: "Bluetooth Speaker", price: 89.99, images: [{ url: "/headPhones.jpg" }], sales: 750, stock: 30 },
-    { id: 1, title: "Wireless Headphones", price: 89.99, images: Array({ url: "/headPhones.jpg" }), sales: 1200, stock: 45 },
-    { id: 2, title: "Smart Watch", price: 89.99, images: Array({ url: "/headPhones.jpg" }), sales: 980, stock: 12 },
-    { id: 3, title: "Bluetooth Speaker", price: 89.99, images: Array({ url: "/headPhones.jpg" }), sales: 750, stock: 30 },
-  ];
-
-  const handleTimeRangeChange = (value: string) => setTimeRange(value);
-
-  return (
-    <ModeratorAppLayout>
-      <Head title="Dashboard" />
-      <Box className="min-h-screen p-4 md:p-8">
-        {/* Header */}
-        <Flex justify="between" align="center" mb="6">
-          <Heading as="h1" size="6" weight="bold">
-            Dashboard
-          </Heading>
-          <Flex gap="2">
-            <Select.Root value={timeRange} onValueChange={setTimeRange}>
-              <Select.Trigger />
-              <Select.Content>
-                <Select.Item value="day">Today</Select.Item>
-                <Select.Item value="week">This Week</Select.Item>
-                <Select.Item value="month">This Month</Select.Item>
-              </Select.Content>
-            </Select.Root>
-            <Button variant="solid">Export</Button>
-          </Flex>
-        </Flex>
-
-
-        {/* KPI Cards */}
-        <Flex gap="4" mb="6" direction="row" className="w-full md:flex-row">
-          <Card size="2" className="flex-1">
-            <Flex direction="column" gap="1">
-              <Text color="gray">Total Revenue</Text>
-              <Heading size="5">$24,500</Heading>
-              <Text color="green">↑ 12% from last week</Text>
-            </Flex>
-          </Card>
-          <Card size="2" className="flex-1">
-            <Flex direction="column" gap="1">
-              <Text color="gray">Orders</Text>
-              <Heading size="5">1,240</Heading>
-              <Text color="green">↑ 8% from last week</Text>
-            </Flex>
-          </Card>
-          <Card size="2" className="flex-1">
-            <Flex direction="column" gap="1">
-              <Text color="gray">Avg. Order Value</Text>
-              <Heading size="5">$89.23</Heading>
-              <Text color="red">↓ 3% from last week</Text>
-            </Flex>
-          </Card>
-          <Card size="2" className="flex-1">
-            <Flex direction="column" gap="1">
-              <Text color="gray">Conversion Rate</Text>
-              <Heading size="5">3.2%</Heading>
-              <Text color="green">↑ 1.5% from last week</Text>
-            </Flex>
-          </Card>
-        </Flex>
-        {/* Charts & Tables */}
-        <Flex direction="column" gap="6" mb="6" className="lg:flex-row">
-          {/* Sales Trend (Mock Chart) */}
-          <Card size="2" className="lg:flex-2">
-            <Heading as="h3" size="4" mb="4">
-              Sales Trend
-            </Heading>
-            <Box className="h-64 bg-gray-3 rounded flex items-center justify-center">
-              <Text color="gray">Line Chart Visualization</Text>
-            </Box>
-          </Card>
-
-          {/* Top Products */}
-          <Card size="2" className="lg:flex-1">
-            <Heading as="h3" size="4" mb="4">
-              Top Products
-            </Heading>
-            <Flex direction="column" gap="4">
-              {topProducts.map((product) => (
-                <Flex key={product.id} justify="between" align="center">
-                  <Text>{product.title}</Text>
-                  <Text weight="bold">${product.sales}</Text>
-                </Flex>
-              ))}
-            </Flex>
-          </Card>
-        </Flex>
-
-        {/* Recent Orders Table */}
-        <Card size="2">
-          <Heading as="h3" size="4" mb="4">
-            Recent Orders
-          </Heading>
-          <Table.Root>
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeaderCell>Order ID</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>Customer</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>Date</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>Amount</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>Status</Table.ColumnHeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {orders.map((order) => (
-                <Table.Row key={order.id}>
-                  <Table.RowHeaderCell>{order.id}</Table.RowHeaderCell>
-                  <Table.Cell>{order.customer}</Table.Cell>
-                  <Table.Cell>{order.date}</Table.Cell>
-                  <Table.Cell>${order.amount}</Table.Cell>
-                  <Table.Cell>
-                    <Badge
-                      color={
-                        order.status === "Delivered"
-                          ? "green"
-                          : order.status === "Shipped"
-                            ? "blue"
-                            : "yellow"
-                      }
-                    >
-                      {order.status}
-                    </Badge>
-                  </Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
-        </Card>
-      </Box>
-    </ModeratorAppLayout>
-  );
-};
-
-export default Dashboard;
+                <section>
+                    <h2 className="mb-3 text-lg font-semibold tracking-tight">Latest reports to review</h2>
+                    <div className="border-border bg-card rounded-2xl border p-4">
+                        {recent_reports.length === 0 ? (
+                            <p className="text-muted-foreground text-sm">Nothing waiting. The queue is clear.</p>
+                        ) : (
+                            <ul className="divide-border divide-y">
+                                {recent_reports.map((report) => (
+                                    <li key={report.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+                                        <StatusBadge status={report.status} />
+                                        <span className="font-medium">{report.reason}</span>
+                                        <span className="text-muted-foreground">
+                                            {report.product ? (
+                                                <Link href={report.product.url} className="hover:underline">
+                                                    {report.product.title}
+                                                </Link>
+                                            ) : (
+                                                <>Seller: {report.reported_user?.name ?? 'unknown'}</>
+                                            )}
+                                            {report.reporter?.name ? ` · reported by ${report.reporter.name}` : ''}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                </section>
+            </div>
+        </ModeratorAppLayout>
+    );
+}

@@ -35,7 +35,7 @@ class ProductController extends Controller
             $filters->cacheKey('api.products', $page, $perPage),
             120,
             fn () => $filters->paginate($perPage, $page,
-                ['id', 'title', 'slug', 'public_id', 'brand', 'price', 'negotiable', 'location', 'condition', 'tenure', 'fuel_type', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at', 'expires_at'],
+                ['id', 'user_id', 'title', 'slug', 'public_id', 'brand', 'price', 'negotiable', 'location', 'condition', 'tenure', 'fuel_type', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at', 'expires_at', 'sold_at', 'is_featured', 'moderation_status'],
                 ['images:id,product_id,path,thumb_path,medium_path,is_primary,position', 'subcategory:id,category_id,name,slug', 'subcategory.category:id,name,slug'])
         );
 
@@ -61,6 +61,25 @@ class ProductController extends Controller
      * Accepts canonical slug, bare public_id, wrong slug ending in
      * public_id, or legacy numeric id. Deleted/inactive: 410.
      */
+    /** Own listings including sold, hidden and removed, for My listings. */
+    public function myProducts(Request $request): JsonResponse
+    {
+        $products = Product::where('user_id', $request->user()->id)
+            ->with(['images', 'user', 'subcategory.category'])
+            ->latest()
+            ->paginate(min(50, max(1, (int) $request->query('per_page', 30))));
+
+        return response()->json([
+            'data' => ProductResource::collection($products->items()),
+            'meta' => [
+                'current_page' => $products->currentPage(),
+                'per_page' => $products->perPage(),
+                'total' => $products->total(),
+                'last_page' => $products->lastPage(),
+            ],
+        ]);
+    }
+
     public function show(string $product): JsonResponse
     {
         $model = (new Product)->resolveRouteBinding($product)
@@ -71,6 +90,11 @@ class ProductController extends Controller
                 ->first();
 
         if (! $model) {
+            return response()->json(['message' => 'Listing not found.'], 404);
+        }
+
+        $viewer = auth('sanctum')->user();
+        if (! $model->visibleTo($viewer)) {
             return response()->json(['message' => 'Listing not found.'], 404);
         }
 
@@ -90,8 +114,15 @@ class ProductController extends Controller
             return (new ProductResource($model))->resolve();
         });
 
-        $user = auth('sanctum')->user();
-        $data['is_watchlisted'] = $user ? $user->watchlistProducts()->whereKey($model->id)->exists() : false;
+        $data['is_watchlisted'] = $viewer ? $viewer->watchlistProducts()->whereKey($model->id)->exists() : false;
+        // Moderation fields are per viewer, never served from the
+        // shared cache payload.
+        unset($data['moderation_status'], $data['moderation_reason'], $data['moderated_at']);
+        if ($viewer && ($viewer->id === $model->user_id || $viewer->isStaff())) {
+            $data['moderation_status'] = $model->moderation_status ?? 'visible';
+            $data['moderation_reason'] = $model->moderation_reason;
+            $data['moderated_at'] = $model->moderated_at?->toIso8601String();
+        }
 
         return response()->json(['data' => $data]);
     }
@@ -135,5 +166,36 @@ class ProductController extends Controller
         $product->load(['images', 'user', 'subcategory.category']);
 
         return response()->json(['data' => new ProductResource($product)]);
+    }
+
+    /** Mark own listing sold. Sold listings leave browse; detail stays public. */
+    public function markSold(Request $request, Product $product): JsonResponse
+    {
+        if ($product->user_id !== $request->user()->id || ! $request->user()->canDo('listings.mark-sold-own')) {
+            return response()->json(['message' => 'Unauthorized action.'], 403);
+        }
+
+        if ($product->sold_at === null) {
+            $product->forceFill(['sold_at' => now()])->save();
+        }
+        $product->load(['images', 'user', 'subcategory.category']);
+
+        return response()->json(['data' => new ProductResource($product->refresh())]);
+    }
+
+    /**
+     * Delete own listing (soft delete). Staff removing another
+     * seller listing use the moderation remove endpoint instead,
+     * which is audit-logged and reversible.
+     */
+    public function destroy(Request $request, Product $product): JsonResponse
+    {
+        if ($product->user_id !== $request->user()->id || ! $request->user()->canDo('listings.delete-own')) {
+            return response()->json(['message' => 'Unauthorized action.'], 403);
+        }
+
+        $product->delete();
+
+        return response()->json(['message' => 'Listing deleted.']);
     }
 }

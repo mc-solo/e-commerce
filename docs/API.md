@@ -27,8 +27,10 @@ Validation errors return HTTP 422:
 }
 ```
 
-Status codes: `200` ok, `201` created, `401` unauthenticated, `404` not found,
-`422` validation error, `429` too many requests.
+Status codes: `200` ok, `201` created, `401` unauthenticated, `403`
+forbidden (signed in but not allowed, including suspended writes),
+`404` not found, `410` listing gone, `422` validation error, `429`
+too many requests.
 
 Rate limits: general API 60/minute per user or IP. Register and login
 10/minute per IP. OTP send 3/minute per user and 20/hour per IP, plus
@@ -36,6 +38,88 @@ service caps of 5 sends per user per hour, 10 per day, and 5 per
 destination (email) per hour. OTP verify 10/minute per user.
 Exceeding a cap returns `429` with a `message`. Password reset and
 email verification resend are throttled the same way on the web.
+
+## Roles and permissions
+
+Three roles: `admin`, `moderator`, `user`. The old `master_admin`
+role was renamed to `admin` by migration; existing admins keep
+their access and the API always reports the role as `admin`.
+
+Every auth response that returns a user (register, login, Telegram,
+OTP login, `GET /auth/me`, `PATCH /auth/profile`) includes:
+
+```json
+{
+  "role": "moderator",
+  "roles": ["moderator"],
+  "permissions": ["listings.create", "reports.review"],
+  "is_suspended": false,
+  "suspension_reason": null,
+  "warning_count": 0
+}
+```
+
+`role` is the primary role as one string. `permissions` is the full
+effective permission list for that account. Clients should gate
+staff UI on `role` or `permissions`, and must still handle `403`
+from the server, which enforces every rule.
+
+| Permission | user | moderator | admin |
+| --- | --- | --- | --- |
+| `listings.create`, `listings.update-own`, `listings.delete-own`, `listings.mark-sold-own` | yes | yes | yes |
+| `watchlist.manage`, `profile.update-own`, `reports.create` | yes | yes | yes |
+| `reports.review`, `listings.moderate` | no | yes | yes |
+| `users.warn`, `users.suspend` | no | regular users only | yes, except admins |
+| `archived.view-metadata` (no poster contact) | no | yes | yes |
+| `archived.view-full` (with poster contact) | no | no | yes |
+| `users.manage-roles`, `users.delete`, `users.restore` | no | no | yes |
+| `listings.force-delete`, `listings.restore`, `listings.feature` | no | no | yes |
+| `categories.manage`, `settings.manage`, `announcements.manage` | no | no | yes |
+| `analytics.view`, `audit.view` | no | no | yes |
+
+What each role can do, in plain terms:
+
+- **user**: browse, search, view listings and seller contact, post,
+  edit, delete and mark sold only their own listings, watchlist,
+  own profile and settings, report a listing or seller. No archived
+  ads, no other account private data, no moderation or analytics.
+- **moderator**: everything a user can, plus review reports, hide,
+  remove and restore any listing with a required reason, warn,
+  suspend and unsuspend regular users, and view archived metadata
+  without poster contact details. Moderators cannot promote anyone,
+  change settings or categories, see analytics or the audit log,
+  permanently delete anything, or act on admins and moderators.
+- **admin**: everything a moderator can, plus create, promote,
+  demote and remove moderators and admins, manage categories and
+  subcategories, view real analytics, platform settings, featured
+  listings, announcements, permanently delete and restore accounts
+  and listings, full archived records with contact details, and the
+  audit log. The last admin cannot be demoted or deleted.
+
+Every moderation and admin action is written to the audit log with
+the actor, action, subject and reason.
+
+### Suspension
+
+A suspended account can still log in, browse, search, view listings
+and use the watchlist (including toggling saves). Writes are
+blocked with `403` and code `account_suspended`: posting, editing,
+deleting or marking sold, reporting, profile changes and other
+writes. Logout still works. Suspending an account revokes its API
+tokens immediately, so the client must log in again and will then
+see `is_suspended: true` with `suspension_reason` in the user
+object. Show that reason and disable write actions in the UI.
+
+### Listing visibility
+
+Hidden and removed listings are excluded from browse, search,
+facets, suggestions and the home grid. Their detail returns `404`
+to guests and non-owner regular users; the owner and staff can view
+it and see `moderation_status`, `moderation_reason` and
+`moderated_at`. Sold listings also leave browse, but the detail
+stays public with `is_sold: true` and `sold_at`. Product objects
+always include `is_sold`, `sold_at` and `is_featured`. Featured
+listings sort first within the chosen sort order.
 
 ## Ethiopian phone numbers
 
@@ -478,14 +562,201 @@ URLs point at the Cloudflare R2 CDN custom domain; locally they are
 finishes, thumb and medium fall back to the original URL.
 
 
+### POST /products/{id}/report and POST /users/{id}/report
+
+Auth. Report a listing or a seller. Body: `reason` (required),
+`details` (optional). Reporting your own listing or yourself
+returns `422`. Suspended accounts get `403`. Returns `201` with
+the report (`status: "open"`).
+
+### POST /products/{id}/mark-sold
+
+Auth, own listing only (`403` otherwise). Sets `sold_at`; the
+listing leaves browse and search, the detail stays public with
+`is_sold: true`.
+
+### DELETE /products/{id}
+
+Auth, own listing only. Soft delete; the public URL answers `410`.
+Staff removing another seller listing use the moderation remove
+endpoint below, which is audit-logged and reversible.
+
+### GET /announcements
+
+Public. Active announcements inside their start and end window
+only: `id`, `title`, `body`, `is_active`, `starts_at`, `ends_at`.
+
+## Moderation endpoints (moderator and admin)
+
+### GET /moderation/reports?status=open
+
+Permission `reports.review`. Filter by `status` (`open`,
+`reviewing`, `resolved`, `dismissed`), paginated with `page` and
+`per_page` (max 50). Each report includes reporter, product and
+reported user summaries.
+
+### PATCH /moderation/reports/{id}
+
+Body: `status` (required), `resolution` (optional). Records the
+reviewer and time, writes an audit entry.
+
+### POST /moderation/products/{id}/hide and /remove
+
+Permission `listings.moderate`. Body: `reason` (required, `422`
+without it). Hide and remove both take the listing out of browse;
+remove is not a soft delete, so restore works. Returns the product
+with moderation fields.
+
+### POST /moderation/products/{id}/restore
+
+Permission `listings.moderate`. Body: `reason` (optional). Sets
+the listing back to visible.
+
+### GET /moderation/users?q=
+
+Permissions `users.warn` or `users.suspend`. Search by name, email
+or phone. Moderators see regular users only; admins see everyone.
+Each user includes `role`, `is_suspended`, `suspension_reason`,
+`warning_count` and `listings_count`.
+
+### POST /moderation/users/{id}/warn and /suspend
+
+Body: `reason` (required). Moderators may only act on regular
+users; acting on a moderator or admin returns `403`, as does
+acting on yourself. Warn increments `warning_count`. Suspend sets
+the suspension, revokes the account API tokens, and blocks writes
+(see Suspension above).
+
+### POST /moderation/users/{id}/unsuspend
+
+Clears the suspension. Same target rules as warn and suspend.
+
+## Admin endpoints
+
+All admin endpoints return `403` for moderators and regular users.
+
+### GET /admin/users?q=&role=
+
+Permission `users.manage-roles`. All accounts including
+soft-deleted ones (`deleted_at` set), filterable by search text
+and `role` (`admin`, `moderator`, `user`).
+
+### POST /admin/users
+
+Body: `name`, `email`, `password`, `role` (all required),
+`phone_number` (optional, Ethiopian format). Creates the account
+with exactly that role. Returns `201`.
+
+### PATCH /admin/users/{id}/role
+
+Body: `role` (`admin`, `moderator` or `user`). Promote or demote.
+Demoting the last admin returns `422`.
+
+### DELETE /admin/users/{id}
+
+Soft delete; API tokens are revoked. Deleting yourself or the
+last admin returns `422`.
+
+### POST /admin/users/{id}/restore
+
+Restore a soft-deleted account. `404` if there is no deleted
+account with that id.
+
+### DELETE /admin/users/{id}/force
+
+Permanently delete a live or soft-deleted account. Same self and
+last-admin guards.
+
+### POST /admin/categories, PATCH /admin/categories/{id}, DELETE /admin/categories/{id}
+
+Permission `categories.manage`. Body: `name` (required), `slug`,
+`description`, `icon`, `is_active`, `position` (optional). Delete
+returns `422` while the category still has listings.
+
+### POST /admin/categories/{id}/subcategories, PATCH /admin/subcategories/{id}, DELETE /admin/subcategories/{id}
+
+Same fields and delete guard as categories.
+
+### GET /admin/settings and PUT /admin/settings
+
+Permission `settings.manage`. GET returns
+`{ "data": { "settings": { "key": "value" } } }`. PUT takes
+`{ "settings": { "key": value } }` and stores each pair; values
+keep their JSON type.
+
+### GET /admin/announcements, POST /admin/announcements, PATCH /admin/announcements/{id}, DELETE /admin/announcements/{id}
+
+Permission `announcements.manage`. Body: `title`, `body`
+(required on create), `is_active`, `starts_at`, `ends_at`
+(optional). The public list is `GET /announcements`.
+
+### POST /admin/products/{id}/feature
+
+Permission `listings.feature`. Body: `featured` (boolean,
+required). Featured listings sort first in browse and search.
+
+### GET /my/products
+
+Any signed-in account. Own listings including sold, hidden and
+removed, newest first, paginated (`per_page` up to 50), with
+moderation fields for the owner. Powers My listings in Flutter.
+
+### GET /admin/categories
+
+Permission `categories.manage`. All categories with subcategories,
+including inactive ones, for the admin category manager.
+
+### GET /admin/analytics
+
+Permission `analytics.view`. Real counts only, from live queries:
+users total, by role, suspended, deleted, new in 7 and 30 days;
+listings total, active, sold, hidden, removed, expired, featured,
+deleted, new in 7 and 30 days; reports by status; watchlist
+saves; archived count; top categories by listings. There is no
+payment system, so there are no revenue or order numbers.
+
+### GET /admin/audit-logs?action=
+
+Permission `audit.view`. Paginated, newest first, optional exact
+`action` filter (for example `listing.hidden`, `user.suspended`,
+`user.role_changed`). Each entry has actor, action, subject type
+and id, reason, metadata and time.
+
+### DELETE /admin/products/{id}/force
+
+Permission `listings.force-delete`. Permanently deletes a live or
+soft-deleted listing.
+
+### POST /admin/products/{id}/restore
+
+Permission `listings.restore`. Restores a soft-deleted listing.
+`404` if there is no deleted listing with that id.
+
 ### GET /admin/archived-listings
 
-Auth (Sanctum bearer), staff only: every role except the regular
-`user` role (currently `master_admin` and `moderator`). Regular
-users, including the poster, and guests cannot access it.
-Query: `q` (title, poster name/phone, public_id), `page`,
-`per_page` (max 50). Returns text-only metadata of ads removed
-after 30 days: poster name/phone/email/Telegram username, title,
-category, subcategory, brand, price, condition, location,
-description, `posted_at`, `expired_at`, `removed_at`, `slug`,
-`public_id`. No image files or image URLs are kept.
+Staff only. Admins (`archived.view-full`) see poster name, phone,
+email and Telegram username. Moderators (`archived.view-metadata`)
+see the same metadata with `poster_phone`, `poster_email` and
+`poster_telegram_username` set to `null`, and search does not
+match contact fields for them. Regular users and guests get `403`
+or `401`. Query: `q` (title, poster name, public_id, plus contact
+fields for admins), `page`, `per_page` (max 50). Text-only
+metadata of ads removed after 30 days; no image files or URLs are
+kept.
+
+## Promoting a live account to admin
+
+Roles and permissions are seeded by `RoleSeeder`, which the
+production `db:seed` runs without creating any accounts. To make
+an existing registered account an admin or moderator, run on the
+server:
+
+```bash
+php artisan tinker --execute="App\Models\User::where('email','YOUR_EMAIL')->first()->syncRoles(['admin']);"
+```
+
+Use `moderator` for a moderator. The local dev accounts
+(`admin@etcom.test`, `moderator@etcom.test`, `user@etcom.test`,
+password `password`) only seed in local or testing environments,
+or where `SEED_DEV_DATA=true` is set explicitly. Never enable that
+in production.

@@ -8,6 +8,11 @@ info:
     is primary; email plus one-time code is the fallback.
     Ethiopian phone numbers (09 Ethio Telecom, 07 Safaricom) are accepted
     in local or +251 format and stored normalized as +2519xxxxxxxx.
+    Roles are admin, moderator and user (legacy master_admin is
+    reported as admin). Auth user objects carry role, roles,
+    permissions, is_suspended, suspension_reason and warning_count.
+    Suspended accounts can browse and use the watchlist; writes
+    return 403. See docs/API.md for the permission matrix.
 servers:
   - url: http://localhost:8000/api/v1
     description: Local development
@@ -552,12 +557,31 @@ paths:
           description: Not the owner
         '422':
           description: Validation failed
+    delete:
+      summary: Delete own listing (soft delete, owner only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, description: Listing id, slug or public_id }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /admin/archived-listings:
     get:
-      summary: Archived ad metadata, staff only (every role except regular user)
+      summary: Archived ad metadata, staff only
       description: >-
-        Text-only metadata of ads removed after 30 days. Regular users,
-        including the poster, get 403. Guests get 401.
+        Text-only metadata of ads removed after 30 days. Admins see
+        poster contact details; moderators see the same metadata with
+        poster_phone, poster_email and poster_telegram_username null.
+        Regular users, including the poster, get 403. Guests get 401.
       parameters:
         - name: q
           in: query
@@ -650,6 +674,914 @@ paths:
                         slug: { type: string, nullable: true }
         '422':
           description: Query too short or missing
+  /products/{id}/report:
+    post:
+      summary: Report a listing
+      description: Reason required. Reporting your own listing returns 422. Suspended accounts get 403.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+      responses:
+        '201':
+          description: Report created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Report'
+                  message: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /users/{id}/report:
+    post:
+      summary: Report a seller
+      description: Reason required. Reporting yourself returns 422. Suspended accounts get 403.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+      responses:
+        '201':
+          description: Report created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Report'
+                  message: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /products/{id}/mark-sold:
+    post:
+      summary: Mark own listing sold
+      description: Own listing only. Sold listings leave browse; detail stays public with is_sold true.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, description: Listing id, slug or public_id }
+      responses:
+        '200':
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /announcements:
+    get:
+      summary: Active announcements (public)
+      security: []
+      responses:
+        '200':
+          description: Active announcements inside their window
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Announcement'
+  /moderation/reports:
+    get:
+      summary: Moderation report queue (moderator and admin)
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, reviewing, resolved, dismissed] }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50 }
+      responses:
+        '200':
+          description: Reports page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Report'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /moderation/reports/{id}:
+    patch:
+      summary: Review a report (moderator and admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [open, reviewing, resolved, dismissed] }
+                resolution: { type: string, nullable: true, maxLength: 2000 }
+      responses:
+        '200':
+          description: Updated report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Report'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /moderation/products/{id}/hide:
+    post:
+      summary: Hide a listing (moderator and admin, reason required)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: Updated product with moderation fields
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /moderation/products/{id}/remove:
+    post:
+      summary: Remove a listing (moderator and admin, reason required)
+      description: Removal is reversible through restore; it is not a soft delete.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: Updated product with moderation fields
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /moderation/products/{id}/restore:
+    post:
+      summary: Restore a hidden or removed listing (moderator and admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, nullable: true, maxLength: 2000 }
+      responses:
+        '200':
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /moderation/users:
+    get:
+      summary: Users for moderation (moderators see regular users only)
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 255 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50 }
+      responses:
+        '200':
+          description: Users page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StaffUser'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /moderation/users/{id}/warn:
+    post:
+      summary: Warn a user (reason required, regular users only for moderators)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StaffUser'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /moderation/users/{id}/suspend:
+    post:
+      summary: Suspend a user (reason required, tokens revoked)
+      description: Suspended accounts can browse and use the watchlist; writes return 403.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StaffUser'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /moderation/users/{id}/unsuspend:
+    post:
+      summary: Unsuspend a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StaffUser'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/users:
+    get:
+      summary: All users including deleted (admin)
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 255 }
+        - name: role
+          in: query
+          schema: { type: string, enum: [admin, moderator, user] }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50 }
+      responses:
+        '200':
+          description: Users page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StaffUser'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      summary: Create a user with a role (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, role]
+              properties:
+                name: { type: string, maxLength: 255 }
+                email: { type: string, format: email }
+                phone_number: { type: string, nullable: true, description: Ethiopian mobile format }
+                password: { type: string, format: password }
+                role: { type: string, enum: [admin, moderator, user] }
+      responses:
+        '201':
+          description: Created user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StaffUser'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/users/{id}/role:
+    patch:
+      summary: Promote or demote a user (admin, last admin protected)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: { type: string, enum: [admin, moderator, user] }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StaffUser'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/users/{id}:
+    delete:
+      summary: Soft delete a user (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/users/{id}/restore:
+    post:
+      summary: Restore a soft-deleted user (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Restored user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StaffUser'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/users/{id}/force:
+    delete:
+      summary: Permanently delete a user (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Permanently deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /my/products:
+    get:
+      summary: Own listings including sold and moderated (signed in)
+      responses:
+        '200':
+          description: Paginated own listings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /admin/categories:
+    get:
+      summary: List categories with subcategories (admin)
+      responses:
+        '200':
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      summary: Create a category (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '201':
+          description: Created category
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Category'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/categories/{id}:
+    patch:
+      summary: Update a category (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '200':
+          description: Updated category
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Category'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      summary: Delete a category (admin, blocked while it has listings)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/categories/{id}/subcategories:
+    post:
+      summary: Create a subcategory (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '201':
+          description: Created subcategory
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      category_id: { type: integer }
+                      name: { type: string }
+                      slug: { type: string, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/subcategories/{id}:
+    patch:
+      summary: Update a subcategory (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '200':
+          description: Updated subcategory
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      summary: Delete a subcategory (admin, blocked while it has listings)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/settings:
+    get:
+      summary: Platform settings (admin)
+      responses:
+        '200':
+          description: Settings map
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      settings:
+                        type: object
+                        additionalProperties: true
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      summary: Update platform settings (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [settings]
+              properties:
+                settings:
+                  type: object
+                  additionalProperties: true
+      responses:
+        '200':
+          description: Updated settings map
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/announcements:
+    get:
+      summary: All announcements (admin)
+      responses:
+        '200':
+          description: Announcements
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Announcement'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      summary: Create an announcement (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+      responses:
+        '201':
+          description: Created announcement
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Announcement'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/announcements/{id}:
+    patch:
+      summary: Update an announcement (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+      responses:
+        '200':
+          description: Updated announcement
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Announcement'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      summary: Delete an announcement (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/products/{id}/feature:
+    post:
+      summary: Feature or unfeature a listing (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [featured]
+              properties:
+                featured: { type: boolean }
+      responses:
+        '200':
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/analytics:
+    get:
+      summary: Platform analytics, real counts only (admin)
+      description: No revenue or order numbers exist; there is no payment system.
+      responses:
+        '200':
+          description: Analytics counts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Analytics'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/audit-logs:
+    get:
+      summary: Audit log (admin)
+      parameters:
+        - name: action
+          in: query
+          schema: { type: string, example: listing.hidden }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50 }
+      responses:
+        '200':
+          description: Audit entries page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditLog'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/products/{id}/force:
+    delete:
+      summary: Permanently delete a listing (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Permanently deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/products/{id}/restore:
+    post:
+      summary: Restore a soft-deleted listing (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Restored product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 components:
   securitySchemes:
     bearerAuth:
@@ -665,6 +1597,14 @@ components:
             $ref: '#/components/schemas/Message'
           example:
             message: Unauthenticated.
+    Forbidden:
+      description: Signed in but not allowed, including suspended writes
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Forbidden.
     NotFound:
       description: Resource not found
       content:
@@ -810,6 +1750,24 @@ components:
           type: string
           nullable: true
           description: Telegram profile picture when set, refreshed on each login; a user-set avatar wins; null means show initials
+        role:
+          type: string
+          enum: [admin, moderator, user]
+          description: Primary role. The legacy master_admin role is reported as admin
+        roles:
+          type: array
+          items: { type: string }
+        permissions:
+          type: array
+          items: { type: string }
+          description: Effective permission names for this account
+        is_suspended:
+          type: boolean
+        suspension_reason:
+          type: string
+          nullable: true
+        warning_count:
+          type: integer
         created_at:
           type: string
           format: date-time
@@ -960,6 +1918,28 @@ components:
           format: date-time
           nullable: true
           description: Ad is removed from the platform at this time, 30 days after posting. No renew
+        is_sold:
+          type: boolean
+        sold_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_featured:
+          type: boolean
+          description: Featured listings sort first in browse and search
+        moderation_status:
+          type: string
+          enum: [visible, hidden, removed]
+          description: Owner and staff only; absent for other viewers
+        moderation_reason:
+          type: string
+          nullable: true
+          description: Owner and staff only
+        moderated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Owner and staff only
         is_expired:
           type: boolean
         days_remaining:
@@ -1023,6 +2003,170 @@ components:
               slug:
                 type: string
                 nullable: true
+    ReportRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 255 }
+        details: { type: string, nullable: true, maxLength: 2000 }
+    ReasonRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 2000 }
+    Report:
+      type: object
+      properties:
+        id: { type: integer }
+        reason: { type: string }
+        details: { type: string, nullable: true }
+        status: { type: string, enum: [open, reviewing, resolved, dismissed] }
+        resolution: { type: string, nullable: true }
+        reporter:
+          type: object
+          nullable: true
+          properties:
+            id: { type: integer }
+            name: { type: string, nullable: true }
+        product:
+          type: object
+          nullable: true
+          properties:
+            id: { type: integer }
+            title: { type: string }
+            slug: { type: string, nullable: true }
+            url: { type: string }
+            moderation_status: { type: string, enum: [visible, hidden, removed] }
+            owner_id: { type: integer }
+        reported_user:
+          type: object
+          nullable: true
+          properties:
+            id: { type: integer }
+            name: { type: string, nullable: true }
+            role: { type: string, enum: [admin, moderator, user] }
+            is_suspended: { type: boolean }
+            warning_count: { type: integer }
+        reviewed_by: { type: integer, nullable: true }
+        reviewed_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time, nullable: true }
+    StaffUser:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        phone_number: { type: string, nullable: true }
+        avatar_url: { type: string, nullable: true }
+        role: { type: string, enum: [admin, moderator, user] }
+        roles:
+          type: array
+          items: { type: string }
+        is_suspended: { type: boolean }
+        suspended_at: { type: string, format: date-time, nullable: true }
+        suspension_reason: { type: string, nullable: true }
+        warning_count: { type: integer }
+        last_warned_at: { type: string, format: date-time, nullable: true }
+        listings_count: { type: integer }
+        deleted_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time, nullable: true }
+    CategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 255 }
+        slug: { type: string, nullable: true, maxLength: 255 }
+        description: { type: string, nullable: true, maxLength: 2000 }
+        icon: { type: string, nullable: true, maxLength: 255 }
+        is_active: { type: boolean, nullable: true }
+        position: { type: integer, nullable: true, minimum: 0 }
+    Announcement:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        body: { type: string }
+        is_active: { type: boolean }
+        starts_at: { type: string, format: date-time, nullable: true }
+        ends_at: { type: string, format: date-time, nullable: true }
+        created_by: { type: integer, nullable: true }
+        created_at: { type: string, format: date-time, nullable: true }
+    AnnouncementRequest:
+      type: object
+      properties:
+        title: { type: string, maxLength: 255 }
+        body: { type: string, maxLength: 5000 }
+        is_active: { type: boolean, nullable: true }
+        starts_at: { type: string, format: date-time, nullable: true }
+        ends_at: { type: string, format: date-time, nullable: true }
+    Analytics:
+      type: object
+      description: Real counts only. No revenue or orders; there is no payment system.
+      properties:
+        users:
+          type: object
+          properties:
+            total: { type: integer }
+            by_role:
+              type: object
+              properties:
+                admin: { type: integer }
+                moderator: { type: integer }
+                user: { type: integer }
+            suspended: { type: integer }
+            deleted: { type: integer }
+            new_7d: { type: integer }
+            new_30d: { type: integer }
+        listings:
+          type: object
+          properties:
+            total: { type: integer }
+            active: { type: integer }
+            sold: { type: integer }
+            hidden: { type: integer }
+            removed: { type: integer }
+            expired: { type: integer }
+            featured: { type: integer }
+            deleted: { type: integer }
+            new_7d: { type: integer }
+            new_30d: { type: integer }
+        reports:
+          type: object
+          properties:
+            total: { type: integer }
+            open: { type: integer }
+            reviewing: { type: integer }
+            resolved: { type: integer }
+            dismissed: { type: integer }
+        watchlist_saves: { type: integer }
+        archived_listings: { type: integer }
+        top_categories:
+          type: array
+          items:
+            type: object
+            properties:
+              category: { type: string }
+              listings_count: { type: integer }
+    AuditLog:
+      type: object
+      properties:
+        id: { type: integer }
+        actor:
+          type: object
+          nullable: true
+          properties:
+            id: { type: integer }
+            name: { type: string, nullable: true }
+        actor_id: { type: integer, nullable: true }
+        action: { type: string, example: listing.hidden }
+        subject_type: { type: string, nullable: true }
+        subject_id: { type: integer, nullable: true }
+        reason: { type: string, nullable: true }
+        metadata:
+          type: object
+          nullable: true
+          additionalProperties: true
+        created_at: { type: string, format: date-time, nullable: true }
     PaginationMeta:
       type: object
       properties:

@@ -69,7 +69,10 @@ class ProfileController extends Controller
 
         Auth::logout();
 
-        $user->delete();
+        // Self-deletion is permanent. Soft delete plus restore
+        // is the admin path for accounts staff remove.
+        $user->tokens()->delete();
+        $user->forceDelete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

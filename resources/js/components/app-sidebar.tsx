@@ -18,7 +18,7 @@ import { goBrowse } from '@/lib/browse';
 import { type NavItem } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import * as LucideIcons from 'lucide-react';
-import { BookOpen, Briefcase, Car, ChartNoAxesCombined, Heart, Home, LayoutGrid, Shirt, Smartphone, Sofa, Sparkles, Wrench } from 'lucide-react';
+import { Archive, BookOpen, Briefcase, Car, ChartNoAxesCombined, FolderTree, Heart, Home, LayoutGrid, ScrollText, ShieldAlert, Shirt, SlidersHorizontal, Smartphone, Sofa, Sparkles, Users, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import AppLogo from './app-logo';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -58,7 +58,27 @@ function getLucideIcon(name?: string, categoryName?: string) {
 export function AppSidebar() {
     const [currentSubmenu, setCurrentSubmenu] = useState<string | null>(null);
     const { state, toggleSidebar, openMobile, setOpenMobile } = useSidebar();
-    const { props, url } = usePage<{ categories: NavItem[] }>();
+    const { props, url } = usePage<{ categories: NavItem[]; auth?: { user?: { role?: string } | null } }>();
+    const role = props.auth?.user?.role;
+    // Staff links: moderators get Moderation and Archived ads,
+    // admins get every staff page, regular users get none.
+    const staffNavItems: NavItem[] =
+        role === 'admin'
+            ? [
+                  { name: 'Dashboard', href: '/dashboard', icon: ChartNoAxesCombined },
+                  { name: 'Moderation', href: '/moderation', icon: ShieldAlert },
+                  { name: 'Archived ads', href: '/archived-listings', icon: Archive },
+                  { name: 'Users', href: '/users', icon: Users },
+                  { name: 'Categories', href: '/admin/categories', icon: FolderTree },
+                  { name: 'Settings', href: '/admin/settings', icon: SlidersHorizontal },
+                  { name: 'Audit log', href: '/admin/audit-logs', icon: ScrollText },
+              ]
+            : role === 'moderator'
+              ? [
+                    { name: 'Moderation', href: '/moderation', icon: ShieldAlert },
+                    { name: 'Archived ads', href: '/archived-listings', icon: Archive },
+                ]
+              : [];
     const categories = useMemo(() => props.categories, [props.categories]);
     const currentPath = url.split('?')[0];
     const urlParams = new URLSearchParams(url.split('?')[1] ?? '');
@@ -283,6 +303,7 @@ export function AppSidebar() {
 
                 <SidebarFooter className="border-border border-t">
                     <div className="flex flex-col gap-1">
+                        {staffNavItems.length > 0 && <NavFooter items={staffNavItems} className="mt-auto" />}
                         <NavFooter items={footerNavItems} className="mt-auto" />
                         <NavUser />
                     </div>

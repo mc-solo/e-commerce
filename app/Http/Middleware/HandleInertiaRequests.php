@@ -66,14 +66,20 @@ class HandleInertiaRequests extends Middleware
                 ? [
                     ...$request->user()->only('id', 'name', 'email', 'phone_number'),
                     'avatar' => $request->user()->avatar_url,
+                    'role' => $request->user()->primaryRole(),
+                    'roles' => $request->user()->normalizedRoleNames(),
+                    'permissions' => $request->user()->permissionNames(),
+                    'is_suspended' => $request->user()->isSuspended(),
+                    'suspension_reason' => $request->user()->suspension_reason,
+                    'warning_count' => (int) ($request->user()->warning_count ?? 0),
                 ]
                 : null,
-              'auth.user.roles' => fn () => $request->user()
-                ? $request->user()->getRoleNames()
-                : null,
-              'auth.user.permissions' => fn () => $request->user()
-                ? $request->user()->getPermissionNames()
-                : null,
+              'flash' => fn () => [
+                  'success' => $request->session()->get('success'),
+                  'error' => $request->session()->get('error'),
+              ],
+              'announcements' => fn () => \App\Models\Announcement::activeNow()
+                  ->latest()->limit(3)->get(['id', 'title', 'body']),
             'ziggy' => fn (): array => [
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),

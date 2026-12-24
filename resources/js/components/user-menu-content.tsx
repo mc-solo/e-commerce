@@ -11,16 +11,13 @@ interface UserMenuContentProps {
 
 export function UserMenuContent({ user }: UserMenuContentProps) {
     const cleanup = useMobileNavigation();
-    console.log(user);
 
     const handleLogout = () => {
         cleanup();
         router.flushAll();
     };
-  // Check if user has specific roles
-    const isMasterAdmin = user?.roles?.includes('master_admin');
-    const isModerator = user?.roles?.includes('moderator');
-    const isUser = user?.roles?.includes('user');
+    const isAdmin = user?.role === 'admin';
+    const isModerator = user?.role === 'moderator';
 
     // Only show menu if user is authenticated
     if (!user) {
@@ -36,7 +33,7 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
-                    <Link className="block w-full" href={isMasterAdmin ? route('profile.master-edit'): route('profile.edit')} as="button" prefetch onClick={cleanup}>
+                    <Link className="block w-full" href={isAdmin ? route('profile.master-edit') : isModerator ? route('profile.moderator-edit') : route('profile.edit')} as="button" prefetch onClick={cleanup}>
                         <Settings className="mr-2" />
                         Settings
                     </Link>

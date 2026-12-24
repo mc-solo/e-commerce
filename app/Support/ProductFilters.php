@@ -120,6 +120,7 @@ class ProductFilters
     {
         return $query
             ->where('is_active', true)
+            ->publiclyVisible()
             ->notExpired()
             ->when($this->categoryId, fn ($q) => $q->where('category_id', $this->categoryId))
             ->when($this->subcategoryId, fn ($q) => $q->where('subcategory_id', $this->subcategoryId))
@@ -133,6 +134,10 @@ class ProductFilters
 
     public function applySortToQuery(EloquentBuilder $query): EloquentBuilder
     {
+        // Featured listings first within the chosen sort, so price
+        // sorts stay price ordered inside each group.
+        $query->orderByDesc('is_featured');
+
         return match ($this->sort) {
             'price_asc' => $query->orderBy('price')->orderByDesc('created_at'),
             'price_desc' => $query->orderByDesc('price')->orderByDesc('created_at'),
@@ -143,6 +148,7 @@ class ProductFilters
     public function applyToSearch(ScoutBuilder $search): ScoutBuilder
     {
         $search->where('is_active', true);
+        $search->where('moderation_status', 'visible');
         $search->where('expires_at', '>', now()->timestamp);
         if ($this->categoryId) {
             $search->where('category_id', $this->categoryId);
@@ -168,6 +174,7 @@ class ProductFilters
         if ($this->maxPrice !== null) {
             $search->where('price', '<=', $this->maxPrice);
         }
+        $search->orderBy('is_featured', 'desc');
         match ($this->sort) {
             'price_asc' => $search->orderBy('price', 'asc'),
             'price_desc' => $search->orderBy('price', 'desc'),
@@ -231,7 +238,7 @@ class ProductFilters
                     'id' => $c->id,
                     'name' => $c->name,
                     'slug' => $c->slug,
-                    'products_count' => Product::where('is_active', true)->notExpired()->where('category_id', $c->id)->count(),
+                    'products_count' => Product::where('is_active', true)->publiclyVisible()->notExpired()->where('category_id', $c->id)->count(),
                     'subcategories' => $c->subcategories->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])->all(),
                 ])->all();
 

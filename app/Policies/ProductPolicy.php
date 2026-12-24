@@ -4,40 +4,46 @@ namespace App\Policies;
 
 use App\Models\Product;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
+/**
+ * Owners manage their own listings. Staff never edit another
+ * seller listing; they moderate it (hide, remove, restore) or,
+ * for admins, feature, force-delete and restore trashed rows.
+ */
 class ProductPolicy
 {
-   
-    /**
-     * Determine whether the user can update the model.
-     */
     public function update(User $user, Product $product): bool
     {
-        return $user->id === $product->user_id;
+        return $user->id === $product->user_id && $user->canDo('listings.update-own');
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
     public function delete(User $user, Product $product): bool
     {
-        return $user->id === $product->user_id;
+        return $user->id === $product->user_id && $user->canDo('listings.delete-own');
     }
 
-    /**
-     * Determine whether the user can restore the model.
-     */
+    public function markSold(User $user, Product $product): bool
+    {
+        return $user->id === $product->user_id && $user->canDo('listings.mark-sold-own');
+    }
+
+    public function moderate(User $user, Product $product): bool
+    {
+        return $user->canDo('listings.moderate');
+    }
+
+    public function feature(User $user, Product $product): bool
+    {
+        return $user->canDo('listings.feature');
+    }
+
     public function restore(User $user, Product $product): bool
     {
-        return $user->id === $product->user_id;
+        return $user->canDo('listings.restore');
     }
 
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
     public function forceDelete(User $user, Product $product): bool
     {
-        return $user->id === $product->user_id;
+        return $user->canDo('listings.force-delete');
     }
 }

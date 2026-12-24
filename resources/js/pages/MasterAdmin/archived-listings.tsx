@@ -36,12 +36,13 @@ interface Props {
         next_page_url: string | null;
     };
     q: string;
+    can_view_contact: boolean;
 }
 
 const fmt = (value: string | null) =>
     value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
 
-export default function ArchivedListings({ archived, q }: Props) {
+export default function ArchivedListings({ archived, q, can_view_contact }: Props) {
     const [search, setSearch] = useState(q);
 
     return (
@@ -56,6 +57,9 @@ export default function ArchivedListings({ archived, q }: Props) {
                         <h1 className="text-2xl font-bold tracking-tight">Archived ads</h1>
                         <p className="text-muted-foreground text-sm">
                             Text metadata only. Ads and their photos are removed from the platform after 30 days.
+                            {can_view_contact
+                                ? ' Poster contact details are visible to admins.'
+                                : ' Poster contact details are hidden for moderators.'}
                         </p>
                     </div>
                 </div>
@@ -71,7 +75,7 @@ export default function ArchivedListings({ archived, q }: Props) {
                     <input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search title, poster, phone, code"
+                        placeholder={can_view_contact ? 'Search title, poster, phone, code' : 'Search title, poster, code'}
                         className="bg-background focus:ring-ring h-11 w-full rounded-full border pr-4 pl-10 text-base focus:ring-2 focus:outline-none"
                     />
                 </form>
@@ -108,11 +112,15 @@ export default function ArchivedListings({ archived, q }: Props) {
                                     </td>
                                     <td className="px-4 py-3">
                                         <p className="font-medium">{row.poster_name ?? '-'}</p>
-                                        <p className="text-muted-foreground text-xs">
-                                            {[row.poster_phone, row.poster_email, row.poster_telegram_username ? `@${row.poster_telegram_username}` : null]
-                                                .filter(Boolean)
-                                                .join(' · ') || '-'}
-                                        </p>
+                                        {can_view_contact ? (
+                                            <p className="text-muted-foreground text-xs">
+                                                {[row.poster_phone, row.poster_email, row.poster_telegram_username ? `@${row.poster_telegram_username}` : null]
+                                                    .filter(Boolean)
+                                                    .join(' · ') || '-'}
+                                            </p>
+                                        ) : (
+                                            <p className="text-muted-foreground text-xs">Contact hidden</p>
+                                        )}
                                     </td>
                                     <td className="px-4 py-3">{[row.category_name, row.subcategory_name].filter(Boolean).join(' / ') || '-'}</td>
                                     <td className="px-4 py-3 whitespace-nowrap">

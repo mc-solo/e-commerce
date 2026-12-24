@@ -27,6 +27,11 @@ class Category extends Model
         return $this->subcategories()->where('is_active', true);
     }
 
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class, 'category_id');
+    }
+
     protected static function booted()
     {
         static::saved(fn () => CatalogCache::bumpCategories());

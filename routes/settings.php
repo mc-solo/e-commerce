@@ -13,16 +13,16 @@ Route::middleware(['auth', 'otp.verified'])->group(function () {
     Route::get('settings/master-profile', [ProfileController::class, 'master_edit'])->name('profile.master-edit');
     Route::get('settings/moderator-profile', [ProfileController::class, 'moderator_edit'])->name('profile.moderator-edit');
 
-    Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::patch('settings/profile', [ProfileController::class, 'update'])->middleware('not-suspended')->name('profile.update');
+    Route::delete('settings/profile', [ProfileController::class, 'destroy'])->middleware('not-suspended')->name('profile.destroy');
 
     Route::get('settings/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::get('settings/master-password', [PasswordController::class, 'master_edit'])->name('password.master-edit');
     Route::get('settings/moderator-password', [PasswordController::class, 'moderator_edit'])->name('password.moderator-edit');
     
-    Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update');
-    Route::put('settings/master-password', [PasswordController::class, 'master_update'])->name('password.master-update');
-    Route::put('settings/moderator-password', [PasswordController::class, 'moderator_update'])->name('password.moderator-update');
+    Route::put('settings/password', [PasswordController::class, 'update'])->middleware('not-suspended')->name('password.update');
+    Route::put('settings/master-password', [PasswordController::class, 'master_update'])->middleware('not-suspended')->name('password.master-update');
+    Route::put('settings/moderator-password', [PasswordController::class, 'moderator_update'])->middleware('not-suspended')->name('password.moderator-update');
 
     // Route::get('settings/appearance', function () {
     //     return Inertia::render('settings/appearance');
