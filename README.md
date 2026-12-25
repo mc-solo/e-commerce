@@ -30,8 +30,11 @@ passing good things hand to hand, the way Ethiopia has always traded.
 ## Why እጅ በእጅ
 
 - **Free forever.** Posting is free. Browsing is free. For everyone.
-- **Sign in with Telegram.** No passwords to remember, no codes to
-  chase. One tap and you are in, with your verified phone number.
+- **Sign in with Telegram or Google.** No passwords to remember, no
+  codes to chase. Telegram confirms your verified phone number;
+  Google confirms your verified email. The mobile app signs in
+  through the system browser for both. Email plus password, or a
+  one-time email code, stays as the fallback.
 - **Post in minutes.** Photos, price, location, publish. Pick your
   cover photo, and your ad is live.
 - **Search that understands you.** Type what you want and find it fast,

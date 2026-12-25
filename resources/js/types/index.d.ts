@@ -34,6 +34,7 @@ export interface SharedData {
   flash?: { success: string | null; error: string | null };
   announcements?: Array<{ id: number; title: string; body: string }>;
   telegram: { client_id: number | null; nonce: string | null };
+  google: { configured: boolean };
   quote: { message: string; author: string };
   auth: Auth;
   ziggy: Config & { location: string };

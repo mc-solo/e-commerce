@@ -91,6 +91,13 @@ class HandleInertiaRequests extends Middleware
             // stored server-side, and checked against the ID token
             // claim when the popup returns.
             'telegram' => fn () => $this->telegramProps($request),
+            // The Google button only shows once the server has a
+            // Google client configured; before that the login page
+            // keeps Telegram and email only.
+            'google' => fn () => [
+                'configured' => filled(config('services.google.client_id'))
+                    && filled(config('services.google.client_secret')),
+            ],
         ];
     }
 

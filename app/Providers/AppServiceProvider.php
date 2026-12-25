@@ -44,6 +44,13 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(30)->by($request->ip()),
         ]);
 
+        // Mobile social sign-in exchange polling: generous per
+        // attempt, still capped per IP.
+        RateLimiter::for('mobile-auth-exchange', fn (Request $request) => [
+            Limit::perMinute(60)->by($request->ip().'|'.(string) $request->input('attempt_id')),
+            Limit::perMinute(120)->by($request->ip()),
+        ]);
+
         RateLimiter::for('otp-send', fn (Request $request) => [
             Limit::perMinute(3)->by($request->user()?->id ?: $request->ip()),
             Limit::perHour(20)->by($request->ip()),

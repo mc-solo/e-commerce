@@ -5,7 +5,8 @@ info:
   description: |
     Marketplace API for ET COM (እጅ በእጅ). Public product browsing plus
     Sanctum token auth. Telegram login (OpenID Connect, verified phone)
-    is primary; email plus one-time code is the fallback.
+    is primary; Google login and mobile browser sign-in for both
+    providers sit beside it; email plus one-time code is the fallback.
     Ethiopian phone numbers (09 Ethio Telecom, 07 Safaricom) are accepted
     in local or +251 format and stored normalized as +2519xxxxxxxx.
     Roles are admin, moderator and user (legacy master_admin is
@@ -49,6 +50,142 @@ paths:
                 $ref: '#/components/schemas/AuthResponse'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/google:
+    post:
+      summary: Log in with a Google ID token
+      description: |
+        The server verifies the signature against Google's JWKS plus
+        iss, aud and exp, and only a verified email may link or
+        create an account (scopes openid email profile). Accounts
+        match by Google subject id first, then by verified email.
+        Returns a Sanctum token, same shape as Telegram login.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_token]
+              properties:
+                id_token: { type: string }
+      responses:
+        '200':
+          description: Logged in or account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/{provider}/mobile/start:
+    post:
+      summary: Start a mobile social sign-in attempt
+      description: |
+        The app generates a PKCE verifier, sends
+        code_challenge = base64url(sha256(verifier)), then opens
+        the returned authorization_url in the system browser.
+        The browser flow finishes on a plain done page with an
+        etcom://auth/{provider} button; no code or token is in
+        that page or URL. Attempts expire after 600 seconds.
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string, enum: [telegram, google] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code_challenge]
+              properties:
+                code_challenge: { type: string, description: 'base64url(sha256(app verifier)), 43 characters' }
+      responses:
+        '201':
+          description: Attempt created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      attempt_id: { type: string, format: uuid }
+                      authorization_url: { type: string, format: uri }
+                      expires_in: { type: integer, example: 600 }
+        '404':
+          description: Unknown provider
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/{provider}/mobile/exchange:
+    post:
+      summary: Poll and collect a mobile social sign-in
+      description: |
+        Poll about every 2 seconds with the attempt id and the
+        app verifier. 202 while the browser flow runs, 200 with
+        the Sanctum token exactly once, 409 when already
+        consumed, 410 when expired, 422 when failed in the
+        browser or the verifier is wrong (nothing consumed),
+        404 for an unknown attempt or provider mismatch.
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string, enum: [telegram, google] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [attempt_id, code_verifier]
+              properties:
+                attempt_id: { type: string, format: uuid }
+                code_verifier: { type: string }
+      responses:
+        '200':
+          description: Signed in; attempt consumed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '202':
+          description: Waiting for sign-in to finish
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileAuthStatus'
+        '404':
+          description: Unknown attempt or provider mismatch
+        '409':
+          description: Attempt already consumed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileAuthStatus'
+        '410':
+          description: Attempt expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileAuthStatus'
+        '422':
+          description: Sign-in failed, or wrong verifier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileAuthStatus'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /auth/register:
@@ -1746,6 +1883,8 @@ components:
           nullable: true
         has_telegram:
           type: boolean
+        has_google:
+          type: boolean
         avatar_url:
           type: string
           nullable: true
@@ -1771,6 +1910,15 @@ components:
         created_at:
           type: string
           format: date-time
+
+    MobileAuthStatus:
+      type: object
+      properties:
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            status: { type: string, enum: [pending, failed, expired, consumed] }
 
     ProductWrite:
       type: object

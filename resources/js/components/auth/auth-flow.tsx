@@ -2,6 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, LoaderCircle, Send } from 'lucide-react';
 import { FormEventHandler, useEffect, useRef, useState } from 'react';
 
+import GoogleLoginButton, { GoogleMark } from '@/components/auth/google-login-button';
 import PasswordField from '@/components/auth/password-field';
 import TelegramLoginButton from '@/components/auth/telegram-login-button';
 import InputError from '@/components/input-error';
@@ -50,8 +51,8 @@ function firstError(data: Record<string, unknown>): string {
 }
 
 /**
- * One clean auth page. Continue with Telegram on top, then the
- * divider, then email and password directly under it. No
+ * One clean auth page. Continue with Telegram on top, then
+ * Google, then the divider, then email and password. No
  * identifier-first step and no continue-with-email button.
  *
  * Login posts email and password straight to the login endpoint.
@@ -207,8 +208,8 @@ export default function AuthFlow({
 
     const titles: Record<Step, { title: string; description: string }> = {
         main: isRegister
-            ? { title: 'Create your account', description: 'Continue with Telegram, or sign up with email' }
-            : { title: 'Welcome back', description: 'Continue with Telegram, or log in with email' },
+            ? { title: 'Create your account', description: 'Continue with Telegram or Google, or sign up with email' }
+            : { title: 'Welcome back', description: 'Continue with Telegram or Google, or log in with email' },
         otp: {
             title: 'Enter your code',
             description: `We sent a 6-digit code to ${maskedDestination || email}`,
@@ -243,7 +244,7 @@ export default function AuthFlow({
                             </p>
                         )}
 
-                        <div>
+                        <div className="flex flex-col gap-3">
                             <TelegramLoginButton
                                 className="h-12 w-full rounded-full bg-[#229ED9] text-base font-semibold text-white hover:bg-[#1b8ac2]"
                                 onError={setFlowError}
@@ -251,7 +252,11 @@ export default function AuthFlow({
                                 <Send className="h-5 w-5" />
                                 Continue with Telegram
                             </TelegramLoginButton>
-                            <p className="text-muted-foreground mt-3 text-center text-sm">
+                            <GoogleLoginButton className="h-12 w-full rounded-full border-neutral-300 bg-white text-base font-semibold text-neutral-800 shadow-sm hover:bg-neutral-50 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 dark:hover:text-white">
+                                <GoogleMark className="h-5 w-5" />
+                                Continue with Google
+                            </GoogleLoginButton>
+                            <p className="text-muted-foreground text-center text-sm">
                                 Fastest way in. Telegram confirms your phone number, no code to type.
                             </p>
                         </div>

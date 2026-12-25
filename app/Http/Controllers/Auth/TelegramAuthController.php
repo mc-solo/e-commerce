@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\MobileAuthService;
 use App\Services\Auth\TelegramAuthException;
 use App\Services\Auth\TelegramAuthService;
 use App\Support\AfterAuthRedirect;
@@ -32,6 +33,7 @@ class TelegramAuthController extends Controller
 
     public function __construct(
         private TelegramAuthService $telegram,
+        private MobileAuthService $mobile,
     ) {}
 
     public function redirect(Request $request): RedirectResponse
@@ -65,6 +67,13 @@ class TelegramAuthController extends Controller
 
     public function callback(Request $request): RedirectResponse
     {
+        // Mobile attempts carry their own state; no session needed.
+        $attempt = $this->mobile->attemptForCallbackState('telegram', $request->input('state'));
+
+        if ($attempt !== null) {
+            return $this->mobile->handleCallback($attempt, $request);
+        }
+
         $flow = $request->session()->pull('telegram_auth');
 
         if ($request->filled('error') || ! $flow

@@ -29,6 +29,7 @@ class User extends Authenticatable
         'phone_number',
         'telegram_id',
         'telegram_username',
+        'googleId',
         'telegram_photo_url',
         'avatarUrl',
         'total_items_posted_so_far',
@@ -42,6 +43,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'google_token',
+        'google_refresh_token',
     ];
 
     /**

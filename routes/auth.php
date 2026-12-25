@@ -1,18 +1,20 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Auth\NewPasswordController;
-use App\Http\Controllers\Auth\VerifyEmailController;
-use App\Http\Controllers\Auth\RegisteredUserController;
-use App\Http\Controllers\Auth\PasswordResetLinkController;
-use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
-use App\Http\Controllers\Auth\EmailVerificationPromptController;
-use App\Http\Controllers\Auth\EmailVerificationNotificationController;
-use App\Http\Controllers\Auth\OtpVerificationController;
-use App\Http\Controllers\Auth\CompleteProfileController;
 use App\Http\Controllers\Auth\AuthFlowController;
+use App\Http\Controllers\Auth\CompleteProfileController;
+use App\Http\Controllers\Auth\ConfirmablePasswordController;
+use App\Http\Controllers\Auth\EmailVerificationNotificationController;
+use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\MobileAuthController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\OtpVerificationController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\TelegramAuthController;
+use App\Http\Controllers\Auth\VerifyEmailController;
+use Illuminate\Support\Facades\Route;
 
 // Telegram login: guests sign in, signed-in users re-run it to
 // share a verified phone number for posting.
@@ -29,6 +31,31 @@ Route::get('auth/telegram/callback', [TelegramAuthController::class, 'callback']
 Route::post('auth/telegram/token', [TelegramAuthController::class, 'token'])
     ->middleware('throttle:api-auth')
     ->name('auth.telegram.token');
+
+// Google login: guests sign in, signed-in users connect Google
+// to the account they already have.
+Route::get('auth/google', [GoogleAuthController::class, 'redirect'])
+    ->middleware('throttle:api-auth')
+    ->name('auth.google');
+
+Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])
+    ->middleware('throttle:api-auth')
+    ->name('auth.google.callback');
+
+// Mobile social sign-in browser half: the app opens the start
+// URL in the system browser, the provider callback above (or
+// Telegram's) finishes the attempt, and the browser lands on the
+// plain done or failed page with an etcom:// button back.
+Route::get('auth/{provider}/mobile/{attempt}', [MobileAuthController::class, 'start'])
+    ->whereIn('provider', ['telegram', 'google'])
+    ->middleware('throttle:api-auth')
+    ->name('auth.mobile.start');
+
+Route::get('auth/mobile/done', [MobileAuthController::class, 'done'])
+    ->name('auth.mobile.done');
+
+Route::get('auth/mobile/failed', [MobileAuthController::class, 'failed'])
+    ->name('auth.mobile.failed');
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])

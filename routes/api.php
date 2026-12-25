@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AdminController;
 use App\Http\Controllers\Api\V1\AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\MobileAuthController;
 use App\Http\Controllers\Api\V1\ModerationController;
 use App\Http\Controllers\Api\V1\OtpController;
 use App\Http\Controllers\Api\V1\ProductController;
@@ -30,12 +31,27 @@ Route::prefix('v1')->group(function () {
         Route::post('auth/register', [AuthController::class, 'register'])->name('api.v1.auth.register');
         Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
         Route::post('auth/telegram', [AuthController::class, 'telegram'])->name('api.v1.auth.telegram');
+        Route::post('auth/google', [AuthController::class, 'google'])->name('api.v1.auth.google');
+        // Mobile social sign-in: start an attempt, open the
+        // authorization URL in the system browser, then poll
+        // exchange with the app verifier. Exchange gets its own
+        // limiter because polling is expected traffic.
+        Route::post('auth/{provider}/mobile/start', [MobileAuthController::class, 'start'])
+            ->whereIn('provider', ['telegram', 'google'])
+            ->name('api.v1.auth.mobile.start');
         Route::post('auth/identifier-check', [AuthController::class, 'identifierCheck'])->name('api.v1.auth.identifier-check');
         Route::post('auth/otp/start', [AuthController::class, 'otpStart'])
             ->middleware('throttle:otp-send')->name('api.v1.auth.otp.start');
         Route::post('auth/otp/login', [AuthController::class, 'otpLogin'])
             ->middleware('throttle:otp-verify')->name('api.v1.auth.otp.login');
     });
+
+    // Exchange polling sits outside api-auth on purpose: the app
+    // polls every couple of seconds while the browser flow runs.
+    Route::post('auth/{provider}/mobile/exchange', [MobileAuthController::class, 'exchange'])
+        ->whereIn('provider', ['telegram', 'google'])
+        ->middleware('throttle:mobile-auth-exchange')
+        ->name('api.v1.auth.mobile.exchange');
 
     Route::middleware('auth:sanctum')->group(function () {
         // Allowed while suspended: browse helpers, watchlist, logout.

@@ -45,12 +45,27 @@ return [
         'jwks_url' => env('TELEGRAM_JWKS_URL', 'https://oauth.telegram.org/.well-known/jwks.json'),
     ],
 
+    // Google login. In Google Cloud Console: OAuth consent screen
+    // (External, app name ET COM, scopes openid email profile),
+    // then a Web application OAuth client with authorized origin
+    // https://etcom.thephoneboss.net and redirect URI
+    // https://etcom.thephoneboss.net/auth/google/callback. The
+    // client ID and secret live in the server .env only; never
+    // commit real values. See docs/API.md for the full setup.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
+        'auth_url' => env('GOOGLE_AUTH_URL', 'https://accounts.google.com/o/oauth2/v2/auth'),
+        'token_url' => env('GOOGLE_TOKEN_URL', 'https://oauth2.googleapis.com/token'),
+        'jwks_url' => env('GOOGLE_JWKS_URL', 'https://www.googleapis.com/oauth2/v3/certs'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
-
 
 ];

@@ -4,18 +4,20 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Auth\AuthFlowController;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\UserResource;
+use App\Models\User;
+use App\Services\Auth\GoogleAuthException;
+use App\Services\Auth\GoogleAuthService;
 use App\Services\Auth\RegistrationService;
 use App\Services\Auth\TelegramAuthException;
 use App\Services\Auth\TelegramAuthService;
 use App\Services\Otp\OtpException;
 use App\Services\Otp\OtpService;
-use Illuminate\Validation\Rule;
-use App\Http\Resources\UserResource;
-use App\Models\User;
 use App\Support\EthiopianPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
@@ -201,6 +203,40 @@ class AuthController extends Controller
             $claims = $telegram->verifyIdToken($validated['id_token']);
             $user = $telegram->userFromClaims($claims);
         } catch (TelegramAuthException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'data' => [
+                'user' => new UserResource($user),
+                'token' => $user->createToken('api')->plainTextToken,
+                'token_type' => 'Bearer',
+            ],
+        ]);
+    }
+
+    /**
+     * Log in with a Google ID token. The token is verified
+     * against Google's JWKS before anything in it is trusted,
+     * and only a verified email may link or create an account.
+     * Returns a Sanctum token, same shape as Telegram login.
+     */
+    public function google(Request $request, GoogleAuthService $google): JsonResponse
+    {
+        $validated = $request->validate([
+            'id_token' => ['required', 'string'],
+        ]);
+
+        if (! $google->isConfigured()) {
+            return response()->json([
+                'message' => 'Google login is not set up yet. Continue with email.',
+            ], 422);
+        }
+
+        try {
+            $claims = $google->verifyIdToken($validated['id_token']);
+            $user = $google->userFromClaims($claims);
+        } catch (GoogleAuthException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
