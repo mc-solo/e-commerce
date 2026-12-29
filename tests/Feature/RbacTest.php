@@ -108,12 +108,11 @@ test('auth payload carries role roles permissions and suspension state', functio
         ->assertJsonFragment(['reports.review'])
         ->assertJsonMissing(['analytics.view']);
 
-    $login = $this->postJson('/api/v1/auth/login', [
-        'email' => 'admin-one@example.com',
-        'password' => 'password',
-    ])->assertOk();
-    expect($login->json('data.user.role'))->toBe('admin')
-        ->and($login->json('data.user.permissions'))->toContain('users.manage-roles', 'audit.view');
+    rbacReset($this);
+    $me = $this->withToken(rbacToken($this, $f['admin']))
+        ->getJson('/api/v1/auth/me')->assertOk();
+    expect($me->json('data.role'))->toBe('admin')
+        ->and($me->json('data.permissions'))->toContain('users.manage-roles', 'audit.view');
 });
 
 test('regular user cannot reach staff or admin endpoints', function () {
@@ -437,14 +436,14 @@ test('suspension blocks writes but allows browse and watchlist and revokes token
     // Existing token was revoked on suspend.
     rbacUseToken($this, $sellerToken)->getJson('/api/v1/auth/me')->assertUnauthorized();
 
-    // Login still works and payload shows suspension.
+    // Signing in again with Telegram still works and the payload
+    // shows the suspension. A fresh Sanctum token stands in for
+    // the Telegram sign-in here.
+    $token = $f['seller']->fresh()->createToken('api')->plainTextToken;
     rbacReset($this);
-    $login = $this->postJson('/api/v1/auth/login', [
-        'email' => 'seller-one@example.com', 'password' => 'password',
-    ])->assertOk();
-    expect($login->json('data.user.is_suspended'))->toBeTrue()
-        ->and($login->json('data.user.suspension_reason'))->toBe('Spam');
-    $token = $login->json('data.token');
+    $me = $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
+    expect($me->json('data.is_suspended'))->toBeTrue()
+        ->and($me->json('data.suspension_reason'))->toBe('Spam');
 
     // Browse and watchlist still work.
     rbacReset($this);

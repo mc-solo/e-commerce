@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)
             ->by($request->user()?->id ?: $request->ip()));
 
-        // Register/login: stricter than general API traffic.
+        // Telegram sign-in: stricter than general API traffic.
         RateLimiter::for('api-auth', fn (Request $request) => [
             Limit::perMinute(10)->by($request->ip()),
             Limit::perHour(30)->by($request->ip()),
@@ -61,12 +61,6 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(60)->by($request->ip()),
         ]);
 
-        // Password reset emails: per IP and per target address, so one
-        // inbox cannot be flooded from many IPs either.
-        RateLimiter::for('password-reset', fn (Request $request) => [
-            Limit::perHour(10)->by($request->ip()),
-            Limit::perHour(3)->by('email:'.strtolower((string) $request->input('email'))),
-        ]);
 
         RateLimiter::for('email-verification', fn (Request $request) => [
             Limit::perMinute(6)->by($request->user()?->id ?: $request->ip()),
@@ -75,7 +69,5 @@ class AppServiceProvider extends ServiceProvider
 
         // Autocomplete fires while typing: generous per minute, still capped.
         RateLimiter::for('search-suggestions', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
-
-        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
     }
 }

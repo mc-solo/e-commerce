@@ -28,47 +28,6 @@ function makeOtp(User $user, string $code = '123456', string $channel = 'email',
     ], $attributes));
 }
 
-test('registration normalizes ethiopian phone and redirects to otp verification', function () {
-    $response = $this->post('/register', [
-        'name' => 'Abebe Kebede',
-        'email' => 'abebe@example.com',
-        'phone_number' => '0912 345 678',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
-
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('otp.verify', absolute: false));
-    expect(User::where('email', 'abebe@example.com')->value('phone_number'))->toBe('+251912345678');
-});
-
-test('registration rejects a non-ethiopian phone number', function () {
-    $response = $this->post('/register', [
-        'name' => 'Abebe Kebede',
-        'email' => 'abebe@example.com',
-        'phone_number' => '+1 (555) 123-4567',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
-
-    $response->assertSessionHasErrors('phone_number');
-    $this->assertGuest();
-});
-
-test('registration rejects a phone number that is already registered', function () {
-    unverifiedUser(['phone_number' => '+251912345678']);
-
-    $response = $this->post('/register', [
-        'name' => 'Abebe Kebede',
-        'email' => 'abebe@example.com',
-        'phone_number' => '0912345678',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
-
-    $response->assertSessionHasErrors('phone_number');
-});
-
 test('email otp is sent hashed and verifying it marks the email verified', function () {
     Mail::fake();
     $user = unverifiedUser();
@@ -171,17 +130,6 @@ test('phone-verified users can open protected pages without email verification',
     $user = unverifiedUser(['phone_verified_at' => now()]);
 
     $this->actingAs($user)->get('/settings/profile')->assertOk();
-});
-
-test('login with an unverified account lands on otp verification', function () {
-    $user = unverifiedUser();
-
-    $this->post('/login', [
-        'email' => $user->email,
-        'password' => 'password',
-    ])->assertRedirect(route('otp.verify', absolute: false));
-
-    $this->assertAuthenticatedAs($user);
 });
 
 test('verify otp page renders and the full http flow verifies the user', function () {

@@ -118,7 +118,7 @@ function ReportForm({ url, label }: { url: string; label: string }) {
                 <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={2} className="bg-background rounded-xl border px-3 py-2 text-sm" />
             </label>
             <div className="flex gap-2">
-                <button type="submit" className="bg-brand hover:bg-brand-hover inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-black transition">
+                <button type="submit" className="bg-brand hover:bg-brand-hover inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white transition">
                     Send report
                 </button>
                 <button type="button" onClick={() => setOpen(false)} className="hover:bg-accent inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium">
@@ -224,7 +224,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                     </div>
                 )}
                 {product.moderation_status && product.moderation_status !== 'visible' && (
-                    <div role="alert" className="bg-brand mb-4 flex items-start gap-3 rounded-2xl px-4 py-3 text-black">
+                    <div role="alert" className="bg-brand mb-4 flex items-start gap-3 rounded-2xl px-4 py-3 text-white">
                         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
                         <p className="text-sm">
                             <span className="font-semibold">This listing is {product.moderation_status} by moderation</span> and does not show in browse.
@@ -412,7 +412,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                                 router.post(`/products/${product.slug}/mark-sold`, {}, { preserveScroll: true });
                                             }
                                         }}
-                                        className="bg-brand hover:bg-brand-hover flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-semibold text-black transition"
+                                        className="bg-brand hover:bg-brand-hover flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-semibold text-white transition"
                                     >
                                         <CheckCircle2 className="h-4 w-4" /> Mark as sold
                                     </button>
@@ -493,7 +493,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                             <button
                                                 type="button"
                                                 onClick={() => router.post(`/moderation/products/${product.id}/restore`, {}, { preserveScroll: true })}
-                                                className="bg-brand hover:bg-brand-hover inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-black transition"
+                                                className="bg-brand hover:bg-brand-hover inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white transition"
                                             >
                                                 Restore listing
                                             </button>

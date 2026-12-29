@@ -24,7 +24,7 @@ type ProfileForm = {
     email: string;
 }
 
-export default function MasterProfile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
+export default function MasterProfile({ mustVerifyEmail, hasPassword = true, status }: { mustVerifyEmail: boolean; hasPassword?: boolean; status?: string }) {
     const { auth } = usePage<SharedData>().props;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm<Required<ProfileForm>>({
@@ -114,13 +114,13 @@ export default function MasterProfile({ mustVerifyEmail, status }: { mustVerifyE
                                 leave="transition ease-in-out"
                                 leaveTo="opacity-0"
                             >
-                                <p className="text-sm text-neutral-600">Saved</p>
+                                <p className="text-muted-foreground text-sm">Saved</p>
                             </Transition>
                         </div>
                     </form>
                 </div>
 
-                <DeleteUser />
+                <DeleteUser hasPassword={hasPassword} />
             </MasterSettingsLayout>
         </MasterAppLayout>
     );

@@ -1,33 +1,15 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark'=> ($appearance ?? 'system') == 'dark'])>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    {{-- Inline script to detect system dark mode preference and apply it immediately --}}
-    <script>
-        (function() {
-                const appearance = '{{ $appearance ?? "system" }}';
-
-                if (appearance === 'system') {
-                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-                    if (prefersDark) {
-                        document.documentElement.classList.add('dark');
-                    }
-                }
-            })();
-    </script>
-
-    {{-- Inline style to set the HTML background color based on our theme in app.css --}}
+    {{-- Dark only (issue #76): AMOLED black before first paint. --}}
     <style>
         html {
-            background-color: oklch(1 0 0);
-        }
-
-        html.dark {
-            background-color: #000;
+            background-color: #000000;
+            color-scheme: dark;
         }
     </style>
 
@@ -37,7 +19,7 @@
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <meta name="theme-color" content="#FF5E1F">
+    <meta name="theme-color" content="#000000">
     <meta name="description" content="Buy and sell. Hand to hand. Simple listings from people near you, all over Ethiopia.">
     <meta property="og:site_name" content="ET COM እጅ በእጅ">
     <meta property="og:type" content="website">

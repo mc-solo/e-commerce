@@ -32,8 +32,8 @@ passing good things hand to hand, the way Ethiopia has always traded.
 - **Free forever.** Posting is free. Browsing is free. For everyone.
 - **Sign in with Telegram.** No passwords to remember, no codes to
   chase. One tap and you are in, with your verified phone number.
-  The mobile app signs in through the system browser. Email plus
-  password, or a one-time email code, stays as the fallback.
+  The mobile app signs in through the system browser, which
+  returns to the app on its own. Telegram is the only sign-in.
 - **Post in minutes.** Photos, price, location, publish. Pick your
   cover photo, and your ad is live.
 - **Search that understands you.** Type what you want and find it fast,
@@ -42,8 +42,8 @@ passing good things hand to hand, the way Ethiopia has always traded.
   what is really for sale. No stale listings, no dead ends.
 - **Made for every phone.** Light, smooth and simple, even on slow
   connections and everyday devices.
-- **Light and dark.** A bold orange identity that looks right day
-  and night.
+- **Dark, AMOLED black.** A bold crimson identity on true black,
+  easy on the eyes and on the battery.
 
 ## Everything, in one place
 

@@ -83,3 +83,36 @@ test('correct password must be provided to delete account', function () {
 
     expect($user->fresh())->not->toBeNull();
 });
+test('telegram-only user without a password can delete their account by typing DELETE', function () {
+    $user = User::factory()->create(['password' => null]);
+
+    $response = $this
+        ->actingAs($user)
+        ->delete('/settings/profile', [
+            'confirmation' => 'DELETE',
+        ]);
+
+    $response
+        ->assertSessionHasNoErrors()
+        ->assertRedirect('/');
+
+    $this->assertGuest();
+    expect($user->fresh())->toBeNull();
+});
+
+test('telegram-only user must type DELETE to delete their account', function () {
+    $user = User::factory()->create(['password' => null]);
+
+    $response = $this
+        ->actingAs($user)
+        ->from('/settings/profile')
+        ->delete('/settings/profile', [
+            'confirmation' => 'delete',
+        ]);
+
+    $response
+        ->assertSessionHasErrors('confirmation')
+        ->assertRedirect('/settings/profile');
+
+    expect($user->fresh())->not->toBeNull();
+});

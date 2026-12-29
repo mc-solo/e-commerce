@@ -21,13 +21,17 @@ class PasswordController extends Controller
             'hasPassword' => $request->user()->hasPassword(),
         ]);
     }
-    public function master_edit(): Response
+    public function master_edit(Request $request): Response
     {
-        return Inertia::render('settings/master-password');
+        return Inertia::render('settings/master-password', [
+            'hasPassword' => $request->user()->hasPassword(),
+        ]);
     }
-    public function moderator_edit(): Response
+    public function moderator_edit(Request $request): Response
     {
-        return Inertia::render('settings/moderator-password');
+        return Inertia::render('settings/moderator-password', [
+            'hasPassword' => $request->user()->hasPassword(),
+        ]);
     }
 
     /**

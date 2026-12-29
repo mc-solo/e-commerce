@@ -8,55 +8,6 @@ use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
-test('api register returns a token and flags the user unverified', function () {
-    $response = $this->postJson('/api/v1/auth/register', [
-        'name' => 'Abebe Kebede',
-        'email' => 'abebe@example.com',
-        'phone_number' => '0712 345 678',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
-
-    $response->assertCreated()
-        ->assertJsonPath('data.user.email', 'abebe@example.com')
-        ->assertJsonPath('data.user.phone_number', '+251712345678')
-        ->assertJsonPath('data.user.is_verified', false)
-        ->assertJsonStructure(['data' => ['user', 'token', 'token_type']]);
-});
-
-test('api register rejects invalid ethiopian phone with 422', function () {
-    $this->postJson('/api/v1/auth/register', [
-        'name' => 'Abebe Kebede',
-        'email' => 'abebe@example.com',
-        'phone_number' => '+1 555 123 4567',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ])->assertUnprocessable()->assertJsonValidationErrors('phone_number');
-});
-
-test('api login works with email and with phone number', function () {
-    $user = User::factory()->create(['phone_number' => '+251912345678']);
-
-    $this->postJson('/api/v1/auth/login', [
-        'login' => $user->email,
-        'password' => 'password',
-    ])->assertOk()->assertJsonStructure(['data' => ['token']]);
-
-    $this->postJson('/api/v1/auth/login', [
-        'login' => '0912 345 678',
-        'password' => 'password',
-    ])->assertOk()->assertJsonPath('data.user.id', $user->id);
-});
-
-test('api login rejects wrong password with 422', function () {
-    $user = User::factory()->create();
-
-    $this->postJson('/api/v1/auth/login', [
-        'login' => $user->email,
-        'password' => 'wrong-password',
-    ])->assertUnprocessable()->assertJsonValidationErrors('login');
-});
-
 test('api me requires a token and logout revokes it', function () {
     $this->getJson('/api/v1/auth/me')->assertUnauthorized()
         ->assertJsonPath('message', 'Unauthenticated.');

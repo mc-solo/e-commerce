@@ -80,7 +80,16 @@ class SeedProductImage
         try { $root = Storage::disk(ProductImage::disk())->path(''); } catch (Throwable) { $root = ''; }
         $cacheKey = ProductImage::disk().':'.$root.':'.$path;
         if (isset(self::$ensured[$cacheKey])) {
-            return self::$ensured[$cacheKey];
+            // The cache outlives a faked or cleared disk in tests;
+            // only trust it when the files are really there.
+            try {
+                $disk = Storage::disk(ProductImage::disk());
+                if ($disk->exists($path) && $disk->exists($thumbPath)) {
+                    return self::$ensured[$cacheKey];
+                }
+            } catch (Throwable) {
+                return self::$ensured[$cacheKey];
+            }
         }
 
         try {
@@ -176,9 +185,9 @@ class SeedProductImage
         }
 
         // ET COM label pill, top left.
-        $pill = imagecolorallocate($image, 255, 94, 31); // brand #FF5E1F
+        $pill = imagecolorallocate($image, 217, 4, 41); // brand #D90429
         self::roundedRectangle($image, 42, 42, 232, 98, 28, $pill);
-        $labelColor = imagecolorallocate($image, 0, 0, 0);
+        $labelColor = imagecolorallocate($image, 255, 255, 255); // white on crimson
         if ($boldFont !== null) {
             imagettftext($image, 26, 0, 72, 82, $labelColor, $boldFont, 'ET COM');
         } else {

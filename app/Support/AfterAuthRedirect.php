@@ -55,6 +55,8 @@ class AfterAuthRedirect
             return false;
         }
 
+        // Legacy auth paths stay listed so an old intended URL
+        // can never bounce a signed-in user back to a dead page.
         foreach (['/login', '/register', '/forgot-password', '/reset-password'] as $authPath) {
             if ($path === $authPath || str_starts_with($path, $authPath.'/')) {
                 return false;

@@ -40,7 +40,7 @@ export default function Dashboard({ queue, recent_reports }: { queue: QueueSumma
                     <StatCard label="Removed listings" value={queue.listings_removed} />
                     <StatCard label="Archived ads" value={queue.archived_listings} hint="Metadata only, no poster contact" />
                     <div className="border-border bg-card flex items-center rounded-2xl border p-4">
-                        <Link href="/moderation" className="bg-brand hover:bg-brand-hover inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-black transition">
+                        <Link href="/moderation" className="bg-brand hover:bg-brand-hover inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white transition">
                             Open moderation queue
                         </Link>
                     </div>

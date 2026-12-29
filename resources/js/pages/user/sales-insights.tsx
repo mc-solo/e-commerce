@@ -88,7 +88,7 @@ export default function SalesInsights({ item_data, metrics, auth }: Props) {
                             <p className="text-muted-foreground text-lg">Dear {auth.user.name || 'seller'}, you currently have no listings.</p>
                             <Link
                                 href="/products/create"
-                                className="bg-brand hover:bg-brand-hover mt-5 inline-flex min-h-11 items-center rounded-full px-6 text-sm font-semibold text-black transition"
+                                className="bg-brand hover:bg-brand-hover mt-5 inline-flex min-h-11 items-center rounded-full px-6 text-sm font-semibold text-white transition"
                             >
                                 Post your first listing
                             </Link>
@@ -131,7 +131,7 @@ export default function SalesInsights({ item_data, metrics, auth }: Props) {
                                                         router.post(`/products/${item.slug || item.id}/mark-sold`, {}, { preserveScroll: true });
                                                     }
                                                 }}
-                                                className="bg-brand hover:bg-brand-hover inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-black transition"
+                                                className="bg-brand hover:bg-brand-hover inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white transition"
                                             >
                                                 <CheckCircle2 className="h-4 w-4" /> Mark sold
                                             </button>

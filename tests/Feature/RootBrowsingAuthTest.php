@@ -44,46 +44,26 @@ test('root is public for guests, unverified, telegram without phone and verified
     $this->actingAs(rootAuthUser())->get('/')->assertOk();
 });
 
-test('signed-in users hitting login and register go to root, not dashboard', function () {
+test('signed-in users hitting login go to root, not dashboard', function () {
     $user = rootAuthUser();
 
     $this->actingAs($user)->get('/login')->assertRedirect('/');
-    $this->actingAs($user)->get('/register')->assertRedirect('/');
 });
 
-test('guest sidebar pages go to login and return after password login', function (string $path) {
+test('guest sidebar pages go to the telegram login page', function (string $path) {
     $user = rootAuthUser();
 
     $this->get($path)->assertRedirect('/login');
 
-    $this->post('/login', ['login' => $user->email, 'password' => 'password'])
-        ->assertRedirect($path);
-    $this->assertAuthenticatedAs($user);
-
-    $this->get($path)->assertOk();
+    // Telegram sign-in returns to the intended page. That return
+    // is covered by TelegramAuthTest. Once signed in, the page
+    // itself opens.
+    $this->actingAs($user)->get($path)->assertOk();
 })->with([
     'post create' => '/products/create',
     'watchlist' => '/user/watchlist',
     'sales insights' => '/user/sales-insights',
 ]);
-
-test('password login without intended page lands on root', function () {
-    $user = rootAuthUser();
-
-    $this->post('/login', ['login' => $user->email, 'password' => 'password'])
-        ->assertRedirect('/');
-});
-
-test('unverified user login goes to otp verify then intended page', function () {
-    $user = rootAuthUser(['email_verified_at' => null, 'phone_verified_at' => null]);
-
-    $this->get('/products/create')->assertRedirect('/login');
-    $this->post('/login', ['login' => $user->email, 'password' => 'password'])
-        ->assertRedirect(route('otp.verify'));
-
-    // Root still browsable while unverified, no loop.
-    $this->get('/')->assertOk();
-});
 
 test('telegram user without phone is gated to complete profile, root stays open', function () {
     $user = rootAuthUser([
@@ -124,32 +104,18 @@ test('logout lands on root and root stays browsable as guest', function () {
     $this->get('/')->assertOk();
 });
 
-test('login page renders email and password fields with no continue with email step', function () {
+test('login page offers telegram only, no email or password form', function () {
     $this->withoutVite();
 
     $this->get('/login')->assertOk()
         ->assertInertia(fn ($page) => $page->component('auth/login'));
 
-    // The redesigned form lives in the bundle: Telegram, divider,
-    // then email and password. Guard the copy so the old
-    // identifier-first step cannot creep back.
-    $source = file_get_contents(resource_path('js/components/auth/auth-flow.tsx'));
+    // Issue #76: guard the copy so an email form cannot creep back.
+    $source = file_get_contents(resource_path('js/pages/auth/login.tsx'));
     expect($source)
         ->toContain('Continue with Telegram')
-        ->toContain('Enter your email address')
-        ->toContain('Enter your password')
-        ->toContain('Create an account')
-        ->not->toContain('Continue with email');
+        ->not->toContain('type="email"')
+        ->not->toContain('type="password"')
+        ->not->toContain('Forgot password');
 });
 
-test('register with email and password still works', function () {
-    Role::firstOrCreate(['name' => 'user']);
-
-    $this->post('/register', [
-        'identifier' => 'new-seller@example.com',
-        'password' => 'password123',
-    ])->assertRedirect(route('otp.verify'));
-
-    $this->assertAuthenticated();
-    expect(User::where('email', 'new-seller@example.com')->exists())->toBeTrue();
-});

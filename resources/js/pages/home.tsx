@@ -113,7 +113,7 @@ export default function Homepage({ products, pagination, search, filters = EMPTY
                         <button
                             type="button"
                             onClick={() => applyFilters({ ...EMPTY_FILTERS })}
-                            className="bg-brand hover:bg-brand-hover mt-5 min-h-11 rounded-full px-6 text-sm font-semibold text-black transition"
+                            className="bg-brand hover:bg-brand-hover mt-5 min-h-11 rounded-full px-6 text-sm font-semibold text-white transition"
                         >
                             Clear filters
                         </button>
@@ -129,7 +129,7 @@ export default function Homepage({ products, pagination, search, filters = EMPTY
                         >
                             <div className="border-border relative aspect-square w-full overflow-hidden rounded-2xl border bg-white dark:bg-neutral-900">
                                 {product.is_featured && (
-                                    <span className="bg-brand absolute top-2 left-2 z-10 rounded-full px-2.5 py-0.5 text-xs font-semibold text-black">Featured</span>
+                                    <span className="bg-brand absolute top-2 left-2 z-10 rounded-full px-2.5 py-0.5 text-xs font-semibold text-white">Featured</span>
                                 )}
                                 <img
                                     loading="lazy"

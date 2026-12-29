@@ -32,12 +32,12 @@ forbidden (signed in but not allowed, including suspended writes),
 `404` not found, `410` listing gone, `422` validation error, `429`
 too many requests.
 
-Rate limits: general API 60/minute per user or IP. Register and login
+Rate limits: general API 60/minute per user or IP. Telegram sign-in
 10/minute per IP. OTP send 3/minute per user and 20/hour per IP, plus
 service caps of 5 sends per user per hour, 10 per day, and 5 per
 destination (email) per hour. OTP verify 10/minute per user.
-Exceeding a cap returns `429` with a `message`. Password reset and
-email verification resend are throttled the same way on the web.
+Exceeding a cap returns `429` with a `message`. Email verification
+resend is throttled the same way on the web.
 
 ## Roles and permissions
 
@@ -45,9 +45,8 @@ Three roles: `admin`, `moderator`, `user`. The old `master_admin`
 role was renamed to `admin` by migration; existing admins keep
 their access and the API always reports the role as `admin`.
 
-Every auth response that returns a user (register, login, Telegram,
-mobile Telegram sign-in, OTP login, `GET /auth/me`,
-`PATCH /auth/profile`) includes:
+Every auth response that returns a user (Telegram, mobile Telegram
+sign-in, `GET /auth/me`, `PATCH /auth/profile`) includes:
 
 ```json
 {
@@ -171,8 +170,9 @@ so browser OIDC is the chosen route.
 3. The app opens `authorization_url` in the system browser. The
    server redirects to the provider; the provider returns to
    the normal web callback, which finishes the attempt and
-   lands the browser on a plain done page with an Open ET COM
-   button (`etcom://auth/{provider}`). No code, token or
+   lands the browser on a plain done page that returns to the
+   app on its own (`etcom://auth/{provider}`), with an Open ET COM
+   button as fallback. No code, token or
    attempt id ever appears in that page or URL. A cancelled or
    failed sign-in lands on a matching failed page.
 4. The app polls `POST /auth/{provider}/mobile/exchange` with
@@ -194,31 +194,15 @@ so browser OIDC is the chosen route.
      attempt.
    - `429`: polling too fast. Poll about every 2 seconds.
 
-Suspended accounts can log in through every method, mobile
-included; write endpoints still block them.
-
-## Email log in or sign up flow (fallback)
-
-1. `POST /auth/identifier-check` with `identifier` (email address).
-   Returns whether the account `exists` and a `masked_destination`
-   for display, for example `a•••@example.com`. A `channel` field is
-   still accepted for older clients, but only `"email"` is valid.
-2. Existing account: `POST /auth/login` with password, or passwordless
-   via `POST /auth/otp/start` then `POST /auth/otp/login` with the code.
-3. New account: `POST /auth/otp/start` sends a code to the email,
-   then `POST /auth/otp/login` with `code` and `password` creates the
-   account already verified. Name and phone (shared through
-   Telegram) are collected afterwards.
-4. Minimal direct signup is also available: `POST /auth/register` with
-   `identifier` (email) and `password` only. The old
-   name/email/phone/password_confirmation payload still works, with
-   email required. `name` and `email` may be `null` in user objects
-   (Telegram accounts).
+Suspended accounts can log in with Telegram, mobile included;
+write endpoints still block them.
 
 ## Email OTP verification flow
 
-1. Register or log in, keep the returned token. The user object has
-   `is_verified: false` until a contact is verified.
+1. Log in with Telegram and keep the returned token. The user
+   object has `is_verified: false` until a contact is verified.
+   This flow only verifies an email already on a signed-in
+   account. It is not a sign-in option.
 2. `POST /auth/otp/send` sends a 6-digit code to the account email.
    It expires in 10 minutes, allows 5 attempts, works once, and a
    new code can be requested after 60 seconds.
@@ -238,8 +222,8 @@ provider and Telegram bot setup.
 { "id_token": "<telegram-id-token>" }
 ```
 
-Response `200`: same `data` shape as register (`user`, `token`,
-`token_type`). The user object includes `telegram_username`,
+Response `200`: `data` holds `user`, `token` and `token_type`.
+The user object includes `telegram_username`,
 `telegram_photo_url`, `has_telegram` and `avatar_url` (the
 Telegram profile picture when set, refreshed on each login; a
 user-set avatar wins; `null` means show initials). Invalid, expired or
@@ -279,102 +263,15 @@ with the Sanctum token shape (once only), `409` consumed,
 `410` expired, `422` failed or wrong verifier, `404` unknown
 attempt or provider mismatch. See Mobile social sign-in above.
 
-### POST /auth/identifier-check
-
-```json
-{ "identifier": "abebe@example.com" }
-```
-
-Response `200`:
-`{ "data": { "exists": true, "channel": "email", "masked_destination": "a•••@example.com" } }`.
-Rate limited.
-
-### POST /auth/otp/start
-
-Sends a code to the email address, whether or not the account
-exists yet. Rate limited (cooldown, per-destination caps).
-
-```json
-{ "identifier": "abebe@example.com" }
-```
-
-### POST /auth/otp/login
-
-Passwordless login for an existing account. For a new identifier,
-include `password` and the account is created after the code checks out.
-
-```json
-{ "identifier": "abebe@example.com", "code": "123456" }
-```
-
-Response `200`: same `data` shape as register (`user`, `token`, `token_type`).
-
 ### PATCH /auth/profile
 
-Authenticated. Complete the profile after minimal signup. Any of
+Authenticated. Complete the profile after Telegram sign-in. Any of
 `name`, `email`, `phone_number`. Changing email or phone resets that
 contact's verification timestamp.
 
 ```json
 { "name": "Abebe Kebede", "email": "abebe@example.com" }
 ```
-
-### POST /auth/register
-
-Minimal signup, email plus password only:
-
-```json
-{ "identifier": "abebe@example.com", "password": "password123" }
-```
-
-Old payload still accepted:
-
-```json
-{
-  "name": "Abebe Kebede",
-  "email": "abebe@example.com",
-  "phone_number": "0912 345 678",
-  "password": "password",
-  "password_confirmation": "password"
-}
-```
-
-Response `201`:
-
-```json
-{
-  "data": {
-    "user": {
-      "id": 1,
-      "name": "Abebe Kebede",
-      "email": "abebe@example.com",
-      "phone_number": "+251912345678",
-      "email_verified_at": null,
-      "phone_verified_at": null,
-      "is_verified": false,
-      "telegram_username": null,
-      "telegram_photo_url": null,
-      "has_telegram": false,
-      "created_at": "2026-12-18T00:00:00+03:00"
-    },
-    "token": "<sanctum-token>",
-    "token_type": "Bearer"
-  },
-  "message": "Account created. Verify your email with a one-time code."
-}
-```
-
-### POST /auth/login
-
-Log in with email or phone. Send `login` (email or phone), or `email`, or
-`phone_number`, plus `password`.
-
-```json
-{ "login": "0912 345 678", "password": "password" }
-```
-
-Response `200`: same `data` shape as register (`user`, `token`, `token_type`).
-Wrong credentials return 422 with an error on `login`.
 
 ### GET /auth/me
 

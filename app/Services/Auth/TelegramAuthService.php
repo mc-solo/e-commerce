@@ -18,8 +18,8 @@ use Spatie\Permission\Models\Role;
  * (S256) stays as fallback, and the API accepts ID tokens from
  * native SDKs. Scopes are "openid profile phone" only: name,
  * username, photo and, with the user's consent, their verified
- * phone number. Telegram returns no email, so email login stays
- * as the fallback and recovery path.
+ * phone number. Telegram returns no email. Telegram is the only
+ * sign-in (issue #76).
  *
  * The ID token is a signed JWT. Nothing inside it is trusted until
  * the RS256 signature checks out against Telegram's JWKS and the

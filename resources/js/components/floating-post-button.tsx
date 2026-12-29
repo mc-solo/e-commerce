@@ -56,7 +56,7 @@ export function FloatingPostButton() {
             tabIndex={visible ? 0 : -1}
             data-testid="floating-post-button"
             data-visible={visible}
-            className={`bg-brand hover:bg-brand-hover fixed right-4 z-40 flex min-h-12 items-center gap-1.5 rounded-full pr-5 pl-4 text-sm font-semibold text-black shadow-lg transition-all duration-200 ease-out motion-reduce:transition-none md:hidden ${
+            className={`bg-brand hover:bg-brand-hover fixed right-4 z-40 flex min-h-12 items-center gap-1.5 rounded-full pr-5 pl-4 text-sm font-semibold text-white shadow-lg transition-all duration-200 ease-out motion-reduce:transition-none md:hidden ${
                 visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-20 opacity-0'
             }`}
             style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom))' }}

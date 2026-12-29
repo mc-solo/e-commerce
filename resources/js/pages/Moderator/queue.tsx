@@ -69,7 +69,7 @@ function ReportReviewForm({ report }: { report: ReportRow }) {
             <button
                 type="button"
                 onClick={() => router.patch(`/moderation/reports/${report.id}`, { status, resolution }, { preserveScroll: true })}
-                className="bg-brand hover:bg-brand-hover inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-black transition"
+                className="bg-brand hover:bg-brand-hover inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white transition"
             >
                 Save review
             </button>
@@ -103,7 +103,7 @@ export default function ModerationQueue({ reports, status, users, q, moderated_l
                             <Link
                                 key={value ?? 'all'}
                                 href={value ? `/moderation?status=${value}` : '/moderation'}
-                                className={`rounded-full border px-3 py-1.5 text-xs font-medium capitalize ${status === value ? 'bg-brand border-brand text-black' : 'hover:bg-accent'}`}
+                                className={`rounded-full border px-3 py-1.5 text-xs font-medium capitalize ${status === value ? 'bg-brand border-brand text-white' : 'hover:bg-accent'}`}
                             >
                                 {value ?? 'All'}
                             </Link>

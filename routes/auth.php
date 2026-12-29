@@ -1,19 +1,20 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
-use App\Http\Controllers\Auth\AuthFlowController;
 use App\Http\Controllers\Auth\CompleteProfileController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\MobileAuthController;
-use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\OtpVerificationController;
-use App\Http\Controllers\Auth\PasswordResetLinkController;
-use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\TelegramAuthController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
+
+// Telegram is the only sign-in option (issue #76). There is no
+// email or password login, no register page, and no password
+// reset flow. Existing accounts are matched by the verified
+// phone number Telegram shares.
 
 // Telegram login: guests sign in, signed-in users re-run it to
 // share a verified phone number for posting.
@@ -33,7 +34,7 @@ Route::post('auth/telegram/token', [TelegramAuthController::class, 'token'])
 
 // Mobile Telegram sign-in browser half: the app opens the start
 // URL in the system browser, Telegram's callback finishes the attempt, and the browser lands on the
-// plain done or failed page with an etcom:// button back.
+// plain done or failed page, which returns to the app on its own.
 Route::get('auth/{provider}/mobile/{attempt}', [MobileAuthController::class, 'start'])
     ->whereIn('provider', ['telegram'])
     ->middleware('throttle:api-auth')
@@ -46,47 +47,16 @@ Route::get('auth/mobile/failed', [MobileAuthController::class, 'failed'])
     ->name('auth.mobile.failed');
 
 Route::middleware('guest')->group(function () {
-    Route::get('register', [RegisteredUserController::class, 'create'])
-        ->name('register');
-
-    Route::post('register', [RegisteredUserController::class, 'store'])
-        ->middleware('throttle:api-auth');
-
+    // The login page offers Continue with Telegram only. There
+    // is no POST login endpoint behind it.
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
-    Route::post('login', [AuthenticatedSessionController::class, 'store'])
-        ->middleware('throttle:login');
-
-    // Combined log in or sign up flow (Airbnb/Uber pattern)
-    Route::post('auth/identifier-check', [AuthFlowController::class, 'identifierCheck'])
-        ->middleware('throttle:api-auth')
-        ->name('auth.identifier-check');
-
-    Route::post('auth/otp/start', [AuthFlowController::class, 'otpStart'])
-        ->middleware('throttle:otp-send')
-        ->name('auth.otp.start');
-
-    Route::post('auth/otp/verify', [AuthFlowController::class, 'otpVerify'])
-        ->middleware('throttle:otp-verify')
-        ->name('auth.otp.verify');
-
-    Route::post('auth/set-password', [AuthFlowController::class, 'setPassword'])
-        ->middleware('throttle:api-auth')
-        ->name('auth.set-password');
-
-    Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
-        ->name('password.request');
-
-    Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
-        ->middleware('throttle:password-reset')
-        ->name('password.email');
-
-    Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
-        ->name('password.reset');
-
-    Route::post('reset-password', [NewPasswordController::class, 'store'])
-        ->name('password.store');
+    // Old email-era links land on the Telegram login page
+    // instead of a 404.
+    Route::redirect('register', '/login');
+    Route::redirect('forgot-password', '/login');
+    Route::redirect('reset-password/{token}', '/login');
 });
 
 Route::middleware('auth')->group(function () {
@@ -111,6 +81,8 @@ Route::middleware('auth')->group(function () {
         ->middleware('not-suspended')
         ->name('profile.complete.update');
 
+    // Email verification stays for existing accounts that keep an
+    // email address on their profile. It is not a sign-in option.
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');
 
@@ -122,6 +94,8 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:email-verification')
         ->name('verification.send');
 
+    // Internal password confirmation for accounts that have a
+    // password. Not a sign-in option.
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
         ->name('password.confirm');
 
@@ -129,5 +103,4 @@ Route::middleware('auth')->group(function () {
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
-
 });
