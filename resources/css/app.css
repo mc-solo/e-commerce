@@ -58,7 +58,10 @@
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
 
-    /* ET COM brand orange (issue #53): one token, rationed. */
+    /* ET COM brand crimson (issue #76): one token, rationed. Fill
+       #D90429 carries white text (5.25:1). Small brand text on black
+       uses the lighter #E5384F step (5.01:1 on #000, 4.72:1 on card)
+       because #D90429 on black is only 4.0:1. */
     --color-brand: var(--brand);
     --color-brand-hover: var(--brand-hover);
     --color-brand-text: var(--brand-text);
@@ -82,60 +85,25 @@
     }
 }
 
-:root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --brand: #ff5e1f;
-    --brand-hover: #f04e12;
-    --brand-text: #bf4c14;
-    --primary: var(--brand);
-    --primary-foreground: oklch(0.145 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: var(--brand);
-    --chart-1: var(--brand);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.75rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: var(--brand);
-    --sidebar-primary-foreground: oklch(0.145 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: var(--brand);
-}
-
+/* Dark only (issue #76): AMOLED black page and sidebar, cards a
+   step above black with hairline borders. No light tokens. */
+:root,
 .dark {
-    --background: #000;
+    color-scheme: dark;
+    --background: #000000;
     --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
+    --card: #0a0a0a;
     --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
+    --popover: #0a0a0a;
     --popover-foreground: oklch(0.985 0 0);
-    --brand: #ff5e1f;
-    --brand-hover: #ff7038;
-    --brand-text: #ff5e1f;
+    --brand: #d90429;
+    --brand-hover: #b00320;
+    --brand-text: #e5384f;
     --primary: var(--brand);
-    --primary-foreground: oklch(0.145 0 0);
+    --primary-foreground: #ffffff;
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
+    --muted: oklch(0.205 0 0);
     --muted-foreground: oklch(0.708 0 0);
     --accent: oklch(0.269 0 0);
     --accent-foreground: oklch(0.985 0 0);
@@ -149,11 +117,12 @@
     --chart-3: oklch(0.769 0.188 70.08);
     --chart-4: oklch(0.627 0.265 303.9);
     --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
+    --radius: 0.75rem;
+    --sidebar: #000000;
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: var(--brand);
-    --sidebar-primary-foreground: oklch(0.145 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: oklch(0.205 0 0);
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(0.269 0 0);
     --sidebar-ring: var(--brand);
@@ -173,65 +142,6 @@
     h2,
     h3 {
         letter-spacing: -0.025em;
-    }
-}
-
-/* Auth identifier panel: gentle fade/slide when switching Phone | Email tabs. */
-@keyframes auth-panel-in {
-    from {
-        opacity: 0;
-        transform: translateY(4px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.auth-panel {
-    animation: auth-panel-in 0.25s ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .auth-panel {
-        animation: none;
-    }
-}
-
-/* Combined auth flow step transitions, direction aware. */
-@keyframes auth-step-in {
-    from {
-        opacity: 0;
-        transform: translateX(16px);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
-@keyframes auth-step-in-back {
-    from {
-        opacity: 0;
-        transform: translateX(-16px);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
-.auth-step {
-    animation: auth-step-in 0.25s ease-out;
-}
-
-.auth-step-back {
-    animation-name: auth-step-in-back;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .auth-step {
-        animation: none;
     }
 }
 
@@ -257,12 +167,20 @@
     }
 }
 
-/* Radix Themes (admin/moderator screens): exact brand orange accent */
+/* Radix Themes (admin/moderator screens): exact brand crimson accent,
+   white text on the fill, lighter step for small accent text. */
 .radix-themes {
-    --accent-9: #ff5e1f;
-    --accent-10: #f04e12;
-    --accent-contrast: #000;
+    --accent-9: #d90429;
+    --accent-10: #b00320;
+    --accent-11: #e5384f;
+    --accent-contrast: #ffffff;
 }
-.dark .radix-themes {
-    --accent-10: #ff7038;
+
+/* Radix Themes loads after this file and sets --color-background
+   to its gray-1 (#111) under .dark, which would lift the page off
+   AMOLED black. The html.dark selectors outrank it (issue #76). */
+html.dark,
+html.dark .radix-themes {
+    --color-background: #000000;
+    --color-panel-solid: #0a0a0a;
 }

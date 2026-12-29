@@ -154,7 +154,7 @@ export default function UsersIndex({ users, q = '' }: HomePageProps) {
                                 key={index}
                                 href={link.url || '#'}
                                 preserveState
-                                className={`rounded-full px-3 py-1.5 ${link.active ? 'bg-brand font-semibold text-black' : 'hover:bg-accent'} ${!link.url ? 'pointer-events-none opacity-50' : ''}`}
+                                className={`rounded-full px-3 py-1.5 ${link.active ? 'bg-brand font-semibold text-white' : 'hover:bg-accent'} ${!link.url ? 'pointer-events-none opacity-50' : ''}`}
                                 dangerouslySetInnerHTML={{ __html: link.label }}
                             />
                         ))}
@@ -197,7 +197,7 @@ export default function UsersIndex({ users, q = '' }: HomePageProps) {
                             <button
                                 type="submit"
                                 disabled={form.processing}
-                                className="bg-brand hover:bg-brand-hover inline-flex min-h-11 items-center rounded-full px-6 text-sm font-semibold text-black transition disabled:opacity-60"
+                                className="bg-brand hover:bg-brand-hover inline-flex min-h-11 items-center rounded-full px-6 text-sm font-semibold text-white transition disabled:opacity-60"
                             >
                                 Create account
                             </button>

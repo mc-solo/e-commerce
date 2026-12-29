@@ -6,7 +6,7 @@
     <title>Your ET COM verification code</title>
 </head>
 <body style="font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 0; padding: 0;">
-    <div style="height: 6px; background: #FF5E1F;"></div>
+    <div style="height: 6px; background: #D90429;"></div>
     <div style="max-width: 480px; margin: 0 auto; padding: 24px;">
         <img src="{{ url('/brand/logo.svg') }}" alt="ET COM እጅ በእጅ" width="180" style="display: block; margin: 0 0 24px;">
         <h1 style="font-size: 20px; letter-spacing: -0.02em; margin: 0 0 16px;">Your verification code</h1>

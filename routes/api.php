@@ -25,11 +25,11 @@ Route::prefix('v1')->group(function () {
     Route::get('search/suggestions', [SearchController::class, 'suggestions'])
         ->middleware('throttle:search-suggestions')->name('api.v1.search.suggestions');
 
-    // Auth (rate limited). Suspended accounts can still log in
-    // and browse; write routes below block them.
+    // Auth (rate limited). Telegram is the only sign-in option
+    // (issue #76): no email register or login endpoints. Suspended
+    // accounts can still log in and browse; write routes below
+    // block them.
     Route::middleware('throttle:api-auth')->group(function () {
-        Route::post('auth/register', [AuthController::class, 'register'])->name('api.v1.auth.register');
-        Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
         Route::post('auth/telegram', [AuthController::class, 'telegram'])->name('api.v1.auth.telegram');
         // Mobile Telegram sign-in: start an attempt, open the
         // authorization URL in the system browser, then poll
@@ -38,11 +38,6 @@ Route::prefix('v1')->group(function () {
         Route::post('auth/{provider}/mobile/start', [MobileAuthController::class, 'start'])
             ->whereIn('provider', ['telegram'])
             ->name('api.v1.auth.mobile.start');
-        Route::post('auth/identifier-check', [AuthController::class, 'identifierCheck'])->name('api.v1.auth.identifier-check');
-        Route::post('auth/otp/start', [AuthController::class, 'otpStart'])
-            ->middleware('throttle:otp-send')->name('api.v1.auth.otp.start');
-        Route::post('auth/otp/login', [AuthController::class, 'otpLogin'])
-            ->middleware('throttle:otp-verify')->name('api.v1.auth.otp.login');
     });
 
     // Exchange polling sits outside api-auth on purpose: the app

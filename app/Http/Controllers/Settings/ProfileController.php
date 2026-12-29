@@ -20,6 +20,7 @@ class ProfileController extends Controller
     {
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'hasPassword' => $request->user()->hasPassword(),
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -28,6 +29,7 @@ class ProfileController extends Controller
     {
         return Inertia::render('settings/master-profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'hasPassword' => $request->user()->hasPassword(),
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -36,6 +38,7 @@ class ProfileController extends Controller
     {
         return Inertia::render('settings/moderator-profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'hasPassword' => $request->user()->hasPassword(),
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -61,9 +64,21 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
-        $request->validate([
-            'password' => ['required', 'current_password'],
-        ]);
+        // Accounts with a password confirm with it. Telegram-only
+        // accounts may have no password at all (issue #76), so they
+        // confirm by typing DELETE instead. The session is already
+        // authenticated either way.
+        if ($request->user()->hasPassword()) {
+            $request->validate([
+                'password' => ['required', 'current_password'],
+            ]);
+        } else {
+            $request->validate([
+                'confirmation' => ['required', 'in:DELETE'],
+            ], [
+                'confirmation.in' => 'Type DELETE to confirm deleting your account.',
+            ]);
+        }
 
         $user = $request->user();
 

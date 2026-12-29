@@ -312,7 +312,7 @@ test('unconfigured provider fails the attempt with a plain page', function () {
 
     $this->get($authorizationUrl)
         ->assertOk()
-        ->assertSee('Telegram sign-in is not set up yet. Return to the ET COM app and continue with email.')
+        ->assertSee('Telegram sign-in is not set up yet. Return to the ET COM app and try again.')
         ->assertSee('href="etcom://auth/telegram"', false);
 
     expect(MobileAuthAttempt::find($attemptId)->status)->toBe('failed');

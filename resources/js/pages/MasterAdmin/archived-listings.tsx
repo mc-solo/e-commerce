@@ -50,7 +50,7 @@ export default function ArchivedListings({ archived, q, can_view_contact }: Prop
             <Head title="Archived ads" />
             <div className="w-full p-4 md:p-8">
                 <div className="flex items-center gap-3">
-                    <span className="bg-brand flex h-10 w-10 items-center justify-center rounded-xl text-black">
+                    <span className="bg-brand flex h-10 w-10 items-center justify-center rounded-xl text-white">
                         <Archive className="h-5 w-5" />
                     </span>
                     <div>

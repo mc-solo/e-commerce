@@ -92,7 +92,7 @@ export default function AdminSettings({ settings, announcements, listings }: Pro
                             <input value={customValue} onChange={(e) => setCustomValue(e.target.value)} className={inputClass} />
                         </label>
                         <div>
-                            <button type="submit" className="bg-brand hover:bg-brand-hover inline-flex min-h-11 items-center rounded-full px-6 text-sm font-semibold text-black transition">
+                            <button type="submit" className="bg-brand hover:bg-brand-hover inline-flex min-h-11 items-center rounded-full px-6 text-sm font-semibold text-white transition">
                                 Save settings
                             </button>
                         </div>
@@ -156,7 +156,7 @@ export default function AdminSettings({ settings, announcements, listings }: Pro
                             <button
                                 type="submit"
                                 disabled={announcementForm.processing}
-                                className="bg-brand hover:bg-brand-hover inline-flex min-h-11 items-center rounded-full px-6 text-sm font-semibold text-black transition disabled:opacity-60"
+                                className="bg-brand hover:bg-brand-hover inline-flex min-h-11 items-center rounded-full px-6 text-sm font-semibold text-white transition disabled:opacity-60"
                             >
                                 Publish announcement
                             </button>
@@ -222,7 +222,7 @@ export default function AdminSettings({ settings, announcements, listings }: Pro
                                     type="button"
                                     onClick={() => router.post(`/admin/products/${listing.id}/feature`, { featured: !listing.is_featured }, { preserveScroll: true })}
                                     className={`ml-auto inline-flex min-h-9 items-center rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                                        listing.is_featured ? 'hover:bg-accent border' : 'bg-brand hover:bg-brand-hover text-black'
+                                        listing.is_featured ? 'hover:bg-accent border' : 'bg-brand hover:bg-brand-hover text-white'
                                     }`}
                                 >
                                     {listing.is_featured ? 'Unfeature' : 'Feature'}

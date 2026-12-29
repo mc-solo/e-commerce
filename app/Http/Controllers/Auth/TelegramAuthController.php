@@ -46,7 +46,7 @@ class TelegramAuthController extends Controller
             }
 
             return redirect()->route('login')
-                ->with('status', 'Telegram login is not set up yet. Continue with email.');
+                ->with('status', 'Telegram login is not set up yet. Please try again later.');
         }
 
         $state = Str::random(40);
@@ -123,7 +123,7 @@ class TelegramAuthController extends Controller
 
         if (! filled(config('services.telegram.client_id'))) {
             return response()->json([
-                'message' => 'Telegram login is not set up yet. Continue with email.',
+                'message' => 'Telegram login is not set up yet. Please try again later.',
             ], 422);
         }
 

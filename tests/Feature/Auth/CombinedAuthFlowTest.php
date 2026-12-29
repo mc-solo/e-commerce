@@ -1,95 +1,10 @@
 <?php
 
-use App\Models\OtpCode;
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 
 beforeEach(function () {
     Mail::fake();
-});
-
-function latestOtpCodeFor(string $destination): ?OtpCode
-{
-    return OtpCode::where('destination', $destination)->latest()->first();
-}
-
-test('identifier check reports existing and new email addresses', function () {
-    User::factory()->create(['email' => 'abebe@example.com']);
-
-    $this->postJson('/auth/identifier-check', [
-        'identifier' => 'abebe@example.com',
-    ])->assertOk()->assertJson(['exists' => true, 'channel' => 'email']);
-
-    $this->postJson('/auth/identifier-check', [
-        'identifier' => 'new@example.com',
-    ])->assertOk()->assertJson(['exists' => false]);
-});
-
-test('phone channel is rejected, email is the only identifier', function () {
-    $this->postJson('/auth/identifier-check', [
-        'channel' => 'phone',
-        'identifier' => '0912 345 678',
-    ])->assertUnprocessable()->assertJsonValidationErrors('channel');
-});
-
-test('new email user signs up with otp then sets password', function () {
-    $this->postJson('/auth/otp/start', [
-        'identifier' => 'new@example.com',
-    ])->assertOk()->assertJson(['exists' => false]);
-
-    $this->assertDatabaseMissing('users', ['email' => 'new@example.com']);
-
-    // The plain code is only known to the delivery channel; seed a known
-    // code the same way OtpService stores it to drive the verify step.
-    $otp = latestOtpCodeFor('new@example.com');
-    $otp->update(['code_hash' => Hash::make('123456')]);
-
-    $this->postJson('/auth/otp/verify', ['code' => '123456'])
-        ->assertOk()
-        ->assertJson(['next' => 'set-password']);
-
-    $this->postJson('/auth/set-password', ['password' => 'password123'])
-        ->assertOk()
-        ->assertJson(['next' => 'done']);
-
-    $this->assertAuthenticated();
-    $user = User::where('email', 'new@example.com')->first();
-    expect($user)->not->toBeNull()
-        ->and($user->name)->toBeNull()
-        ->and($user->phone_number)->toBeNull()
-        ->and($user->email_verified_at)->not->toBeNull();
-});
-
-test('existing user can log in with an email otp code instead of password', function () {
-    $user = User::factory()->create([
-        'email' => 'abebe@example.com',
-        'email_verified_at' => now(),
-    ]);
-
-    $this->postJson('/auth/otp/start', [
-        'identifier' => 'abebe@example.com',
-    ])->assertOk()->assertJson(['exists' => true]);
-
-    latestOtpCodeFor('abebe@example.com')->update(['code_hash' => Hash::make('654321')]);
-
-    $this->postJson('/auth/otp/verify', ['code' => '654321'])
-        ->assertOk()
-        ->assertJson(['next' => 'done']);
-
-    $this->assertAuthenticatedAs($user);
-});
-
-test('minimal email registration still works through register endpoint', function () {
-    $response = $this->post('/register', [
-        'channel' => 'email',
-        'identifier' => 'new@example.com',
-        'password' => 'password123',
-    ]);
-
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('otp.verify', absolute: false));
-    $this->assertDatabaseHas('users', ['email' => 'new@example.com', 'name' => null]);
 });
 
 test('profile completion saves name and missing identifier', function () {
@@ -127,18 +42,11 @@ test('post flow opens, publish is gated until name and phone are present', funct
         ->assertRedirect(route('profile.complete', absolute: false));
 });
 
-test('api minimal register and profile patch', function () {
-    $response = $this->postJson('/api/v1/auth/register', [
-        'identifier' => 'new@example.com',
-        'password' => 'password123',
-    ]);
-
-    $response->assertCreated()
-        ->assertJsonPath('data.user.email', 'new@example.com')
-        ->assertJsonPath('data.user.name', null)
-        ->assertJsonPath('data.user.phone_number', null);
-
-    $token = $response->json('data.token');
+test('api profile patch after telegram sign-in', function () {
+    // Telegram sign-in itself is covered by TelegramAuthTest and
+    // MobileSocialAuthTest. Here a Sanctum token stands in for it.
+    $user = User::factory()->create(['name' => null, 'phone_number' => null]);
+    $token = $user->createToken('api')->plainTextToken;
 
     $this->withToken($token)
         ->patchJson('/api/v1/auth/profile', [
@@ -150,24 +58,3 @@ test('api minimal register and profile patch', function () {
         ->assertJsonPath('data.phone_number', '+251912345678');
 });
 
-test('api identifier check and otp login', function () {
-    User::factory()->create([
-        'email' => 'abebe@example.com',
-        'email_verified_at' => now(),
-    ]);
-
-    $this->postJson('/api/v1/auth/identifier-check', [
-        'identifier' => 'abebe@example.com',
-    ])->assertOk()->assertJsonPath('data.exists', true);
-
-    $this->postJson('/api/v1/auth/otp/start', [
-        'identifier' => 'abebe@example.com',
-    ])->assertOk();
-
-    latestOtpCodeFor('abebe@example.com')->update(['code_hash' => Hash::make('111222')]);
-
-    $this->postJson('/api/v1/auth/otp/login', [
-        'identifier' => 'abebe@example.com',
-        'code' => '111222',
-    ])->assertOk()->assertJsonPath('data.user.email', 'abebe@example.com');
-});

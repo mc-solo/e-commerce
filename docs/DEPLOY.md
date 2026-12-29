@@ -109,11 +109,12 @@ The old `master_admin` role was renamed to `admin` by the RBAC
 migration (issue #71). Existing admin accounts keep their access;
 no manual step is needed for them.
 
-Create your real admin account by registering on the site, then promote
-it in Terminal:
+Create your real admin account by signing in with Telegram on the
+site (the only sign-in), then promote it in Terminal by its verified
+phone number:
 
 ```bash
-php artisan tinker --execute="App\Models\User::where('email','YOUR_EMAIL')->first()->syncRoles(['admin']);"
+php artisan tinker --execute="App\Models\User::where('phone_number','+2519XXXXXXXX')->first()->syncRoles(['admin']);"
 ```
 
 Use `moderator` instead of `admin` for a moderator account. Never

@@ -6,10 +6,10 @@ interface AppLogoProps {
 }
 
 /**
- * ET COM full lockup: orange እ mark, እጅ በእጅ wordmark, ET COM under it.
- * Owner-supplied brand set in public/brand/. Light wordmark in light mode,
- * white wordmark in dark mode; the .dark class is set before first paint in
- * app.blade.php, so the correct version shows with no flash.
+ * ET COM full lockup: crimson እ mark, እጅ በእጅ wordmark, ET COM under it.
+ * Dark only (issue #76), so the white-wordmark lockup is the only one
+ * the app renders. public/brand/logo.svg keeps a dark wordmark for
+ * light backgrounds outside the app, such as the GitHub README.
  */
 export default function AppLogo({ isCollapsed = false, className = 'h-10' }: AppLogoProps) {
     if (isCollapsed) {
@@ -23,19 +23,7 @@ export default function AppLogo({ isCollapsed = false, className = 'h-10' }: App
 
     return (
         <span className="flex items-center">
-            <img
-                src="/brand/logo.svg"
-                alt="ET COM እጅ በእጅ"
-                draggable={false}
-                className={`${className} w-auto select-none dark:hidden`}
-            />
-            <img
-                src="/brand/logo-dark.svg"
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-                className={`hidden ${className} w-auto select-none dark:block`}
-            />
+            <img src="/brand/logo-dark.svg" alt="ET COM እጅ በእጅ" draggable={false} className={`${className} w-auto select-none`} />
         </span>
     );
 }

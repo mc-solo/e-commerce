@@ -14,7 +14,7 @@ use Illuminate\View\View;
  * /auth/{provider}/mobile/{attempt} in the system browser; this
  * redirects to the provider, whose callback lands on the plain
  * done or failed page. Those pages carry no code, token or
- * attempt id, only an etcom:// button back into the app.
+ * attempt id, an etcom:// return into the app, automatic with a button as fallback.
  */
 class MobileAuthController extends Controller
 {
@@ -47,13 +47,13 @@ class MobileAuthController extends Controller
             }
 
             // Fail the attempt so the app stops polling and can
-            // offer email sign-in instead.
+            // offer to try Telegram again.
             $this->mobile->markFailed($record);
 
             return view('auth.mobile-done', [
                 'provider' => $provider,
                 'failed' => true,
-                'message' => ucfirst($provider).' sign-in is not set up yet. Return to the ET COM app and continue with email.',
+                'message' => ucfirst($provider).' sign-in is not set up yet. Return to the ET COM app and try again.',
             ]);
         }
 

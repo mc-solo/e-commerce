@@ -63,8 +63,7 @@ export function AppSidebarHeader({
                             ) : (
                                 <>
                                     <LanguageDropdown />
-                                    {/* Single guest action on mobile: combined
-                                        log in or sign up screen (issue #59) */}
+                                    {/* Single guest action on mobile: Telegram log in screen (issues #59, #76) */}
                                     <Button asChild>
                                         <a href={route('login')}>Login</a>
                                     </Button>
@@ -129,9 +128,6 @@ export function AppSidebarHeader({
                                 )}
                                 <Button variant="outline" asChild className="text-sm">
                                     <a href={route('login')}>Login</a>
-                                </Button>
-                                <Button asChild className="text-sm">
-                                    <a href={route('register')}>Register</a>
                                 </Button>
                             </div>
                         )}

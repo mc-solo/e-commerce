@@ -101,7 +101,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
             aria-pressed={active}
             className={`min-h-10 rounded-full border px-4 text-sm font-medium transition ${
                 active
-                    ? 'border-brand bg-brand text-black'
+                    ? 'border-brand bg-brand text-white'
                     : 'border-border hover:border-foreground/60 bg-transparent'
             }`}
         >
@@ -140,7 +140,7 @@ const SHORT_LABELS: Record<string, string> = {
 
 /**
  * Same category slider as Flutter: neutral circle, icon above a
- * short label, selected gets the orange ring/icon/label/dot.
+ * short label, selected gets the crimson ring/icon/label/dot.
  * Latest posts sits in the center and is the default.
  */
 export function CategorySlider({
@@ -210,7 +210,7 @@ export function ProductFilters({ filters, facets }: { filters: FilterState; face
                 <Filter className="h-4 w-4" strokeWidth={1.75} />
                 Filters
                 {count > 0 && (
-                    <span className="bg-brand inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-black">
+                    <span className="bg-brand inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-white">
                         {count}
                     </span>
                 )}
@@ -312,7 +312,7 @@ export function ProductFilters({ filters, facets }: { filters: FilterState; face
                                 setOpen(false);
                                 applyFilters(draft);
                             }}
-                            className="bg-brand hover:bg-brand-hover min-h-12 flex-1 rounded-full px-6 text-sm font-semibold text-black transition sm:flex-none sm:px-10"
+                            className="bg-brand hover:bg-brand-hover min-h-12 flex-1 rounded-full px-6 text-sm font-semibold text-white transition sm:flex-none sm:px-10"
                         >
                             Show results
                         </button>

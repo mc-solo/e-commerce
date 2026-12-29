@@ -1,9 +1,10 @@
 import { cn } from '@/lib/utils';
 
 /**
- * ET COM brand mark: orange #FF5E1F rounded square with black እ glyph.
- * Owner-supplied brand set (public/brand/logo-mark.svg), used where space
- * is tight: mobile header, collapsed sidebar, auth card/split layouts.
+ * ET COM brand mark: crimson #D90429 rounded square with white እ glyph.
+ * White on crimson is 5.25:1, black would be 4.0:1, so the glyph is
+ * white (issue #76). Owner-supplied brand set (public/brand/logo-mark.svg),
+ * used where space is tight: mobile header, collapsed sidebar, auth layouts.
  */
 export default function AppLogoIcon({ className }: { className?: string }) {
     return (

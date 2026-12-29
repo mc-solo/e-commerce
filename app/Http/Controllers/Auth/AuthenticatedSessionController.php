@@ -3,12 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\LoginRequest;
-use App\Support\AfterAuthRedirect;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Cookie;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,39 +17,10 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(Request $request): Response
     {
+        // Telegram is the only sign-in option (issue #76).
         return Inertia::render('auth/login', [
-            'canResetPassword' => Route::has('password.request'),
             'status' => $request->session()->get('status'),
         ]);
-    }
-
-    /**
-     * Handle an incoming authentication request.
-     */
-    public function store(LoginRequest $request): RedirectResponse
-    {
-        $request->authenticate();
-
-        $request->session()->regenerate();
-
-        $user = Auth::user();
-
-        if (! $user->hasVerifiedContact()) {
-            // Intended page stays in the session; OTP verification
-            // returns the user there afterwards.
-            return redirect()->route('otp.verify');
-        }
-
-        // The page the guest originally asked for wins. Staff
-        // without an intended page land on their dashboard,
-        // everyone else on the marketplace root.
-        $default = match (true) {
-            $user->isAdmin() => route('dashboard'),
-            $user->isModerator() => route('moderator-dashboard'),
-            default => route('home'),
-        };
-
-        return redirect()->to(AfterAuthRedirect::intendedOrHome($request, $default));
     }
 
     /**

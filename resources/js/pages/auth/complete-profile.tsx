@@ -91,7 +91,7 @@ export default function CompleteProfile({ name, email, phoneNumber, phoneVerifie
                                 disabled={processing}
                                 placeholder="you@example.com"
                             />
-                            <p className="text-muted-foreground text-sm">Optional. Helps with account recovery.</p>
+                            <p className="text-muted-foreground text-sm">Optional. For account notices. Sign-in stays with Telegram.</p>
                             <InputError message={errors.email} />
                         </div>
                     )}

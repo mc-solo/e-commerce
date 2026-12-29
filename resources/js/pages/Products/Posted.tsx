@@ -30,7 +30,7 @@ export default function Posted({ product }: { product: PostedProduct }) {
             <Head title="Listing published" />
             <AppSidebarHeader />
             <div className="mx-auto w-full max-w-xl px-4 py-12 text-center sm:px-6">
-                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand text-black">
+                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand text-white">
                     <Check className="h-8 w-8" />
                 </span>
                 <h1 className="mt-5 text-3xl font-bold tracking-tight">Your listing is live</h1>
@@ -59,7 +59,7 @@ export default function Posted({ product }: { product: PostedProduct }) {
                 <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                     <Link
                         href={product.url}
-                        className="bg-brand text-black hover:bg-brand-hover inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-semibold transition"
+                        className="bg-brand text-white hover:bg-brand-hover inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-semibold transition"
                     >
                         <Eye className="h-4 w-4" /> View listing
                     </Link>

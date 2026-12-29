@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 export function StaffPageHeader({ icon: Icon, title, subtitle }: { icon: LucideIcon; title: string; subtitle: string }) {
     return (
         <div className="flex items-center gap-3">
-            <span className="bg-brand flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-black">
+            <span className="bg-brand flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white">
                 <Icon className="h-5 w-5" />
             </span>
             <div>
@@ -28,7 +28,7 @@ export function StatCard({ label, value, hint }: { label: string; value: number 
 
 export function StatusBadge({ status }: { status: string }) {
     const styles: Record<string, string> = {
-        open: 'bg-brand text-black',
+        open: 'bg-brand text-white',
         reviewing: 'bg-amber-200 text-amber-950 dark:bg-amber-900 dark:text-amber-100',
         resolved: 'bg-green-200 text-green-950 dark:bg-green-900 dark:text-green-100',
         dismissed: 'bg-muted text-muted-foreground',
@@ -36,9 +36,9 @@ export function StatusBadge({ status }: { status: string }) {
         hidden: 'bg-amber-200 text-amber-950 dark:bg-amber-900 dark:text-amber-100',
         removed: 'bg-red-200 text-red-950 dark:bg-red-900 dark:text-red-100',
         sold: 'bg-neutral-900 text-white dark:bg-white dark:text-black',
-        featured: 'bg-brand text-black',
+        featured: 'bg-brand text-white',
         suspended: 'bg-red-200 text-red-950 dark:bg-red-900 dark:text-red-100',
-        admin: 'bg-brand text-black',
+        admin: 'bg-brand text-white',
         moderator: 'bg-amber-200 text-amber-950 dark:bg-amber-900 dark:text-amber-100',
         user: 'bg-muted text-muted-foreground',
     };
@@ -106,7 +106,7 @@ export function ReasonAction({
                     type="button"
                     disabled={reasonRequired && reason.trim() === ''}
                     onClick={submit}
-                    className="bg-brand hover:bg-brand-hover inline-flex min-h-9 items-center rounded-full px-4 py-1.5 text-xs font-semibold text-black transition disabled:opacity-50"
+                    className="bg-brand hover:bg-brand-hover inline-flex min-h-9 items-center rounded-full px-4 py-1.5 text-xs font-semibold text-white transition disabled:opacity-50"
                 >
                     Confirm {label.toLowerCase()}
                 </button>

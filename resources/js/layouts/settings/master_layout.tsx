@@ -17,11 +17,6 @@ const sidebarNavItems: NavItem[] = [
         href: '/settings/master-password',
         icon: null,
     },
-    {
-        name: 'Appearance',
-        href: '/settings/master-appearance',
-        icon: null,
-    },
 ];
 
 export default function MasterSettingsLayout({ children }: PropsWithChildren) {

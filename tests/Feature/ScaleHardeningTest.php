@@ -208,18 +208,6 @@ test('otp send endpoint returns 429 json when capped', function () {
         ->assertJsonStructure(['message']);
 });
 
-test('password reset emails are throttled per destination', function () {
-    $user = User::factory()->create();
-
-    for ($i = 0; $i < 3; $i++) {
-        $this->post('/forgot-password', ['email' => $user->email])
-            ->assertRedirect();
-    }
-
-    $this->post('/forgot-password', ['email' => $user->email])
-        ->assertStatus(429);
-});
-
 test('normal otp flow still works under the limits', function () {
     Mail::fake();
     $user = User::factory()->unverified()->create(['phone_verified_at' => null]);

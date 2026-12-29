@@ -1,5 +1,4 @@
 import AppLogo from '@/components/app-logo';
-import ThemeToggle from '@/components/theme-toggle';
 import { ArrowLeft } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import { type PropsWithChildren } from 'react';
@@ -14,8 +13,8 @@ export default function AuthSimpleLayout({ children, title, description }: Props
     return (
         <div className="bg-background relative flex min-h-svh flex-col items-center justify-center gap-6 p-6 pt-20 md:p-10 md:pt-20">
             <span aria-hidden="true" className="bg-brand absolute inset-x-0 top-0 h-1.5" />
-            {/* Browse as guest and the light/dark switch, visible
-                on mobile and desktop on every auth page. */}
+            {/* Browse as guest, visible on mobile and desktop on
+                every auth page. */}
             <div className="absolute inset-x-0 top-1.5 flex items-center justify-between px-4 pt-3 sm:px-6">
                 <Link
                     href={route('home')}
@@ -24,7 +23,6 @@ export default function AuthSimpleLayout({ children, title, description }: Props
                     <ArrowLeft className="h-4 w-4" />
                     Browse as guest
                 </Link>
-                <ThemeToggle />
             </div>
             <div className="w-full max-w-sm">
                 <div className="flex flex-col gap-8">

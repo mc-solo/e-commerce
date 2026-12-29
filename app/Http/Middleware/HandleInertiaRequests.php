@@ -100,7 +100,7 @@ class HandleInertiaRequests extends Middleware
     private function telegramProps(Request $request): array
     {
         $clientId = config('services.telegram.client_id');
-        $authRoutes = ['login', 'register', 'profile.complete', 'otp.verify'];
+        $authRoutes = ['login', 'profile.complete', 'otp.verify'];
 
         if (! filled($clientId) || ! $request->routeIs(...$authRoutes)) {
             return ['client_id' => filled($clientId) ? (int) $clientId : null, 'nonce' => null];

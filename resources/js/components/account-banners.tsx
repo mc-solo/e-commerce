@@ -20,7 +20,7 @@ export function AccountBanners() {
     return (
         <div className="space-y-2 px-4 pt-16 sm:px-6 md:pt-4">
             {user?.is_suspended && (
-                <div role="alert" className="bg-brand flex items-start gap-3 rounded-2xl px-4 py-3 text-black">
+                <div role="alert" className="bg-brand flex items-start gap-3 rounded-2xl px-4 py-3 text-white">
                     <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
                     <div className="text-sm">
                         <p className="font-semibold">Your account is suspended.</p>

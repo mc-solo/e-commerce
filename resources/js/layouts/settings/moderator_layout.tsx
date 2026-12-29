@@ -17,11 +17,6 @@ const sidebarNavItems: NavItem[] = [
         href: '/settings/password',
         icon: null,
     },
-    {
-        name: 'Appearance',
-        href: '/settings/moderator_appearance',
-        icon: null,
-    },
 ];
 
 export default function ModeratorSettingsLayout({ children }: PropsWithChildren) {

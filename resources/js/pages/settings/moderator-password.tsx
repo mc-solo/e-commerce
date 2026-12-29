@@ -18,7 +18,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Password() {
+export default function Password({ hasPassword = true }: { hasPassword?: boolean }) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
 
@@ -54,9 +54,17 @@ export default function Password() {
 
             <ModeratorSettingsLayout>
                 <div className="space-y-6">
-                    <HeadingSmall title="Update password" description="Ensure your account is using a long, random password to stay secure" />
+                    <HeadingSmall
+                        title={hasPassword ? 'Update password' : 'Set a password'}
+                        description={
+                            hasPassword
+                                ? 'Ensure your account is using a long, random password to stay secure'
+                                : 'Optional. Sign-in stays with Telegram. A password only confirms sensitive account changes.'
+                        }
+                    />
 
                     <form onSubmit={updatePassword} className="space-y-6">
+                        {hasPassword && (
                         <div className="grid gap-2">
                             <Label htmlFor="current_password">Current password</Label>
 
@@ -73,6 +81,7 @@ export default function Password() {
 
                             <InputError message={errors.current_password} />
                         </div>
+                        )}
 
                         <div className="grid gap-2">
                             <Label htmlFor="password">New password</Label>
@@ -117,7 +126,7 @@ export default function Password() {
                                 leave="transition ease-in-out"
                                 leaveTo="opacity-0"
                             >
-                                <p className="text-sm text-neutral-600">Saved</p>
+                                <p className="text-muted-foreground text-sm">Saved</p>
                             </Transition>
                         </div>
                     </form>

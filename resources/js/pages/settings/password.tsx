@@ -59,7 +59,7 @@ export default function Password({ hasPassword = true }: { hasPassword?: boolean
                         description={
                             hasPassword
                                 ? 'Ensure your account is using a long, random password to stay secure'
-                                : 'Optional. A password lets you also log in with your email.'
+                                : 'Optional. Sign-in stays with Telegram. A password only confirms sensitive account changes.'
                         }
                     />
 
@@ -127,7 +127,7 @@ export default function Password({ hasPassword = true }: { hasPassword?: boolean
                                 leave="transition ease-in-out"
                                 leaveTo="opacity-0"
                             >
-                                <p className="text-sm text-neutral-600">Saved</p>
+                                <p className="text-muted-foreground text-sm">Saved</p>
                             </Transition>
                         </div>
                     </form>

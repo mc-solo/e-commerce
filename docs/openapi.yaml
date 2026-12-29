@@ -5,7 +5,7 @@ info:
   description: |
     Marketplace API for ET COM (እጅ በእጅ). Public product browsing plus
     Sanctum token auth. Telegram login (OpenID Connect, verified phone)
-    is primary; mobile browser Telegram sign-in sits beside it; email plus one-time code is the fallback.
+    is the only sign-in; mobile browser Telegram sign-in sits beside it.
     Ethiopian phone numbers (09 Ethio Telecom, 07 Safaricom) are accepted
     in local or +251 format and stored normalized as +2519xxxxxxxx.
     Roles are admin, moderator and user (legacy master_admin is
@@ -157,99 +157,6 @@ paths:
                 $ref: '#/components/schemas/MobileAuthStatus'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-  /auth/register:
-    post:
-      summary: Register a new account
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RegisterRequest'
-      responses:
-        '201':
-          description: Account created, user is unverified until OTP verification
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthResponse'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-  /auth/identifier-check:
-    post:
-      summary: Check whether an email identifier has an account
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/IdentifierRequest'
-      responses:
-        '200':
-          description: Exists flag and masked destination
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      exists: { type: boolean }
-                      channel: { type: string, enum: [email] }
-                      masked_destination: { type: string, example: 'a•••@example.com' }
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-  /auth/otp/start:
-    post:
-      summary: Send an email OTP code (login or signup)
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/IdentifierRequest'
-      responses:
-        '200':
-          description: Code sent
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-  /auth/otp/login:
-    post:
-      summary: Passwordless email OTP login, or create account for a new email with password
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [identifier, code]
-              properties:
-                channel: { type: string, enum: [email], description: Optional, older clients only }
-                identifier: { type: string, format: email, example: 'abebe@example.com' }
-                code: { type: string, example: '123456' }
-                password: { type: string, description: Required only when creating a new account }
-      responses:
-        '200':
-          description: Logged in or account created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthResponse'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
   /auth/profile:
     patch:
       summary: Complete profile after minimal signup (name, email, phone)
@@ -277,27 +184,6 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '422':
           $ref: '#/components/responses/ValidationError'
-  /auth/login:
-    post:
-      summary: Log in with email or Ethiopian phone number
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LoginRequest'
-      responses:
-        '200':
-          description: Logged in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthResponse'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
   /auth/me:
     get:
       summary: Current authenticated user
@@ -1746,61 +1632,6 @@ components:
       properties:
         message:
           type: string
-    IdentifierRequest:
-      type: object
-      required: [identifier]
-      properties:
-        channel: { type: string, enum: [email], description: Optional, older clients only }
-        identifier: { type: string, format: email, example: 'abebe@example.com' }
-    RegisterRequest:
-      type: object
-      description: Minimal email signup (identifier, password) or legacy payload (name, email, phone_number, password, password_confirmation), email required
-      required: [password]
-      properties:
-        channel:
-          type: string
-          enum: [email]
-          description: Optional, older clients only
-        identifier:
-          type: string
-          format: email
-          example: 'abebe@example.com'
-        name:
-          type: string
-          nullable: true
-          example: Abebe Kebede
-        email:
-          type: string
-          format: email
-          nullable: true
-          example: abebe@example.com
-        phone_number:
-          type: string
-          description: Ethiopian mobile, 09/07 local or +251 format
-          example: '0912 345 678'
-        password:
-          type: string
-          format: password
-        password_confirmation:
-          type: string
-          format: password
-    LoginRequest:
-      type: object
-      required: [password]
-      description: Send login (email or phone), or email, or phone_number.
-      properties:
-        login:
-          type: string
-          example: '0912 345 678'
-        email:
-          type: string
-          format: email
-        phone_number:
-          type: string
-          example: '+251912345678'
-        password:
-          type: string
-          format: password
     AuthResponse:
       type: object
       properties:
