@@ -187,7 +187,7 @@ function Sidebar({
           className="fixed top-4 left-4 z-50 bg-sidebar text-sidebar-foreground p-2 rounded-md shadow-md hover:bg-sidebar-accent transition-colors"
           aria-label="Open menu"
         >
-          <PanelLeftIcon className="h-5 w-5" />
+          <PanelLeftIcon className="text-brand h-5 w-5" />
         </button>
 
         <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
@@ -281,7 +281,7 @@ function SidebarTrigger({
     >
       {/* One icon kind everywhere (issue #59): same PanelLeft as the
           mobile header trigger, collapsed and expanded. */}
-      <PanelLeftIcon className="h-5 w-5" />
+      <PanelLeftIcon className="text-brand h-5 w-5" />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   )

@@ -23,7 +23,7 @@ export default function AppLogo({ isCollapsed = false, className = 'h-10' }: App
 
     return (
         <span className="flex items-center">
-            <img src="/brand/logo-dark.svg" alt="ET COM እጅ በእጅ" draggable={false} className={`${className} w-auto select-none`} />
+            <img src="/brand/logo-dark.svg?v=crimson" alt="ET COM እጅ በእጅ" draggable={false} className={`${className} w-auto select-none`} />
         </span>
     );
 }
