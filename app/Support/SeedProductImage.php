@@ -80,7 +80,16 @@ class SeedProductImage
         try { $root = Storage::disk(ProductImage::disk())->path(''); } catch (Throwable) { $root = ''; }
         $cacheKey = ProductImage::disk().':'.$root.':'.$path;
         if (isset(self::$ensured[$cacheKey])) {
-            return self::$ensured[$cacheKey];
+            // The cache outlives a faked or cleared disk in tests;
+            // only trust it when the files are really there.
+            try {
+                $disk = Storage::disk(ProductImage::disk());
+                if ($disk->exists($path) && $disk->exists($thumbPath)) {
+                    return self::$ensured[$cacheKey];
+                }
+            } catch (Throwable) {
+                return self::$ensured[$cacheKey];
+            }
         }
 
         try {
