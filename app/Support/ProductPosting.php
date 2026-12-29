@@ -28,7 +28,8 @@ class ProductPosting
     {
         return [
             'title' => 'required|string|min:3|max:255',
-            'subcategory_id' => 'required|integer|exists:subcategories,id',
+            'subcategory_id' => 'nullable|integer|exists:subcategories,id',
+            'category_id' => 'nullable|integer|exists:categories,id',
             'brand' => 'nullable|string|max:255',
             'price' => 'required|numeric|min:0|max:999999999',
             'negotiable' => 'nullable|boolean',
@@ -49,7 +50,8 @@ class ProductPosting
     {
         return [
             'title' => 'required|string|min:3|max:255',
-            'subcategory_id' => 'required|integer|exists:subcategories,id',
+            'subcategory_id' => 'nullable|integer|exists:subcategories,id',
+            'category_id' => 'nullable|integer|exists:categories,id',
             'brand' => 'nullable|string|max:255',
             'price' => 'required|numeric|min:0|max:999999999',
             'negotiable' => 'nullable|boolean',
@@ -71,6 +73,20 @@ class ProductPosting
 
     private static function fields(array $validated): array
     {
+        // The app post flow picks a category only. When no
+        // subcategory is sent, post under the first
+        // subcategory of that category instead of failing
+        // validation on subcategory_id (issue #80).
+        if (empty($validated['subcategory_id'])) {
+            if (empty($validated['category_id'])) {
+                throw ValidationException::withMessages(['subcategory_id' => 'Choose a category for this listing.']);
+            }
+            $validated['subcategory_id'] = Subcategory::where('category_id', $validated['category_id'])
+                ->orderBy('id')->value('id');
+            if (! $validated['subcategory_id']) {
+                throw ValidationException::withMessages(['subcategory_id' => 'This category has no subcategory to post under yet. Pick another category.']);
+            }
+        }
         $subcategory = Subcategory::with('category')->find($validated['subcategory_id']);
         $categoryName = $subcategory?->category?->name;
         $isHouses = $categoryName === 'Houses';
