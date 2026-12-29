@@ -18,7 +18,7 @@ test('telegram is the only sign-in option on web and api', function () {
         ->assertRedirect('/login');
     $this->get('/forgot-password')->assertRedirect('/login');
     $this->get('/reset-password/some-token')->assertRedirect('/login');
-    $this->post('/forgot-password', ['email' => 'abebe@example.com'])->assertNotFound();
+    $this->post('/forgot-password', ['email' => 'abebe@example.com'])->assertRedirect('/login');
     $this->postJson('/auth/identifier-check', ['identifier' => 'abebe@example.com'])
         ->assertNotFound();
     $this->postJson('/api/v1/auth/register', ['identifier' => 'abebe@example.com', 'password' => 'password123'])
