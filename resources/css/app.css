@@ -98,7 +98,7 @@
     --popover-foreground: oklch(0.985 0 0);
     --brand: #d90429;
     --brand-hover: #b00320;
-    --brand-text: #e5384f;
+    --brand-text: #d90429;
     --primary: var(--brand);
     --primary-foreground: #ffffff;
     --secondary: oklch(0.269 0 0);

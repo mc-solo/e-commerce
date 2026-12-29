@@ -34,7 +34,7 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
             <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
                     <Link className="block w-full" href={isAdmin ? route('profile.master-edit') : isModerator ? route('profile.moderator-edit') : route('profile.edit')} as="button" prefetch onClick={cleanup}>
-                        <Settings className="mr-2" />
+                        <Settings className="text-brand mr-2" />
                         Settings
                     </Link>
                 </DropdownMenuItem>
@@ -42,7 +42,7 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
                 <Link className="block w-full" method="post" href={route('logout')} as="button" onClick={handleLogout}>
-                    <LogOut className="mr-2" />
+                    <LogOut className="text-brand mr-2" />
                     Log out
                 </Link>
             </DropdownMenuItem>

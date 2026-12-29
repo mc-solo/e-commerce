@@ -13,7 +13,7 @@ export function MobileSidebarTrigger({ onClick, className = '' }: MobileSidebarT
       className={`border-border bg-background text-foreground hover:bg-accent fixed top-3 left-4 z-[60] flex h-11 w-11 items-center justify-center rounded-full border transition-colors md:hidden ${className}`}
       aria-label="Open menu"
     >
-      <PanelLeft className="h-5 w-5" />
+      <PanelLeft className="text-brand h-5 w-5" />
     </button>
   );
 }
