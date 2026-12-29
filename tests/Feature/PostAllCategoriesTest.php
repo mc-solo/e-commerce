@@ -140,3 +140,27 @@ test('houses rent and sale subcategories set tenure without the chip', function 
         expect(Product::where('subcategory_id', $sub->id)->sole()->tenure)->toBe($tenure);
     }
 });
+
+test('posting with category only resolves a subcategory', function () {
+    $seller = seededCatalogSeller();
+
+    foreach (Category::with('subcategories')->get() as $category) {
+        $overrides = match ($category->name) {
+            'Houses' => ['tenure' => 'rent'],
+            'Automotives' => ['fuel_type' => 'petrol'],
+            default => [],
+        };
+        $payload = categoryPostPayload($category->subcategories->first(), $overrides);
+        unset($payload['subcategory_id']);
+        $payload['category_id'] = $category->id;
+        $payload['title'] = 'Category only '.$category->name;
+
+        $this->actingAs($seller)->post('/products', $payload)
+            ->assertSessionHasNoErrors();
+
+        $product = Product::where('title', 'Category only '.$category->name)->first();
+        expect($product)->not->toBeNull($category->name.' category-only posting created no product')
+            ->and($product->subcategory_id)->toBe($category->subcategories->first()->id)
+            ->and($product->category_id)->toBe($category->id);
+    }
+});
