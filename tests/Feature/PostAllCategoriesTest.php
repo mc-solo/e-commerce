@@ -144,7 +144,7 @@ test('houses rent and sale subcategories set tenure without the chip', function 
 test('posting with category only resolves a subcategory', function () {
     $seller = seededCatalogSeller();
 
-    foreach (Category::with('subcategories')->get() as $category) {
+    foreach (Category::with('subcategories.category')->get() as $category) {
         $overrides = match ($category->name) {
             'Houses' => ['tenure' => 'rent'],
             'Automotives' => ['fuel_type' => 'petrol'],
