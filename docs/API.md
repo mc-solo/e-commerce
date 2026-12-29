@@ -46,7 +46,8 @@ role was renamed to `admin` by migration; existing admins keep
 their access and the API always reports the role as `admin`.
 
 Every auth response that returns a user (register, login, Telegram,
-OTP login, `GET /auth/me`, `PATCH /auth/profile`) includes:
+mobile Telegram sign-in, OTP login, `GET /auth/me`,
+`PATCH /auth/profile`) includes:
 
 ```json
 {
@@ -153,6 +154,49 @@ phone number to an existing account, or creates a new account with
 the account; posting requires a verified phone. Telegram accounts
 have no password and no email until the user adds them.
 
+## Mobile Telegram sign-in
+
+The app signs in through the system browser, using the same
+Telegram flow as the web. The native Telegram SDK route needs
+BotFather native app registration plus a GitHub Packages token,
+so browser OIDC is the chosen route.
+
+1. The app generates a PKCE verifier (43 to 128 unreserved
+   characters, kept in the app only) and computes
+   `code_challenge = base64url(sha256(verifier))`.
+2. `POST /auth/{provider}/mobile/start` with `code_challenge`,
+   where provider is `telegram`. Response `201`:
+   `attempt_id`, `authorization_url` (on this domain) and
+   `expires_in: 600`. Rate limited like other auth endpoints.
+3. The app opens `authorization_url` in the system browser. The
+   server redirects to the provider; the provider returns to
+   the normal web callback, which finishes the attempt and
+   lands the browser on a plain done page with an Open ET COM
+   button (`etcom://auth/{provider}`). No code, token or
+   attempt id ever appears in that page or URL. A cancelled or
+   failed sign-in lands on a matching failed page.
+4. The app polls `POST /auth/{provider}/mobile/exchange` with
+   `attempt_id` and `code_verifier`, about every 2 seconds,
+   until a final status:
+   - `202` with `data.status: "pending"`: browser flow still
+     running, keep polling.
+   - `200`: same `data` shape as Telegram login (`user`,
+     `token`, `token_type`). The attempt is consumed; it can
+     never be exchanged again.
+   - `409` with `data.status: "consumed"`: already exchanged.
+   - `410` with `data.status: "expired"`: ten minutes passed,
+     start a new attempt.
+   - `422` with `data.status: "failed"`: cancelled or failed in
+     the browser, start a new attempt.
+   - `422` plain message: the verifier does not match the
+     challenge. Nothing is consumed.
+   - `404`: unknown attempt, or the provider does not match the
+     attempt.
+   - `429`: polling too fast. Poll about every 2 seconds.
+
+Suspended accounts can log in through every method, mobile
+included; write endpoints still block them.
+
 ## Email log in or sign up flow (fallback)
 
 1. `POST /auth/identifier-check` with `identifier` (email address).
@@ -200,6 +244,40 @@ Response `200`: same `data` shape as register (`user`, `token`,
 Telegram profile picture when set, refreshed on each login; a
 user-set avatar wins; `null` means show initials). Invalid, expired or
 wrong-audience tokens return 422. Rate limited.
+
+### POST /auth/{provider}/mobile/start
+
+Provider is `telegram`.
+
+```json
+{ "code_challenge": "<base64url-sha256-of-app-verifier>" }
+```
+
+Response `201`:
+
+```json
+{
+  "data": {
+    "attempt_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+    "authorization_url": "https://etcom.thephoneboss.net/auth/telegram/mobile/9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+    "expires_in": 600
+  }
+}
+```
+
+Open `authorization_url` in the system browser. An invalid
+challenge returns 422. Rate limited like other auth endpoints.
+
+### POST /auth/{provider}/mobile/exchange
+
+```json
+{ "attempt_id": "<attempt-id>", "code_verifier": "<app-verifier>" }
+```
+
+Poll about every 2 seconds. Responses: `202` pending, `200`
+with the Sanctum token shape (once only), `409` consumed,
+`410` expired, `422` failed or wrong verifier, `404` unknown
+attempt or provider mismatch. See Mobile social sign-in above.
 
 ### POST /auth/identifier-check
 
