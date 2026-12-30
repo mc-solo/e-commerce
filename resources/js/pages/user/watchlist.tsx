@@ -1,4 +1,5 @@
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Star, Trash2 } from 'lucide-react';
@@ -8,7 +9,6 @@ interface WatchlistProduct {
     title: string;
     url: string;
     price: number;
-    location: string | null;
     tenure: string | null;
     fuel_type: string | null;
     posted_at: string | null;
@@ -16,6 +16,19 @@ interface WatchlistProduct {
 }
 
 export default function Watchlist({ products }: { products: WatchlistProduct[] }) {
+    const { confirm } = useConfirmDialog();
+
+    const remove = async (p: WatchlistProduct) => {
+        const ok = await confirm({
+            title: 'Remove from watchlist?',
+            message: `"${p.title}" will be removed from your saved listings.`,
+            confirmLabel: 'Remove',
+            destructive: true,
+            icon: Trash2,
+        });
+        if (ok) router.post(`/products/${p.id}/watchlist`, {}, { preserveScroll: true });
+    };
+
     return (
         <AppLayout>
             <AppSidebarHeader />
@@ -40,16 +53,18 @@ export default function Watchlist({ products }: { products: WatchlistProduct[] }
                                     <img src={p.image_url || '/headPhones.jpg'} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />
                                     <span className="min-w-0">
                                         <span className="block truncate font-semibold">{p.title.length > 42 ? `${p.title.slice(0, 42).trimEnd()}…` : p.title}</span>
-                                        <span className="text-muted-foreground block text-sm">
-                                            {[p.location, p.tenure === 'rent' ? 'For rent' : p.tenure === 'sale' ? 'For sale' : null, p.fuel_type ? (p.fuel_type === 'ev' ? 'EV' : p.fuel_type) : null].filter(Boolean).join(' · ')}
-                                        </span>
+                                        {(p.tenure || p.fuel_type) && (
+                                            <span className="text-muted-foreground block text-sm">
+                                                {[p.tenure === 'rent' ? 'For rent' : p.tenure === 'sale' ? 'For sale' : null, p.fuel_type ? (p.fuel_type === 'ev' ? 'EV' : p.fuel_type) : null].filter(Boolean).join(' · ')}
+                                            </span>
+                                        )}
                                         <span className="text-brand-text block font-semibold tabular-nums">ETB {Number(p.price).toLocaleString('en-US')}</span>
                                     </span>
                                 </Link>
                                 <button
                                     type="button"
                                     aria-label={`Remove ${p.title} from watchlist`}
-                                    onClick={() => router.post(`/products/${p.id}/watchlist`, {}, { preserveScroll: true })}
+                                    onClick={() => void remove(p)}
                                     className="hover:bg-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition"
                                 >
                                     <Trash2 className="h-5 w-5" strokeWidth={1.75} />

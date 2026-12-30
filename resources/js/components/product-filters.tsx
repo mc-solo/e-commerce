@@ -10,7 +10,6 @@ export interface FilterState {
     location: string | null;
     min_price: number | null;
     max_price: number | null;
-    condition: string | null;
     sort: string;
     tenure: string | null;
     fuel_type: string | null;
@@ -25,7 +24,6 @@ export interface Facets {
         products_count: number;
         subcategories: Array<{ id: number; name: string }>;
     }>;
-    conditions: string[];
     sorts: string[];
     tenures?: string[];
     fuel_types?: string[];
@@ -38,7 +36,6 @@ export const EMPTY_FILTERS: FilterState = {
     location: null,
     min_price: null,
     max_price: null,
-    condition: null,
     sort: 'newest',
     tenure: null,
     fuel_type: null,
@@ -52,7 +49,6 @@ export function filterQuery(f: FilterState): Record<string, string | number> {
     if (f.location) out.location = f.location;
     if (f.min_price !== null) out.min_price = f.min_price;
     if (f.max_price !== null) out.max_price = f.max_price;
-    if (f.condition) out.condition = f.condition;
     if (f.sort && f.sort !== 'newest') out.sort = f.sort;
     if (f.tenure) out.tenure = f.tenure;
     if (f.fuel_type) out.fuel_type = f.fuel_type;
@@ -65,7 +61,6 @@ export function activeFilterCount(f: FilterState): number {
     if (f.subcategory_id) n++;
     if (f.location) n++;
     if (f.min_price !== null || f.max_price !== null) n++;
-    if (f.condition) n++;
     if (f.sort && f.sort !== 'newest') n++;
     if (f.tenure) n++;
     if (f.fuel_type) n++;

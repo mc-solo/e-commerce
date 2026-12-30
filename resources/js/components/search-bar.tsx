@@ -159,7 +159,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
             // Keep active filters when searching from the header.
             const params = new URLSearchParams(window.location.search);
             const kept: Record<string, string> = {};
-            for (const key of ['category_id', 'subcategory_id', 'location', 'min_price', 'max_price', 'condition', 'sort']) {
+            for (const key of ['category_id', 'subcategory_id', 'location', 'min_price', 'max_price', 'sort']) {
                 const v = params.get(key);
                 if (v) kept[key] = v;
             }
@@ -183,7 +183,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                 onNavigate?.();
                 const params = new URLSearchParams(window.location.search);
                 const kept: Record<string, string> = {};
-                for (const key of ['location', 'min_price', 'max_price', 'condition', 'sort']) {
+                for (const key of ['location', 'min_price', 'max_price', 'sort']) {
                     const v = params.get(key);
                     if (v) kept[key] = v;
                 }

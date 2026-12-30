@@ -49,7 +49,7 @@ export default function DeleteUser({ hasPassword = true }: { hasPassword?: boole
                     <DialogTrigger asChild>
                         <Button variant="destructive">Delete account</Button>
                     </DialogTrigger>
-                    <DialogContent>
+                    <DialogContent className="rounded-3xl border-neutral-800 bg-black text-white">
                         <DialogTitle>Are you sure you want to delete your account?</DialogTitle>
                         <DialogDescription>
                             Once your account is deleted, all of its resources and data will also be permanently deleted.{' '}

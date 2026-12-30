@@ -17,7 +17,6 @@ interface ArchivedListing {
     brand: string | null;
     price: string | number | null;
     negotiable: boolean;
-    condition: string | null;
     location: string | null;
     description: string | null;
     posted_at: string | null;
@@ -107,7 +106,7 @@ export default function ArchivedListings({ archived, q, can_view_contact }: Prop
                                     <td className="px-4 py-3">
                                         <p className="font-medium">{row.title}</p>
                                         <p className="text-muted-foreground text-xs">
-                                            {[row.brand, row.condition, row.public_id].filter(Boolean).join(' · ')}
+                                            {[row.brand, row.public_id].filter(Boolean).join(' · ')}
                                         </p>
                                     </td>
                                     <td className="px-4 py-3">

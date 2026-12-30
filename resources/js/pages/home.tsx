@@ -139,12 +139,12 @@ export default function Homepage({ products, pagination, search, filters = EMPTY
                                 />
                             </div>
                             <div className="mt-3 px-1 pb-2 text-center">
-                                {(product.brand || product.location) && (
+                                {product.brand && (
                                     <p className="text-muted-foreground line-clamp-1 text-[11px] font-semibold tracking-[0.14em] uppercase">
-                                        {[product.brand, product.location].filter(Boolean).join(' · ')}
+                                        {product.brand}
                                     </p>
                                 )}
-                                <p className="mt-1 line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight" title={product.title}>{product.title.length > 42 ? `${product.title.slice(0, 42).trimEnd()}…` : product.title}</p>
+                                <p className={`${product.brand ? 'mt-1 ' : ''}line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight`} title={product.title}>{product.title.length > 42 ? `${product.title.slice(0, 42).trimEnd()}…` : product.title}</p>
                                 <p className="text-brand-text mt-1.5 text-[15px] font-semibold tabular-nums">ETB {Number(product.price).toLocaleString('en-US')}</p>
                             </div>
                         </a>

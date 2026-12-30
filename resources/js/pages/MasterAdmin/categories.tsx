@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { StaffPageHeader, inputClass, labelClass } from '@/components/staff-ui';
 import MasterAppLayout from '@/layouts/master-app-layout';
 import { Head, router } from '@inertiajs/react';
@@ -44,6 +45,7 @@ function NameForm({ url, method, initial, label }: { url: string; method: 'post'
 
 /** Admin category and subcategory management. */
 export default function Categories({ categories }: { categories: CategoryRow[] }) {
+    const { confirm } = useConfirmDialog();
     return (
         <MasterAppLayout>
             <Head title="Categories" />
@@ -73,8 +75,16 @@ export default function Categories({ categories }: { categories: CategoryRow[] }
                                 </div>
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        if (confirm(`Delete category ${category.name} and its subcategories?`)) {
+                                    onClick={async () => {
+                                        if (
+                                            await confirm({
+                                                title: `Delete category ${category.name}?`,
+                                                message: 'Its subcategories will be deleted too. A category with listings cannot be deleted.',
+                                                confirmLabel: 'Delete',
+                                                destructive: true,
+                                                icon: Trash2,
+                                            })
+                                        ) {
                                             router.delete(`/admin/categories/${category.id}`, { preserveScroll: true });
                                         }
                                     }}
@@ -94,8 +104,15 @@ export default function Categories({ categories }: { categories: CategoryRow[] }
                                         <button
                                             type="button"
                                             aria-label={`Delete subcategory ${sub.name}`}
-                                            onClick={() => {
-                                                if (confirm(`Delete subcategory ${sub.name}?`)) {
+                                            onClick={async () => {
+                                                if (
+                                                    await confirm({
+                                                        title: `Delete subcategory ${sub.name}?`,
+                                                        confirmLabel: 'Delete',
+                                                        destructive: true,
+                                                        icon: Trash2,
+                                                    })
+                                                ) {
                                                     router.delete(`/admin/subcategories/${sub.id}`, { preserveScroll: true });
                                                 }
                                             }}

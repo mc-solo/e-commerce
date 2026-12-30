@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { compressPhoto, fileFromDataUrl, formatKb, MAX_PHOTOS } from '@/lib/compress-image';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
@@ -47,7 +48,6 @@ export interface PostInitial {
     price: string;
     negotiable: boolean;
     description: string;
-    condition: string;
     location: string;
     tenure: string;
     fuelType: string;
@@ -62,13 +62,9 @@ interface Props {
     productId?: number;
 }
 
-const STEPS = ['Photos', 'Details', 'Price and location', 'Review'];
+// Issue #88: Location first, then Photos, Details, Price, Review.
+const STEPS = ['Location', 'Photos', 'Details', 'Price', 'Review'];
 const DRAFT_KEY = 'etcom-post-draft-v1';
-const CONDITIONS = [
-    { value: 'new', label: 'New' },
-    { value: 'used', label: 'Used' },
-    { value: 'refurbished', label: 'Refurbished' },
-];
 
 const emptyInitial: PostInitial = {
     title: '',
@@ -78,7 +74,6 @@ const emptyInitial: PostInitial = {
     price: '',
     negotiable: false,
     description: '',
-    condition: 'used',
     location: 'Addis Ababa',
     tenure: '',
     fuelType: '',
@@ -107,6 +102,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [draftRestored, setDraftRestored] = useState(false);
     const [dragKey, setDragKey] = useState<string | null>(null);
+    const { confirm } = useConfirmDialog();
     const fileRef = useRef<HTMLInputElement>(null);
     const cameraRef = useRef<HTMLInputElement>(null);
     const restoredRef = useRef(false);
@@ -132,10 +128,19 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
             if (!raw) return;
             const draft = JSON.parse(raw);
             if (!draft.fields) return;
-            const meaningful = draft.fields.title || draft.fields.price || (draft.photos?.length ?? 0) > 0;
+            const meaningful =
+                draft.fields.title ||
+                draft.fields.price ||
+                draft.fields.categoryId ||
+                (draft.fields.location && draft.fields.location !== emptyInitial.location) ||
+                (draft.photos?.length ?? 0) > 0;
             if (!meaningful) return;
-            setFields({ ...emptyInitial, ...draft.fields });
-            setStep(Math.min(4, Math.max(1, draft.step ?? 1)));
+            const draftFields = { ...draft.fields };
+            delete draftFields.condition;
+            setFields({ ...emptyInitial, ...draftFields });
+            const oldStepMap: Record<number, number> = { 1: 2, 2: 3, 3: 4, 4: 5 };
+            const restoredStep = draft.v === 2 ? (draft.step ?? 1) : (oldStepMap[draft.step ?? 1] ?? 1);
+            setStep(Math.min(5, Math.max(1, restoredStep)));
             const saved: { dataUrl: string; name: string; sizeKb: number }[] = draft.photos ?? [];
             Promise.all(
                 saved.map(async (p, i) => ({
@@ -164,6 +169,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                 localStorage.setItem(
                     DRAFT_KEY,
                     JSON.stringify({
+                        v: 2,
                         fields,
                         step,
                         photos: photos
@@ -178,7 +184,15 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
         return () => clearTimeout(timer);
     }, [mode, fields, step, photos, processing]);
 
-    const discardDraft = () => {
+    const discardDraft = async () => {
+        const ok = await confirm({
+            title: 'Discard this draft?',
+            message: 'The photos and details you saved on this device will be cleared.',
+            confirmLabel: 'Discard draft',
+            destructive: true,
+            icon: Trash2,
+        });
+        if (!ok) return;
         localStorage.removeItem(DRAFT_KEY);
         setFields(emptyInitial);
         setPhotos([]);
@@ -243,17 +257,17 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
     // Sale subcategory already answers it.
     const needsFuel = categoryName === 'Automotives' && subcategoryName === 'Cars';
     const needsTenure = categoryName === 'Houses' && subcategoryName !== 'Rent' && subcategoryName !== 'Sale';
-    const showCondition = categoryName !== 'Services' && categoryName !== 'Jobs';
 
     const stepValid = (s: number): boolean => {
-        if (s === 1) return photos.length >= 1;
-        if (s === 2) return fields.title.trim().length >= 3 && fields.subcategoryId !== '' && (!needsTenure || fields.tenure !== '') && (!needsFuel || fields.fuelType !== '');
-        if (s === 3) return fields.price !== '' && Number(fields.price) >= 0 && fields.location !== '';
-        return stepValid(1) && stepValid(2) && stepValid(3);
+        if (s === 1) return fields.location !== '';
+        if (s === 2) return photos.length >= 1;
+        if (s === 3) return fields.title.trim().length >= 3 && fields.subcategoryId !== '' && (!needsTenure || fields.tenure !== '') && (!needsFuel || fields.fuelType !== '');
+        if (s === 4) return fields.price !== '' && Number(fields.price) >= 0;
+        return stepValid(1) && stepValid(2) && stepValid(3) && stepValid(4);
     };
 
     const publish = () => {
-        if (!stepValid(4) || processing) return;
+        if (!stepValid(5) || processing) return;
         const data = new FormData();
         data.append('title', fields.title.trim());
         data.append('subcategory_id', fields.subcategoryId);
@@ -261,7 +275,6 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
         data.append('price', fields.price);
         data.append('negotiable', fields.negotiable ? '1' : '0');
         data.append('description', fields.description.trim());
-        data.append('condition', fields.condition);
         data.append('location', fields.location);
         if (fields.tenure) data.append('tenure', fields.tenure);
         if (fields.fuelType) data.append('fuel_type', fields.fuelType);
@@ -293,10 +306,15 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
             },
             onError: (errs) => {
                 setErrors(errs as Record<string, string>);
+                // Jump to the step with the first error, location first.
+                const stepFor = (key: string): number => {
+                    if (key === 'location') return 1;
+                    if (key.startsWith('images')) return 2;
+                    if (['title', 'subcategory_id', 'category_id', 'brand', 'tenure', 'fuel_type', 'description'].includes(key)) return 3;
+                    return 4;
+                };
                 const keys = Object.keys(errs);
-                if (keys.some((k) => k.startsWith('images'))) setStep(1);
-                else if (keys.some((k) => ['title', 'subcategory_id', 'brand', 'condition', 'tenure', 'fuel_type'].includes(k))) setStep(2);
-                else setStep(3);
+                if (keys.length) setStep(Math.min(...keys.map(stepFor)));
             },
             onFinish: () => {
                 setProcessing(false);
@@ -318,12 +336,12 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                 {mode === 'create' ? 'Post an item' : 'Edit listing'}
             </h1>
             <p className="text-muted-foreground mt-1 text-sm">
-                Step {step} of 4, {STEPS[step - 1]}
+                Step {step} of 5, {STEPS[step - 1]}
                 {mode === 'create' ? '. Draft saves on this device as you go.' : '.'}
             </p>
 
             {/* Progress */}
-            <div className="mt-5 flex gap-1.5" aria-label={`Step ${step} of 4`}>
+            <div className="mt-5 flex gap-1.5" aria-label={`Step ${step} of 5`}>
                 {STEPS.map((label, i) => (
                     <button
                         key={label}
@@ -343,7 +361,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
             {draftRestored && mode === 'create' && (
                 <div className="bg-muted/60 mt-5 flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm">
                     <span>Draft restored from this device.</span>
-                    <button type="button" onClick={discardDraft} className="font-semibold underline underline-offset-2">
+                    <button type="button" onClick={() => void discardDraft()} className="font-semibold underline underline-offset-2">
                         Start over
                     </button>
                 </div>
@@ -357,8 +375,32 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                 </div>
             )}
 
-            {/* Step 1: Photos */}
+            {/* Step 1: Location */}
             {step === 1 && (
+                <section className="mt-8">
+                    <h2 className="text-xl font-semibold">Where is the item?</h2>
+                    <p className="text-muted-foreground mt-1 text-sm">
+                        Pick the city where buyers will meet you. This helps nearby buyers find your listing first.
+                    </p>
+                    <label className="mt-5 block">
+                        <span className="text-sm font-medium">Location</span>
+                        <span className="relative mt-2 block">
+                            <MapPin className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2" />
+                            <select value={fields.location} onChange={(e) => set('location', e.target.value)} className={`${inputCls} pl-12`}>
+                                {cities.map((city) => (
+                                    <option key={city} value={city}>
+                                        {city}
+                                    </option>
+                                ))}
+                            </select>
+                        </span>
+                        {errors.location && <span className="text-destructive mt-1 block text-sm">{errors.location}</span>}
+                    </label>
+                </section>
+            )}
+
+            {/* Step 2: Photos */}
+            {step === 2 && (
                 <section className="mt-8">
                     <h2 className="text-xl font-semibold">Add photos</h2>
                     <p className="text-muted-foreground mt-1 text-sm">
@@ -528,8 +570,8 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                 </section>
             )}
 
-            {/* Step 2: Details */}
-            {step === 2 && (
+            {/* Step 3: Details */}
+            {step === 3 && (
                 <section className="mt-8 space-y-8">
                     <div>
                         <h2 className="text-xl font-semibold">What are you selling?</h2>
@@ -619,25 +661,6 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         </div>
                     )}
 
-                    {showCondition && (
-                    <div>
-                        <p className="text-sm font-medium">Condition</p>
-                        <div className="bg-muted mt-3 grid grid-cols-3 rounded-full p-1">
-                            {CONDITIONS.map((c) => (
-                                <button
-                                    key={c.value}
-                                    type="button"
-                                    onClick={() => set('condition', c.value)}
-                                    className={`rounded-full px-3 py-2.5 text-sm font-medium transition ${
-                                        fields.condition === c.value ? 'bg-background shadow-sm' : 'text-muted-foreground'
-                                    }`}
-                                >
-                                    {c.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                    )}
 
                     <label className="block">
                         <span className="text-sm font-medium">
@@ -652,14 +675,32 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         />
                         {errors.brand && <span className="text-destructive mt-1 block text-sm">{errors.brand}</span>}
                     </label>
+
+                    <label className="block">
+                        <span className="text-sm font-medium">
+                            Description <span className="text-muted-foreground font-normal">(optional)</span>
+                        </span>
+                        <textarea
+                            value={fields.description}
+                            onChange={(e) => set('description', e.target.value)}
+                            rows={6}
+                            maxLength={5000}
+                            placeholder={'How long have you used it?\nAny defects or missing parts?\nWhat is included in the box?\nWhy are you selling?'}
+                            className={`${inputCls} mt-2 resize-y`}
+                        />
+                        <span className="text-muted-foreground mt-1.5 block text-sm">
+                            Honest details about defects build trust and reduce wasted calls.
+                        </span>
+                        {errors.description && <span className="text-destructive mt-1 block text-sm">{errors.description}</span>}
+                    </label>
                 </section>
             )}
 
-            {/* Step 3: Price and location */}
-            {step === 3 && (
+            {/* Step 4: Price */}
+            {step === 4 && (
                 <section className="mt-8 space-y-8">
                     <div>
-                        <h2 className="text-xl font-semibold">Price and location</h2>
+                        <h2 className="text-xl font-semibold">Price</h2>
                         <label className="mt-5 block">
                             <span className="text-sm font-medium">Price</span>
                             <span className="relative mt-2 block">
@@ -697,40 +738,12 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         </button>
                     </div>
 
-                    <label className="block">
-                        <span className="text-sm font-medium">Location</span>
-                        <select value={fields.location} onChange={(e) => set('location', e.target.value)} className={`${inputCls} mt-2`}>
-                            {cities.map((city) => (
-                                <option key={city} value={city}>
-                                    {city}
-                                </option>
-                            ))}
-                        </select>
-                        {errors.location && <span className="text-destructive mt-1 block text-sm">{errors.location}</span>}
-                    </label>
 
-                    <label className="block">
-                        <span className="text-sm font-medium">
-                            Description <span className="text-muted-foreground font-normal">(optional)</span>
-                        </span>
-                        <textarea
-                            value={fields.description}
-                            onChange={(e) => set('description', e.target.value)}
-                            rows={6}
-                            maxLength={5000}
-                            placeholder={'How long have you used it?\nAny defects or missing parts?\nWhat is included in the box?\nWhy are you selling?'}
-                            className={`${inputCls} mt-2 resize-y`}
-                        />
-                        <span className="text-muted-foreground mt-1.5 block text-sm">
-                            Honest details about defects build trust and reduce wasted calls.
-                        </span>
-                        {errors.description && <span className="text-destructive mt-1 block text-sm">{errors.description}</span>}
-                    </label>
                 </section>
             )}
 
-            {/* Step 4: Review */}
-            {step === 4 && (
+            {/* Step 5: Review */}
+            {step === 5 && (
                 <section className="mt-8">
                     <h2 className="text-xl font-semibold">Review your listing</h2>
                     <p className="text-muted-foreground mt-1 text-sm">This is how buyers will see it.</p>
@@ -753,17 +766,16 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         {/* Detail summary */}
                         <dl className="divide-border divide-y rounded-2xl border">
                             {[
-                                ['Photos', `${photos.length} photo${photos.length === 1 ? '' : 's'}${totalKb ? `, ${formatKb(totalKb)} upload` : ''}`, 1],
-                                ['Title', fields.title, 2],
+                                ['Location', fields.location, 1],
+                                ['Photos', `${photos.length} photo${photos.length === 1 ? '' : 's'}${totalKb ? `, ${formatKb(totalKb)} upload` : ''}`, 2],
+                                ['Title', fields.title, 3],
                                 [
                                     'Category',
                                     [categoryName && cap(categoryName), subcategoryName && cap(subcategoryName)].filter(Boolean).join(', '),
-                                    2,
+                                    3,
                                 ],
-                                ['Condition', CONDITIONS.find((c) => c.value === fields.condition)?.label ?? '', 2],
-                                ...(fields.brand ? [['Brand', fields.brand, 2] as [string, string, number]] : []),
-                                ['Price', `${formatPrice(fields.price)}, ${fields.negotiable ? 'negotiable' : 'fixed'}`, 3],
-                                ['Location', fields.location, 3],
+                                ...(fields.brand ? [['Brand', fields.brand, 3] as [string, string, number]] : []),
+                                ['Price', `${formatPrice(fields.price)}, ${fields.negotiable ? 'negotiable' : 'fixed'}`, 4],
                                 ...(fields.description ? [['Description', fields.description, 3] as [string, string, number]] : []),
                             ].map(([label, value, target]) => (
                                 <div key={label as string} className="flex items-start justify-between gap-4 px-4 py-3">
@@ -818,10 +830,10 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                     >
                         <ArrowLeft className="h-4 w-4" /> Back
                     </button>
-                    {step < 4 ? (
+                    {step < 5 ? (
                         <button
                             type="button"
-                            onClick={() => setStep((s) => Math.min(4, s + 1))}
+                            onClick={() => setStep((s) => Math.min(5, s + 1))}
                             disabled={!stepValid(step) || busy}
                             className="bg-brand text-white hover:bg-brand-hover inline-flex items-center gap-1.5 rounded-full px-7 py-3 font-semibold transition disabled:opacity-40"
                         >
@@ -831,7 +843,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         <button
                             type="button"
                             onClick={publish}
-                            disabled={!stepValid(4) || processing}
+                            disabled={!stepValid(5) || processing}
                             className="bg-brand text-white hover:bg-brand-hover inline-flex items-center gap-2 rounded-full px-7 py-3 font-semibold transition disabled:opacity-40"
                         >
                             {processing ? (

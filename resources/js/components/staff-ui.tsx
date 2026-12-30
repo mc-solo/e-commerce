@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { router } from '@inertiajs/react';
 import { type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -71,9 +72,20 @@ export function ReasonAction({
 }) {
     const [reason, setReason] = useState('');
     const [open, setOpen] = useState(false);
+    const { confirm } = useConfirmDialog();
 
-    const submit = () => {
-        if (confirmText && !confirm(confirmText)) return;
+    const submit = async () => {
+        if (
+            confirmText &&
+            !(await confirm({
+                title: `${label}?`,
+                message: confirmText,
+                confirmLabel: label,
+                destructive: danger,
+            }))
+        ) {
+            return;
+        }
         router[method](url, { reason }, { preserveScroll: true, onSuccess: () => setOpen(false) });
     };
 
@@ -105,7 +117,7 @@ export function ReasonAction({
                 <button
                     type="button"
                     disabled={reasonRequired && reason.trim() === ''}
-                    onClick={submit}
+                    onClick={() => void submit()}
                     className="bg-brand hover:bg-brand-hover inline-flex min-h-9 items-center rounded-full px-4 py-1.5 text-xs font-semibold text-white transition disabled:opacity-50"
                 >
                     Confirm {label.toLowerCase()}

@@ -1,8 +1,9 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { StaffPageHeader, StatusBadge, inputClass, labelClass } from '@/components/staff-ui';
 import MasterAppLayout from '@/layouts/master-app-layout';
 import { type HomePageProps } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Search, Users } from 'lucide-react';
+import { Search, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
 
 /**
@@ -13,6 +14,7 @@ import { useState } from 'react';
  */
 export default function UsersIndex({ users, q = '' }: HomePageProps) {
     const [search, setSearch] = useState(q);
+    const { confirm } = useConfirmDialog();
     const form = useForm({
         name: '',
         email: '',
@@ -106,8 +108,16 @@ export default function UsersIndex({ users, q = '' }: HomePageProps) {
                                             {!user.deleted_at && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        if (confirm('Delete this user? The account can be restored later.')) {
+                                                    onClick={async () => {
+                                                        if (
+                                                            await confirm({
+                                                                title: 'Delete this user?',
+                                                                message: 'The account can be restored later.',
+                                                                confirmLabel: 'Delete',
+                                                                destructive: true,
+                                                                icon: Trash2,
+                                                            })
+                                                        ) {
                                                             router.delete(`/users/${user.id}`, { preserveScroll: true });
                                                         }
                                                     }}
@@ -127,8 +137,16 @@ export default function UsersIndex({ users, q = '' }: HomePageProps) {
                                             )}
                                             <button
                                                 type="button"
-                                                onClick={() => {
-                                                    if (confirm('Permanently delete this user? This cannot be undone.')) {
+                                                onClick={async () => {
+                                                    if (
+                                                        await confirm({
+                                                            title: 'Permanently delete this user?',
+                                                            message: 'This cannot be undone.',
+                                                            confirmLabel: 'Delete forever',
+                                                            destructive: true,
+                                                            icon: Trash2,
+                                                        })
+                                                    ) {
                                                         router.delete(`/users/${user.id}/force`, { preserveScroll: true });
                                                     }
                                                 }}
