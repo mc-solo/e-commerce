@@ -1,7 +1,7 @@
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
-import { Heart, Trash2 } from 'lucide-react';
+import { Star, Trash2 } from 'lucide-react';
 
 interface WatchlistProduct {
     id: number;
@@ -25,9 +25,9 @@ export default function Watchlist({ products }: { products: WatchlistProduct[] }
                 <p className="text-muted-foreground mt-1 text-sm">Listings you saved from their detail page.</p>
                 {products.length === 0 ? (
                     <div className="py-16 text-center">
-                        <Heart className="text-muted-foreground mx-auto h-10 w-10" strokeWidth={1.5} />
+                        <Star className="text-muted-foreground mx-auto h-10 w-10" strokeWidth={1.5} />
                         <p className="mt-4 text-lg font-semibold">Nothing saved yet</p>
-                        <p className="text-muted-foreground mt-1 text-sm">Open a listing and tap the heart to save it here.</p>
+                        <p className="text-muted-foreground mt-1 text-sm">Open a listing and tap the star to save it here.</p>
                         <Link href="/" className="bg-brand hover:bg-brand-hover mt-5 inline-flex min-h-11 items-center rounded-full px-6 text-sm font-semibold text-white transition">
                             Browse latest posts
                         </Link>

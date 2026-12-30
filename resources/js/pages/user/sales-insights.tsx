@@ -2,7 +2,7 @@ import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { StatCard, StatusBadge } from '@/components/staff-ui';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
-import { CheckCircle2, Heart, Pencil, Trash2 } from 'lucide-react';
+import { CheckCircle2, Star, Pencil, Trash2 } from 'lucide-react';
 
 interface OwnListing {
     id: number;
@@ -119,7 +119,7 @@ export default function SalesInsights({ item_data, metrics, auth }: Props) {
                                             <p className="text-muted-foreground mt-1 text-sm">Moderation reason: {item.moderation_reason}</p>
                                         )}
                                         <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-sm">
-                                            <Heart className="h-4 w-4" /> {item.watchlist_saves} watchlist save{item.watchlist_saves === 1 ? '' : 's'}
+                                            <Star className="h-4 w-4" /> {item.watchlist_saves} watchlist save{item.watchlist_saves === 1 ? '' : 's'}
                                         </p>
                                     </div>
                                     <div className="flex flex-wrap gap-2">

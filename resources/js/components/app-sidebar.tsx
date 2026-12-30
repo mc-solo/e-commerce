@@ -18,7 +18,7 @@ import { goBrowse } from '@/lib/browse';
 import { type NavItem } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import * as LucideIcons from 'lucide-react';
-import { Archive, BookOpen, Briefcase, Car, ChartNoAxesCombined, FolderTree, Heart, Home, LayoutGrid, ScrollText, ShieldAlert, Shirt, SlidersHorizontal, Smartphone, Sofa, Sparkles, Users, Wrench } from 'lucide-react';
+import { Archive, BookOpen, Briefcase, Car, ChartNoAxesCombined, FolderTree, Star, Home, LayoutGrid, ScrollText, ShieldAlert, Shirt, SlidersHorizontal, Smartphone, Sofa, Sparkles, Users, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import AppLogo from './app-logo';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -27,7 +27,7 @@ const footerNavItems: NavItem[] = [
     {
         name: 'Watchlist',
         href: '/user/watchlist',
-        icon: Heart,
+        icon: Star,
     },
     {
         name: 'Sales Insights',
