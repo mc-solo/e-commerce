@@ -97,7 +97,6 @@ class ProductController extends Controller
                 'negotiable' => (bool) $product->negotiable,
                 'brand' => $product->brand,
                 'location' => $product->location,
-                'condition' => $product->condition,
                 'tenure' => $product->tenure,
                 'fuel_type' => $product->fuel_type,
                 'category' => $product->subcategory?->category ? [
@@ -218,7 +217,6 @@ class ProductController extends Controller
                 'price' => (float) $product->price,
                 'negotiable' => (bool) $product->negotiable,
                 'description' => $product->description,
-                'condition' => $product->condition ?? 'used',
                 'tenure' => $product->tenure,
                 'fuel_type' => $product->fuel_type,
                 'location' => $product->location,

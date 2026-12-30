@@ -12,7 +12,7 @@ class WatchlistController extends Controller {
             ->orderByPivot('created_at', 'desc')->get()
             ->map(fn ($p) => [
                 'id' => $p->id, 'title' => $p->title, 'slug' => $p->slug, 'url' => $p->url,
-                'price' => (float) $p->price, 'location' => $p->location, 'condition' => $p->condition,
+                'price' => (float) $p->price,
                 'tenure' => $p->tenure, 'fuel_type' => $p->fuel_type,
                 'posted_at' => $p->created_at?->toIso8601String(),
                 'image_url' => $p->image_url,

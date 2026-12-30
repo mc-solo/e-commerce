@@ -15,7 +15,7 @@ class HomeController extends Controller
         // dropped, the page still loads. API validates strictly.
         $filters = ProductFilters::fromRequestLenient($request->only([
             'q', 'category_id', 'subcategory_id', 'location',
-            'min_price', 'max_price', 'condition', 'sort', 'tenure', 'fuel_type',
+            'min_price', 'max_price', 'sort', 'tenure', 'fuel_type',
         ]));
         $page = max(1, (int) $request->input('page', 1));
 
@@ -23,7 +23,7 @@ class HomeController extends Controller
             $filters->cacheKey('home', $page, 30),
             120,
             fn () => $filters->paginate(30, $page,
-                ['id', 'user_id', 'title', 'slug', 'public_id', 'brand', 'price', 'location', 'condition', 'tenure', 'fuel_type', 'category_id', 'subcategory_id', 'created_at', 'expires_at', 'sold_at', 'is_featured', 'moderation_status'],
+                ['id', 'user_id', 'title', 'slug', 'public_id', 'brand', 'price', 'location', 'tenure', 'fuel_type', 'category_id', 'subcategory_id', 'created_at', 'expires_at', 'sold_at', 'is_featured', 'moderation_status'],
                 ['images:id,product_id,path,thumb_path,is_primary,position'])
         );
 
@@ -43,7 +43,6 @@ class HomeController extends Controller
                 'location' => $filters->location,
                 'min_price' => $filters->minPrice,
                 'max_price' => $filters->maxPrice,
-                'condition' => $filters->condition,
                 'sort' => $filters->sort,
                 'tenure' => $filters->tenure,
                 'fuel_type' => $filters->fuelType,

@@ -202,7 +202,6 @@ class Product extends Model
             'category_id' => $this->category_id ? (int) $this->category_id : null,
             'category_name' => $this->category_name ?? $this->category?->name,
             'location' => $this->location,
-            'condition' => $this->condition,
             'tenure' => $this->tenure,
             'fuel_type' => $this->fuel_type,
             'subcategory_id' => $this->subcategory_id ? (int) $this->subcategory_id : null,

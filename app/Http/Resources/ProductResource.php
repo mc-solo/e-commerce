@@ -27,7 +27,9 @@ class ProductResource extends JsonResource
             'currency' => 'ETB',
             'negotiable' => (bool) $this->negotiable,
             'location' => $this->location,
-            'condition' => $this->condition,
+            // Deprecated (issue #88): kept as null so old app builds
+            // that read the field keep working. Do not display it.
+            'condition' => null,
             'tenure' => $this->tenure,
             'fuel_type' => $this->fuel_type,
             'category_id' => $this->category_id,

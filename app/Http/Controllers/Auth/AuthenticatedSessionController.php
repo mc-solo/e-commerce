@@ -20,6 +20,10 @@ class AuthenticatedSessionController extends Controller
         // Telegram is the only sign-in option (issue #76).
         return Inertia::render('auth/login', [
             'status' => $request->session()->get('status'),
+            // Google sign-in is configured later (issue #88). The
+            // button shows below Telegram and only opens a coming
+            // soon notice until this flips to a real OAuth flow.
+            'google_coming_soon' => true,
         ]);
     }
 
@@ -44,7 +48,12 @@ class AuthenticatedSessionController extends Controller
         // Redirect with cookie clearing
         // Logout lands on the marketplace root, where anyone can
         // keep browsing as a guest.
+        // Flash after invalidate so the message survives into the
+        // fresh guest session and the home page can show the
+        // success toast (issue #88). Only on success: this is the
+        // only path out of destroy().
         return redirect()->route('home')
+            ->with('success', 'Successfully logged out')
             ->withCookies([$cookie, $rememberCookie])
             ->withHeaders([
                 'Cache-Control' => 'no-cache, no-store, max-age=0, must-revalidate',

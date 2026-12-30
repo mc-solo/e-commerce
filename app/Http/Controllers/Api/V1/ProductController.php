@@ -16,8 +16,8 @@ class ProductController extends Controller
      * Public product list. Same shared filters as the web home grid.
      * Query: q, category_id (whole category, all subcategories),
      * subcategory_id, location, min_price, max_price,
-     * condition (new|used|refurbished),
      * sort (newest|price_asc|price_desc), page, per_page (max 50).
+     * A condition param from an old client is ignored (issue #88).
      */
     public function index(Request $request): JsonResponse
     {
@@ -35,7 +35,7 @@ class ProductController extends Controller
             $filters->cacheKey('api.products', $page, $perPage),
             120,
             fn () => $filters->paginate($perPage, $page,
-                ['id', 'user_id', 'title', 'slug', 'public_id', 'brand', 'price', 'negotiable', 'location', 'condition', 'tenure', 'fuel_type', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at', 'expires_at', 'sold_at', 'is_featured', 'moderation_status', 'views_count'],
+                ['id', 'user_id', 'title', 'slug', 'public_id', 'brand', 'price', 'negotiable', 'location', 'tenure', 'fuel_type', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at', 'expires_at', 'sold_at', 'is_featured', 'moderation_status', 'views_count'],
                 ['images:id,product_id,path,thumb_path,medium_path,is_primary,position', 'subcategory:id,category_id,name,slug', 'subcategory.category:id,name,slug'])
         );
 

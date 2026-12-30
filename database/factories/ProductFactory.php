@@ -48,7 +48,8 @@ class ProductFactory extends Factory
 
         return [
             'user_id' => User::factory(),
-            'condition' => $this->faker->randomElement(['new', 'new', 'used', 'used', 'refurbished']),
+            // Condition was removed (issue #88); column stays nullable.
+            'condition' => null,
             'location' => $this->faker->randomElement(\App\Support\EthiopianCities::CITIES),
             'title' => $this->faker->randomElement($titles),
             'subcategory_id' => $this->faker->randomElement($categories),

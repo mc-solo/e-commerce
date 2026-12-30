@@ -20,10 +20,9 @@ function filterFixture(): array
         'user_id' => $user->id,
         'is_active' => true,
         'location' => 'Addis Ababa',
-        'condition' => 'new',
     ], $attrs));
 
-    $phone = $make(['title' => 'Galaxy Phone', 'category_id' => $electronics->id, 'subcategory_id' => $phones->id, 'price' => 5000, 'condition' => 'used']);
+    $phone = $make(['title' => 'Galaxy Phone', 'category_id' => $electronics->id, 'subcategory_id' => $phones->id, 'price' => 5000]);
     $tablet = $make(['title' => 'Galaxy Tablet', 'category_id' => $electronics->id, 'subcategory_id' => $tablets->id, 'price' => 15000, 'location' => 'Hawassa']);
     $shoe = $make(['title' => 'Running Shoes', 'category_id' => $fashion->id, 'subcategory_id' => $shoes->id, 'price' => 2000]);
 
@@ -52,12 +51,15 @@ test('subcategory filter narrows within the category', function () {
     expect(apiTitles($response))->toBe(['Galaxy Phone']);
 });
 
-test('api filters by price location and condition', function () {
+test('api filters by price and location, condition param is ignored', function () {
     filterFixture();
 
     expect(apiTitles($this->getJson('/api/v1/products?min_price=4000&max_price=10000')->assertOk()))->toBe(['Galaxy Phone']);
     expect(apiTitles($this->getJson('/api/v1/products?location=Hawassa')->assertOk()))->toBe(['Galaxy Tablet']);
-    expect(apiTitles($this->getJson('/api/v1/products?condition=used')->assertOk()))->toBe(['Galaxy Phone']);
+    // Issue #88: condition was removed. An old client still sending
+    // it gets the unfiltered list, never an error.
+    expect(apiTitles($this->getJson('/api/v1/products?condition=used')->assertOk()))
+        ->toContain('Galaxy Phone', 'Galaxy Tablet', 'Running Shoes');
 });
 
 test('api sorts by price both ways', function () {
@@ -69,11 +71,11 @@ test('api sorts by price both ways', function () {
         ->toBe(['Galaxy Tablet', 'Galaxy Phone', 'Running Shoes']);
 });
 
-test('api rejects invalid sort and condition with 422', function () {
+test('api rejects invalid sort with 422 and ignores condition', function () {
     filterFixture();
 
     $this->getJson('/api/v1/products?sort=cheapest')->assertStatus(422);
-    $this->getJson('/api/v1/products?condition=broken')->assertStatus(422);
+    $this->getJson('/api/v1/products?condition=broken')->assertOk();
 });
 
 test('web home filters and invalid values are dropped not fatal', function () {
@@ -84,8 +86,10 @@ test('web home filters and invalid values are dropped not fatal', function () {
         ->assertInertia(fn ($page) => $page->component('home')
             ->where('pagination.total', 2)
             ->where('filters.category_id', $f['electronics']->id)
+            ->missing('filters.condition')
             ->has('facets.locations')
-            ->has('facets.categories'));
+            ->has('facets.categories')
+            ->missing('facets.conditions'));
 
     $this->get('/?sort=cheapest&condition=broken')->assertOk();
 });
@@ -106,10 +110,11 @@ test('facets endpoint returns locations and category counts', function () {
     $response = $this->getJson('/api/v1/products/facets')->assertOk();
 
     expect($response->json('data.locations'))->toContain('Addis Ababa', 'Hawassa')
-        ->and(collect($response->json('data.categories'))->firstWhere('id', $f['electronics']->id)['products_count'])->toBe(2);
+        ->and(collect($response->json('data.categories'))->firstWhere('id', $f['electronics']->id)['products_count'])->toBe(2)
+        ->and($response->json('data'))->not->toHaveKey('conditions');
 });
 
-test('condition is saved when posting a listing', function () {
+test('condition sent by an old client is ignored when posting a listing', function () {
     Storage::fake('public');
     $f = filterFixture();
     $f['user']->forceFill(['email_verified_at' => now(), 'phone_verified_at' => now(), 'name' => 'Seller'])->save();
@@ -126,7 +131,7 @@ test('condition is saved when posting a listing', function () {
         'images' => [UploadedFile::fake()->image('laptop.jpg')],
     ])->assertRedirect();
 
-    expect(Product::where('title', 'Used Laptop')->value('condition'))->toBe('used');
+    expect(Product::where('title', 'Used Laptop')->value('condition'))->toBeNull();
 });
 
 test('detail and list caches invalidate after update', function () {

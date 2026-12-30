@@ -34,7 +34,10 @@ class ProductPosting
             'price' => 'required|numeric|min:0|max:999999999',
             'negotiable' => 'nullable|boolean',
             'description' => 'nullable|string|max:5000',
-            'condition' => 'required|in:new,used,refurbished',
+            // Deprecated (issue #88): condition is no longer collected.
+            // Old clients may still send it; it is accepted and ignored,
+            // and listings always store null.
+            'condition' => 'nullable',
             'location' => 'required|string|max:255',
             'images' => 'required|array|min:1|max:'.self::MAX_IMAGES,
             'images.*' => 'image|max:'.self::MAX_IMAGE_KB,
@@ -56,7 +59,8 @@ class ProductPosting
             'price' => 'required|numeric|min:0|max:999999999',
             'negotiable' => 'nullable|boolean',
             'description' => 'nullable|string|max:5000',
-            'condition' => 'required|in:new,used,refurbished',
+            // Deprecated (issue #88): accepted from old clients, ignored.
+            'condition' => 'nullable',
             'location' => 'required|string|max:255',
             'images' => 'nullable|array|max:'.self::MAX_IMAGES,
             'images.*' => 'image|max:'.self::MAX_IMAGE_KB,
@@ -116,7 +120,9 @@ class ProductPosting
             'price' => $validated['price'],
             'negotiable' => (bool) ($validated['negotiable'] ?? false),
             'description' => filled($validated['description'] ?? null) ? trim($validated['description']) : null,
-            'condition' => $validated['condition'],
+            // Condition was removed from the product (issue #88).
+            // Always store null, even if an old client sent a value.
+            'condition' => null,
             'tenure' => $isHouses ? $validated['tenure'] : null,
             'fuel_type' => $isCars ? $validated['fuel_type'] : null,
             'location' => trim($validated['location']),
