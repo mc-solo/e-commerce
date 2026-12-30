@@ -12,7 +12,6 @@ interface EditProduct {
     price: number;
     negotiable: boolean;
     description: string | null;
-    condition: string;
     location: string;
     tenure: string | null;
     fuel_type: string | null;
@@ -38,7 +37,6 @@ export default function EditForm({ product, cities, can_post }: { product: EditP
                     price: String(product.price),
                     negotiable: product.negotiable,
                     description: product.description ?? '',
-                    condition: product.condition,
                     location: product.location,
                     tenure: product.tenure ?? '',
                     fuelType: product.fuel_type ?? '',

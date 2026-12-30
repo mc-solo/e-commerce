@@ -1,4 +1,5 @@
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { StatCard, StatusBadge } from '@/components/staff-ui';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
@@ -56,6 +57,7 @@ const fmt = (value: string | null) =>
  */
 export default function SalesInsights({ item_data, metrics, auth }: Props) {
     const items = item_data.items;
+    const { confirm } = useConfirmDialog();
 
     return (
         <AppLayout>
@@ -126,8 +128,15 @@ export default function SalesInsights({ item_data, metrics, auth }: Props) {
                                         {!item.is_sold && (
                                             <button
                                                 type="button"
-                                                onClick={() => {
-                                                    if (confirm('Mark this listing as sold? It will leave browse and search.')) {
+                                                onClick={async () => {
+                                                    if (
+                                                        await confirm({
+                                                            title: 'Mark this listing as sold?',
+                                                            message: 'It will leave browse and search.',
+                                                            confirmLabel: 'Mark as sold',
+                                                            icon: CheckCircle2,
+                                                        })
+                                                    ) {
                                                         router.post(`/products/${item.slug || item.id}/mark-sold`, {}, { preserveScroll: true });
                                                     }
                                                 }}
@@ -144,8 +153,16 @@ export default function SalesInsights({ item_data, metrics, auth }: Props) {
                                         </Link>
                                         <button
                                             type="button"
-                                            onClick={() => {
-                                                if (confirm('Delete this listing? Its link will stop working for everyone.')) {
+                                            onClick={async () => {
+                                                if (
+                                                    await confirm({
+                                                        title: 'Delete this listing?',
+                                                        message: 'Its link will stop working for everyone.',
+                                                        confirmLabel: 'Delete',
+                                                        destructive: true,
+                                                        icon: Trash2,
+                                                    })
+                                                ) {
                                                     router.delete(`/products/${item.slug || item.id}`, { preserveScroll: true });
                                                 }
                                             }}

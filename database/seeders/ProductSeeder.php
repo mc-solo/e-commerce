@@ -41,7 +41,7 @@ class ProductSeeder extends Seeder
 
         if (Product::query()->exists()) {
             $this->repairMissingImages();
-            $this->backfillSeedConditionAndLocation();
+            $this->backfillSeedLocation();
 
             return;
         }
@@ -49,24 +49,21 @@ class ProductSeeder extends Seeder
         Product::factory(200)->create();
     }
 
-    /** Demo rows seeded before condition existed get a deterministic
-     *  condition and Ethiopian city so filters have data to show. */
-    private function backfillSeedConditionAndLocation(): void
+    /** Demo rows seeded before locations existed get a deterministic
+     *  Ethiopian city so filters have data to show. Condition is no
+     *  longer collected (issue #88), so it is never backfilled. */
+    private function backfillSeedLocation(): void
     {
-        $conditions = ['new', 'used', 'new', 'used', 'refurbished'];
         $cities = \App\Support\EthiopianCities::CITIES;
         $updated = 0;
 
         Product::query()
             ->whereIn('title', ProductFactory::TITLES)
-            ->where(fn ($q) => $q->whereNull('condition')->orWhereNotIn('location', $cities))
-            ->chunkById(200, function ($products) use ($conditions, $cities, &$updated) {
+            ->whereNotIn('location', $cities)
+            ->chunkById(200, function ($products) use ($cities, &$updated) {
                 foreach ($products as $product) {
                     $product->forceFill([
-                        'condition' => $product->condition ?? $conditions[$product->id % count($conditions)],
-                        'location' => in_array($product->location, $cities, true)
-                            ? $product->location
-                            : $cities[$product->id % count($cities)],
+                        'location' => $cities[$product->id % count($cities)],
                     ])->saveQuietly();
                     $updated++;
                 }
@@ -74,7 +71,7 @@ class ProductSeeder extends Seeder
 
         if ($updated > 0) {
             \App\Support\CatalogCache::bumpProducts();
-            $this->command?->info("Backfilled condition/location on {$updated} seed product(s).");
+            $this->command?->info("Backfilled location on {$updated} seed product(s).");
         }
     }
 

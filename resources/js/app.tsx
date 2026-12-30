@@ -3,6 +3,7 @@ import '../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
 import { Theme } from '@radix-ui/themes';
 import '@radix-ui/themes/styles.css';
+import { ConfirmDialogProvider } from '@/components/confirm-dialog';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 
@@ -20,7 +21,9 @@ createInertiaApp({
 
         root.render(
             <Theme appearance="dark" accentColor="crimson">
-                <App {...props} />
+                <ConfirmDialogProvider>
+                    <App {...props} />
+                </ConfirmDialogProvider>
             </Theme>,
         );
     },

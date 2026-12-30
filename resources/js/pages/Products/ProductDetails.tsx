@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
@@ -47,7 +48,6 @@ interface ProductDetail {
     negotiable: boolean;
     brand: string | null;
     location: string | null;
-    condition: string | null;
     category: { name: string; slug: string | null } | null;
     subcategory: { name: string; slug: string | null } | null;
     posted_at: string | null;
@@ -176,6 +176,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
     const authUser = (usePage().props as any).auth?.user;
     const [copied, setCopied] = useState(false);
     const [touchX, setTouchX] = useState<number | null>(null);
+    const { confirm, promptReason } = useConfirmDialog();
 
     const prev = useCallback(() => setIndex((i) => (i - 1 + images.length) % images.length), [images.length]);
     const next = useCallback(() => setIndex((i) => (i + 1) % images.length), [images.length]);
@@ -297,9 +298,6 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
     // Real fields only. `text` is the locked mobile row; `label`/`value`
     // are the same facts for the desktop details grid.
     const attributes: Array<{ icon: LucideIcon; text: string; label: string; value: string }> = [
-        ...(product.condition
-            ? [{ icon: BadgeCheck, text: capitalize(product.condition), label: 'Condition', value: capitalize(product.condition) }]
-            : []),
         ...(product.fuel_type
             ? [
                   {
@@ -429,8 +427,16 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                     </Link>
                     <button
                         type="button"
-                        onClick={() => {
-                            if (confirm('Delete this listing? Its link will stop working for everyone.')) {
+                        onClick={async () => {
+                            if (
+                                await confirm({
+                                    title: 'Delete this listing?',
+                                    message: 'Its link will stop working for everyone.',
+                                    confirmLabel: 'Delete',
+                                    destructive: true,
+                                    icon: Trash2,
+                                })
+                            ) {
                                 router.delete(`/products/${product.slug}`);
                             }
                         }}
@@ -444,8 +450,15 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                 {!product.is_sold && (
                     <button
                         type="button"
-                        onClick={() => {
-                            if (confirm('Mark this listing as sold? It will leave browse and search.')) {
+                        onClick={async () => {
+                            if (
+                                await confirm({
+                                    title: 'Mark this listing as sold?',
+                                    message: 'It will leave browse and search.',
+                                    confirmLabel: 'Mark as sold',
+                                    icon: CheckCircle2,
+                                })
+                            ) {
                                 router.post(`/products/${product.slug}/mark-sold`, {}, { preserveScroll: true });
                             }
                         }}
@@ -470,8 +483,13 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                         <>
                             <button
                                 type="button"
-                                onClick={() => {
-                                    const reason = prompt('Reason for hiding this listing (required)');
+                                onClick={async () => {
+                                    const reason = await promptReason({
+                                        title: 'Hide this listing?',
+                                        message: 'The seller will see the reason.',
+                                        confirmLabel: 'Hide listing',
+                                        reasonLabel: 'Reason for hiding this listing (required)',
+                                    });
                                     if (reason) router.post(`/moderation/products/${product.id}/hide`, { reason }, { preserveScroll: true });
                                 }}
                                 className={`inline-flex min-h-10 items-center rounded-full border border-neutral-700 px-4 text-sm font-medium text-white ${desktop ? focusRing : ''}`}
@@ -480,8 +498,14 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                             </button>
                             <button
                                 type="button"
-                                onClick={() => {
-                                    const reason = prompt('Reason for removing this listing (required)');
+                                onClick={async () => {
+                                    const reason = await promptReason({
+                                        title: 'Remove this listing?',
+                                        message: 'The seller will see the reason.',
+                                        confirmLabel: 'Remove listing',
+                                        destructive: true,
+                                        reasonLabel: 'Reason for removing this listing (required)',
+                                    });
                                     if (reason) router.post(`/moderation/products/${product.id}/remove`, { reason }, { preserveScroll: true });
                                 }}
                                 className={`border-brand text-brand inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium ${desktop ? focusRing : ''}`}

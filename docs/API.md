@@ -334,7 +334,6 @@ Public. Query parameters:
 | `location` | Exact city, for example `Addis Ababa` (see facets) |
 | `min_price` | Minimum price in ETB |
 | `max_price` | Maximum price in ETB |
-| `condition` | `new`, `used`, or `refurbished` |
 | `sort` | `newest` (default, the **Latest posts** feed), `price_asc`, or `price_desc` |
 | `tenure` | Houses only: `rent` or `sale` |
 | `fuel_type` | Cars only: `ev`, `petrol`, `diesel`, or `hybrid` |
@@ -357,7 +356,7 @@ Response `200`:
       "price": 15000,
       "currency": "ETB",
       "location": "Addis Ababa",
-      "condition": "used",
+      "condition": null,
       "tenure": null,
       "fuel_type": null,
       "category_id": 1,
@@ -374,17 +373,17 @@ Response `200`:
 }
 ```
 
-Invalid `sort`, `condition`, `tenure`, or `fuel_type` values return 422. `posted_at` is the exact posted date (alias of `created_at`). `tenure` is set only on Houses listings, `fuel_type` only on Cars listings, both `null` elsewhere. Filters combine
+Invalid `sort`, `tenure`, or `fuel_type` values return 422. A `condition` query parameter from an old client is accepted and ignored (deprecated, see below). `posted_at` is the exact posted date (alias of `created_at`). `tenure` is set only on Houses listings, `fuel_type` only on Cars listings, both `null` elsewhere. Product responses keep a deprecated `condition: null` field so old app builds that read it keep working. Do not display it, and do not send it when posting. Filters combine
 with `q` search and with each other, and the same filters drive the
 web home grid, so web and API results always match. Example:
-`GET /products?category_id=1&location=Addis%20Ababa&max_price=10000&condition=used&sort=price_asc`
+`GET /products?category_id=1&location=Addis%20Ababa&max_price=10000&sort=price_asc`
 
 ### GET /products/facets
 
 Public. Everything a filter UI needs in one cached call: Ethiopian
 city locations (merged with locations sellers actually used),
 categories with active product counts and their subcategories,
-condition options, and sort options.
+and sort options.
 
 ```json
 {
@@ -394,7 +393,6 @@ condition options, and sort options.
       { "id": 1, "name": "Electronics", "slug": "electronics", "products_count": 42,
         "subcategories": [{ "id": 1, "name": "Phones" }] }
     ],
-    "conditions": ["new", "used", "refurbished"],
     "sorts": ["newest", "price_asc", "price_desc"],
     "tenures": ["rent", "sale"],
     "fuel_types": ["ev", "petrol", "diesel", "hybrid"]
@@ -459,7 +457,7 @@ at publish time, not before the seller fills the form.
 | `price` | yes | ETB, 0 or more |
 | `negotiable` | no | `1` or `0`, default fixed price |
 | `description` | no | Up to 5000 characters |
-| `condition` | yes | `new`, `used`, or `refurbished` |
+| `condition` | no | Deprecated. Do not send it. Old clients that still send it are accepted, the value is ignored, and the listing stores `null` |
 | `location` | yes | City, for example `Addis Ababa` |
 | `images[]` | yes | 1 to 6 image files, each max 4 MB |
 | `tenure` | Houses only | `rent` or `sale`. Inferred from the Rent or Sale subcategory when omitted, required for other Houses subcategories such as Land, ignored (stored `null`) elsewhere |

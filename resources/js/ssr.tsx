@@ -1,3 +1,4 @@
+import { ConfirmDialogProvider } from '@/components/confirm-dialog';
 import { createInertiaApp } from '@inertiajs/react';
 import createServer from '@inertiajs/react/server';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
@@ -24,7 +25,11 @@ createServer((page) =>
                 });
             /* eslint-enable */
 
-            return <App {...props} />;
+            return (
+                <ConfirmDialogProvider>
+                    <App {...props} />
+                </ConfirmDialogProvider>
+            );
         },
     }),
 );

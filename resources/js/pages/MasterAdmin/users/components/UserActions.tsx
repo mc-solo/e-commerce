@@ -3,6 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useState } from 'react';
 import UserForm from './UserForm';
 import { Dialog } from '@/components/ui/dialog';
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { useForm } from '@inertiajs/react';
 import { Role, User } from '@/types';
 
@@ -14,16 +15,21 @@ interface UserActionsProps {
 export default function UserActions({ user, roles }: UserActionsProps) {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const { delete: destroy } = useForm();
+  const { confirm, notice } = useConfirmDialog();
 
-  const handleDelete = () => {
-    if (confirm('Are you sure you want to delete this user?')) {
+  const handleDelete = async () => {
+    const ok = await confirm({
+      title: 'Delete this user?',
+      message: 'The account can be restored later.',
+      confirmLabel: 'Delete',
+      destructive: true,
+      icon: Trash2,
+    });
+    if (ok) {
       destroy(route('users.destroy', user.id), {
         preserveScroll: true,
-        onSuccess: () => {
-          console.log('User deleted successfully');
-        },
         onError: () => {
-          alert('Failed to delete user');
+          void notice({ title: 'Failed to delete user', message: 'Please try again.' });
         }
       });
     }
@@ -44,7 +50,7 @@ export default function UserActions({ user, roles }: UserActionsProps) {
           </DropdownMenuItem>
           <DropdownMenuItem
             className="text-destructive focus:text-destructive"
-            onClick={handleDelete}
+            onClick={() => void handleDelete()}
           >
             <Trash2 className="mr-2 h-4 w-4" />
             <span>Delete</span>

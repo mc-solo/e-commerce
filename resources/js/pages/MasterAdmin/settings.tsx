@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { StaffPageHeader, StatusBadge, inputClass, labelClass } from '@/components/staff-ui';
 import MasterAppLayout from '@/layouts/master-app-layout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -42,6 +43,7 @@ const KNOWN_SETTINGS: Array<{ key: string; label: string; hint: string }> = [
  * in browse.
  */
 export default function AdminSettings({ settings, announcements, listings }: Props) {
+    const { confirm } = useConfirmDialog();
     const [values, setValues] = useState<Record<string, string>>(() => {
         const initial: Record<string, string> = {};
         for (const item of KNOWN_SETTINGS) {
@@ -187,8 +189,16 @@ export default function AdminSettings({ settings, announcements, listings }: Pro
                                     <button
                                         type="button"
                                         aria-label={`Delete announcement ${announcement.title}`}
-                                        onClick={() => {
-                                            if (confirm('Delete this announcement?')) {
+                                        onClick={async () => {
+                                            if (
+                                                await confirm({
+                                                    title: 'Delete this announcement?',
+                                                    message: announcement.title,
+                                                    confirmLabel: 'Delete',
+                                                    destructive: true,
+                                                    icon: Trash2,
+                                                })
+                                            ) {
                                                 router.delete(`/admin/announcements/${announcement.id}`, { preserveScroll: true });
                                             }
                                         }}
