@@ -43,8 +43,12 @@ export function FloatingPostButton() {
         return () => window.removeEventListener('scroll', onScroll);
     }, []);
 
-    // Not on the post form itself.
-    if (url.startsWith('/products/create') || url.includes('/edit')) {
+    // Not on the post form itself, and not on listing detail
+    // (issue #92): detail has its own sticky Call/Message bar at
+    // the bottom on mobile and tablet, and this button would
+    // cover it. Detail is the only bare /products/{slug} page.
+    const path = url.split('?')[0];
+    if (path.startsWith('/products/create') || path.includes('/edit') || /^\/products\/[^/]+$/.test(path)) {
         return null;
     }
 

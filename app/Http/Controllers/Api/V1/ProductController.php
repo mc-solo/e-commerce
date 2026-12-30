@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use App\Support\CatalogCache;
+use App\Support\Moderation;
 use App\Support\ProductPosting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -192,17 +193,22 @@ class ProductController extends Controller
     }
 
     /**
-     * Delete own listing (soft delete). Staff removing another
-     * seller listing use the moderation remove endpoint instead,
-     * which is audit-logged and reversible.
+     * Delete a listing (soft delete, issue #92). The owner needs
+     * listings.delete-own; an admin may delete any listing, which
+     * is audit-logged. Moderators and non-owners get 403 and can
+     * use the moderation remove endpoint instead, which is
+     * reversible. The app gates its delete button on the auth
+     * role (state.isAdmin) and calls this endpoint.
      */
     public function destroy(Request $request, Product $product): JsonResponse
     {
-        if ($product->user_id !== $request->user()->id || ! $request->user()->canDo('listings.delete-own')) {
+        $user = $request->user();
+        $isOwnerWithPermission = $product->user_id === $user->id && $user->canDo('listings.delete-own');
+        if (! $isOwnerWithPermission && ! $user->isAdmin()) {
             return response()->json(['message' => 'Unauthorized action.'], 403);
         }
 
-        $product->delete();
+        Moderation::deleteListing($user, $product);
 
         return response()->json(['message' => 'Listing deleted.']);
     }
