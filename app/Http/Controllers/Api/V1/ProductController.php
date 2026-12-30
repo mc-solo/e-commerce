@@ -35,7 +35,7 @@ class ProductController extends Controller
             $filters->cacheKey('api.products', $page, $perPage),
             120,
             fn () => $filters->paginate($perPage, $page,
-                ['id', 'user_id', 'title', 'slug', 'public_id', 'brand', 'price', 'negotiable', 'location', 'condition', 'tenure', 'fuel_type', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at', 'expires_at', 'sold_at', 'is_featured', 'moderation_status'],
+                ['id', 'user_id', 'title', 'slug', 'public_id', 'brand', 'price', 'negotiable', 'location', 'condition', 'tenure', 'fuel_type', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at', 'expires_at', 'sold_at', 'is_featured', 'moderation_status', 'views_count'],
                 ['images:id,product_id,path,thumb_path,medium_path,is_primary,position', 'subcategory:id,category_id,name,slug', 'subcategory.category:id,name,slug'])
         );
 
@@ -114,6 +114,14 @@ class ProductController extends Controller
             return (new ProductResource($model))->resolve();
         });
 
+        // One detail fetch is one open, so it counts one view,
+        // guests and owner included (issue #82). The increment
+        // happens after the 410 check above, and the fresh count
+        // overrides the cached payload so the response that
+        // renders always shows the new total. List, search,
+        // suggestions, facets and watchlist fetches never count.
+        $data['views_count'] = $model->recordView();
+        $data['days_remaining'] = $model->days_remaining;
         $data['is_watchlisted'] = $viewer ? $viewer->watchlistProducts()->whereKey($model->id)->exists() : false;
         // Moderation fields are per viewer, never served from the
         // shared cache payload.

@@ -38,6 +38,11 @@ class ProductResource extends JsonResource
                 'name' => $this->subcategory->category->name,
                 'slug' => $this->subcategory->category->slug,
             ] : null),
+            'subcategory' => $this->whenLoaded('subcategory', fn () => $this->subcategory ? [
+                'id' => $this->subcategory->id,
+                'name' => $this->subcategory->name,
+                'slug' => $this->subcategory->slug,
+            ] : null),
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
                 'url' => $image->url,
                 'thumb_url' => $image->thumb_url,
@@ -61,6 +66,7 @@ class ProductResource extends JsonResource
             'moderation_status' => $this->when($canSeeModeration, fn () => $this->moderation_status ?? 'visible'),
             'moderation_reason' => $this->when($canSeeModeration, fn () => $this->moderation_reason),
             'moderated_at' => $this->when($canSeeModeration, fn () => $this->moderated_at?->toIso8601String()),
+            'views_count' => (int) ($this->views_count ?? 0),
             'is_expired' => (bool) $this->is_expired,
             'days_remaining' => $this->days_remaining,
             'primary_image' => $this->whenLoaded('images', fn () => ($img = $this->images->firstWhere('is_primary', true) ?? $this->images->first()) ? [

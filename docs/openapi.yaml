@@ -1817,6 +1817,17 @@ components:
             slug:
               type: string
               nullable: true
+        subcategory:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            slug:
+              type: string
+              nullable: true
         images:
           type: array
           items:
@@ -1886,6 +1897,9 @@ components:
           format: date-time
           nullable: true
           description: Owner and staff only
+        views_count:
+          type: integer
+          description: Seen count. Every detail open (web page or GET /products/{slug}) increments it by one, guests and owner included, and the detail response carries the fresh total. List, search, suggestions, facets and watchlist responses include the current count without incrementing it
         is_expired:
           type: boolean
         days_remaining:
