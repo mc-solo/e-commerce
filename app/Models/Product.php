@@ -6,6 +6,7 @@ use App\Support\CatalogCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Scout\Searchable;
 
@@ -51,6 +52,7 @@ class Product extends Model
     ];
 
     protected $attributes = [
+        'views_count' => 0,
         'is_active' => true,
         'moderation_status' => 'visible',
         'is_featured' => false,
@@ -66,6 +68,7 @@ class Product extends Model
         'sold_at' => 'datetime',
         'is_featured' => 'boolean',
         'featured_at' => 'datetime',
+        'views_count' => 'integer',
     ];
 
     public function user()
@@ -127,6 +130,21 @@ class Product extends Model
         }
 
         return $viewer !== null && ($viewer->id === $this->user_id || $viewer->isStaff());
+    }
+
+    /**
+     * Count one detail page open and return the fresh seen count.
+     * Atomic increment at the query level: no model events (so the
+     * catalog cache is not bumped on every view), no updated_at
+     * change, and concurrent opens never lose a count.
+     */
+    public function recordView(): int
+    {
+        DB::table('products')->where('id', $this->id)->increment('views_count');
+
+        return $this->views_count = (int) DB::table('products')
+            ->where('id', $this->id)
+            ->value('views_count');
     }
 
     public function reports()
