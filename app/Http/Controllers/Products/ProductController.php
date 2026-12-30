@@ -131,12 +131,32 @@ class ProductController extends Controller
             ];
         });
 
+        // One detail page open counts one view, guests and owner
+        // included (issue #82). Cards do not prefetch detail, and
+        // the slug redirect above returns before counting, so the
+        // canonical load is the single count. Reloads that follow
+        // an action on this same page (watchlist star, report,
+        // mark sold) arrive with a flash message and are not new
+        // opens; Inertia partial reloads are not opens either.
+        $isActionReload = $request->hasHeader('X-Inertia-Partial-Data')
+            || $request->session()->has('success')
+            || $request->session()->has('error');
+        $viewsCount = $request->isMethod('get') && ! $isActionReload
+            ? $product->recordView()
+            : (int) ($product->views_count ?? 0);
+
         $viewer = $request->user();
         $canSeeModeration = $viewer && ($viewer->id === $product->user_id || $viewer->isStaff());
 
         return Inertia::render('Products/ProductDetails', [
             'product' => [
                 ...$payload,
+                // Fresh on every render, never from the 300s cache:
+                // the seen count this open just incremented, plus
+                // the relative posted time and days remaining.
+                'views_count' => $viewsCount,
+                'days_remaining' => $product->days_remaining,
+                'posted_ago' => $product->created_at?->diffForHumans(),
                 'is_owner' => Auth::check() && Auth::id() === $product->user_id,
                 'is_watchlisted' => Auth::check() && Auth::user()->watchlistProducts()->whereKey($product->id)->exists(),
                 'is_sold' => $product->sold_at !== null,

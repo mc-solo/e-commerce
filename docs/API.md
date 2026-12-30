@@ -362,6 +362,7 @@ Response `200`:
       "fuel_type": null,
       "category_id": 1,
       "is_watchlisted": false,
+      "views_count": 128,
       "subcategory_id": 1,
       "category": { "id": 1, "name": "Electronics", "slug": "electronics" },
       "images": [{ "url": "https://images.example.com/products/a.webp", "thumb_url": "https://images.example.com/products/a-thumb.webp", "medium_url": "https://images.example.com/products/a-medium.webp", "is_primary": true, "position": 0 }],
@@ -412,12 +413,23 @@ numeric id. On the web, numeric and wrong-slug URLs 301 redirect to
 the canonical slug.
 
 Same product shape as the list, plus `seller`
-(`id`, `name`, `phone_number`, `member_since`) for Call seller, and
-`is_watchlisted` (true only when the request carries a Sanctum token
-for a user who saved it, false for guests). Unknown listing
-returns 404. An expired (30 days), deleted or inactive listing returns **410 Gone**
+(`id`, `name`, `phone_number`, `member_since`) for Call Advertiser,
+`subcategory` (`id`, `name`, `slug`), and `is_watchlisted` (true
+only when the request carries a Sanctum token for a user who saved
+it, false for guests). Unknown listing returns 404. An expired
+(30 days), deleted or inactive listing returns **410 Gone**
 with `slug` and `public_id`; its URL never points to a different
 post.
+
+**Seen count:** every open of a listing detail increments
+`views_count` by one, guests and the owner included. That covers
+this endpoint and the web detail page; one open counts once, and
+the detail response carries the fresh total after incrementing.
+List, search, suggestions, facets and watchlist responses include
+the current `views_count` without incrementing it, and a 410
+detail response does not count. Clients show it in the detail
+stats bar as "Seen N times" next to days remaining and the
+posted time.
 
 ### Watchlist
 
