@@ -52,6 +52,30 @@ class Moderation
         return $product->refresh();
     }
 
+    /**
+     * Soft delete a listing (issue #92). The owner deleting their
+     * own ad is a plain delete; an admin deleting another seller
+     * ad is audit-logged so the removal can be traced. Callers
+     * check owner-or-admin first. The row and its public_id stay
+     * reserved and the public URL answers 410 Gone.
+     */
+    public static function deleteListing(User $actor, Product $product): void
+    {
+        $isAdminDelete = $actor->isAdmin() && $actor->id !== $product->user_id;
+        $title = $product->title;
+        $ownerId = $product->user_id;
+
+        $product->delete();
+
+        if ($isAdminDelete) {
+            AuditLog::record($actor, 'listing.deleted', $product, null, [
+                'title' => $title,
+                'owner_id' => $ownerId,
+                'admin' => true,
+            ]);
+        }
+    }
+
     public static function reviewReport(User $actor, Report $report, string $status, ?string $resolution = null): Report
     {
         $report->forceFill([

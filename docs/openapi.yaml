@@ -548,7 +548,13 @@ paths:
         '422':
           description: Validation failed
     delete:
-      summary: Delete own listing (soft delete, owner only)
+      summary: Delete a listing (soft delete, owner or admin)
+      description: >-
+        The owner needs listings.delete-own. An admin may delete
+        any listing, including another seller ad, which is
+        audit-logged as listing.deleted. Moderators and
+        non-owners get 403. Soft delete; the public URL answers
+        410 and the public_id stays reserved.
       parameters:
         - name: id
           in: path

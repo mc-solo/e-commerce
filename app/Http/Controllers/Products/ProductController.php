@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use App\Support\CatalogCache;
 use App\Support\EthiopianCities;
+use App\Support\Moderation;
 use App\Support\ProductPosting;
 
 class ProductController extends Controller
@@ -164,6 +165,11 @@ class ProductController extends Controller
                 'moderation_status' => $canSeeModeration ? ($product->moderation_status ?? 'visible') : null,
                 'moderation_reason' => $canSeeModeration ? $product->moderation_reason : null,
                 'can_moderate' => (bool) ($viewer && $viewer->canDo('listings.moderate')),
+                // Per viewer, outside the public cache like is_owner:
+                // only an admin viewing someone else ad may delete
+                // it from detail (issue #92). Guests, moderators,
+                // regular users and the owner all get false.
+                'can_admin_delete' => (bool) ($viewer && $viewer->isAdmin() && $viewer->id !== $product->user_id),
             ],
         ]);
     }
@@ -234,17 +240,26 @@ class ProductController extends Controller
     /**
      * Soft delete a listing. The row and its public_id stay reserved
      * forever, the public URL answers 410 Gone, and no other post
-     * can ever take its place.
+     * can ever take its place. The owner may delete their own ad;
+     * an admin may delete any ad (issue #92), which is audit-logged.
+     * Moderators and other users get 403, guests are blocked by
+     * the auth route group.
      */
     public function destroy(Product $product)
     {
-        if (! Auth::check() || Auth::id() !== $product->user_id) {
+        $user = Auth::user();
+        if (! $user || ($user->id !== $product->user_id && ! $user->isAdmin())) {
             abort(403, 'Unauthorized action.');
         }
 
-        $product->delete();
+        $isOwner = $user->id === $product->user_id;
+        Moderation::deleteListing($user, $product);
 
-        return redirect()->route('sales-insights')->with('success', 'Listing deleted.');
+        if ($isOwner) {
+            return redirect()->route('sales-insights')->with('success', 'Listing deleted.');
+        }
+
+        return redirect()->route('home')->with('success', 'Listing deleted');
     }
 
     /** Mark own listing sold. It leaves browse; the detail page stays. */

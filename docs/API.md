@@ -562,9 +562,17 @@ listing leaves browse and search, the detail stays public with
 
 ### DELETE /products/{id}
 
-Auth, own listing only. Soft delete; the public URL answers `410`.
-Staff removing another seller listing use the moderation remove
-endpoint below, which is audit-logged and reversible.
+Auth. The owner may delete their own listing (permission
+`listings.delete-own`), and an admin may delete any listing,
+including another seller ad. Soft delete; the public URL answers
+`410` and the `public_id` stays reserved. An admin deleting
+another seller ad is audit-logged (`listing.deleted` with the ad
+title, owner id and an admin flag). Moderators and non-owners get
+`403`; moderators removing another seller listing use the
+moderation remove endpoint below, which is audit-logged and
+reversible. The app gates its admin delete button on the auth
+role (`state.isAdmin`) and calls this endpoint, so the detail
+payload needs no extra field for the app.
 
 ### GET /announcements
 

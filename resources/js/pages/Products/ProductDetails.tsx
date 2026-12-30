@@ -1,5 +1,6 @@
 import { useConfirmDialog } from '@/components/confirm-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -65,6 +66,7 @@ interface ProductDetail {
     moderation_status: string | null;
     moderation_reason: string | null;
     can_moderate: boolean;
+    can_admin_delete: boolean;
     seller: {
         id: number | null;
         name: string | null;
@@ -150,14 +152,14 @@ function ReportPanel({ url, label, onClose }: { url: string; label: string; onCl
 }
 
 /**
- * Listing detail. Under 768px this is the exact locked screen as the
- * app (AfroTie reference, Wondwosen 2026-12-30): crimson top bar,
- * photo with counter, three-column stats bar, crimson price with
- * star, title, attribute rows, description, sticky Call/Message.
- * From 768px up (issue #89) the same data and handlers render as a
- * marketplace desktop layout: breadcrumb, gallery with thumbnails
- * and details on the left, sticky price/contact panel on the right;
- * 768-1023px stacks panel first over a full-width gallery.
+ * Listing detail inside the same sidebar shell as home (issue
+ * #92): AppLayout gives the sidebar, collapsed rail and mobile
+ * trigger, and the gallery is the first content in the inset at
+ * every screen size. Back, share and report overlay the gallery.
+ * Under lg the order is photos, stats, price, title, attributes,
+ * description, seller and actions in one column; from lg the
+ * gallery and details sit left with a sticky contact panel right
+ * starting on the same top line. No condition anywhere.
  */
 export default function ProductDetails({ product }: { product: ProductDetail }) {
     const images =
@@ -373,7 +375,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
     );
 
     const renderSeller = (desktop: boolean) => (
-        <div className={desktop ? 'flex items-center gap-3' : 'flex items-center gap-3 border-t border-neutral-800 px-4 py-4'}>
+        <div className={desktop ? 'flex items-center gap-3' : 'flex items-center gap-3 border-t border-neutral-800 py-4'}>
             <Avatar className={desktop ? 'h-[50px] w-[50px] shrink-0' : 'h-12 w-12 shrink-0'}>
                 <AvatarImage src={product.seller.avatar_url ?? undefined} alt={product.seller.name || 'ET COM seller'} />
                 <AvatarFallback className="bg-brand font-semibold text-white">{initials(product.seller.name)}</AvatarFallback>
@@ -394,7 +396,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
 
     const renderReportSeller = (desktop: boolean) =>
         !product.is_owner && product.seller.id ? (
-            <div className={desktop ? '' : 'px-4 pb-4'}>
+            <div className={desktop ? '' : 'pb-4'}>
                 <button
                     type="button"
                     onClick={openReportSeller}
@@ -415,7 +417,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
 
     const renderOwnerActions = (desktop: boolean) =>
         product.is_owner ? (
-            <div className={desktop ? '' : 'space-y-2 px-4 pb-6'}>
+            <div className={desktop ? '' : 'space-y-2 pb-6'}>
                 <div className={desktop ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 gap-2'}>
                     <Link
                         href={`/products/${product.slug}/edit`}
@@ -474,9 +476,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
 
     const renderModeration = (desktop: boolean) =>
         product.can_moderate ? (
-            <div
-                className={desktop ? 'mt-[30px] rounded-2xl border border-[#262626] bg-[#0a0a0a] px-5 py-4' : 'border-t border-neutral-800 px-4 py-4'}
-            >
+            <div className={desktop ? 'mt-[30px] rounded-2xl border border-[#262626] bg-[#0a0a0a] px-5 py-4' : 'border-t border-neutral-800 py-4'}>
                 <p className="text-[11px] font-semibold tracking-[0.14em] text-neutral-400 uppercase">Moderation</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                     {product.moderation_status === 'visible' ? (
@@ -532,247 +532,53 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
             </div>
         ) : null;
 
+    const deleteAsAdmin = async () => {
+        if (
+            await confirm({
+                title: `Delete "${product.title}"?`,
+                message: 'This ad will be removed and its link will stop working for everyone.',
+                confirmLabel: 'Delete',
+                destructive: true,
+                icon: Trash2,
+            })
+        ) {
+            router.delete(`/products/${product.slug}`);
+        }
+    };
+
+    // Admin viewing someone else ad (issue #92). The owner keeps
+    // the owner actions above and never sees this duplicate.
+    const renderAdminActions = (desktop: boolean) =>
+        product.can_admin_delete ? (
+            <div aria-label="Admin actions" className={`border-brand/60 rounded-2xl border bg-[#0a0a0a] px-4 py-4 ${desktop ? 'mt-5' : 'mb-6'}`}>
+                <p className="text-[11px] font-semibold tracking-[0.14em] text-neutral-400 uppercase">Admin action</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-neutral-400">
+                    You are viewing this ad as an admin. Deleting removes it for everyone.
+                </p>
+                <button
+                    type="button"
+                    onClick={deleteAsAdmin}
+                    className={`bg-brand hover:bg-brand-hover mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl font-semibold text-white transition ${focusRing}`}
+                >
+                    <Trash2 className="h-4 w-4" /> Delete ad
+                </button>
+            </div>
+        ) : null;
+
+    const overlayButton =
+        'pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition hover:bg-black/80';
+
     return (
-        <div className="flex min-h-screen flex-col bg-black text-white">
+        <AppLayout>
             <Head title={product.title} />
 
-            {/* Crimson top bar, full width at every size: back far left,
-                truncated title, share then report flag at the far right.
-                Under 768px the inner row is exactly the locked bar; from
-                768px its padding aligns with the content container. */}
-            <header className="bg-brand sticky top-0 z-40 text-white shadow-md">
-                <div className="mx-auto flex h-14 w-full max-w-3xl items-center gap-1 px-2 md:max-w-[1728px] md:px-[clamp(20px,2.8vw,48px)]">
-                    <button
-                        type="button"
-                        onClick={goBack}
-                        aria-label="Back"
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition hover:bg-white/15 md:-ml-2.5 ${focusRing}`}
-                    >
-                        <ArrowLeft className="h-6 w-6" />
-                    </button>
-                    <h1 className="min-w-0 flex-1 truncate text-base font-medium sm:text-lg">{product.title}</h1>
-                    <button
-                        type="button"
-                        onClick={share}
-                        aria-label="Share listing"
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition hover:bg-white/15 ${focusRing}`}
-                    >
-                        <Share2 className="h-5 w-5" />
-                    </button>
-                    {!product.is_owner && (
-                        <button
-                            type="button"
-                            onClick={openReport}
-                            aria-label="Report listing"
-                            aria-expanded={reportOpen}
-                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition hover:bg-white/15 md:-mr-2.5 ${focusRing}`}
-                        >
-                            <Flag className="h-5 w-5" />
-                        </button>
-                    )}
-                </div>
-            </header>
-
-            {reportOpen && !product.is_owner && (
-                <div className="mx-auto w-full max-w-3xl md:max-w-[1728px] md:px-[clamp(20px,2.8vw,48px)] md:pt-4">
-                    <div className="md:overflow-hidden md:rounded-2xl md:border md:border-neutral-800">
-                        <ReportPanel url={`/products/${product.id}/report`} label="Report listing" onClose={() => setReportOpen(false)} />
-                    </div>
-                </div>
-            )}
-            {copied && (
-                <p
-                    role="status"
-                    className="mx-auto w-full max-w-3xl border-b border-neutral-800 bg-neutral-950 px-4 py-2 text-sm text-green-400 md:max-w-[1728px] md:px-[clamp(20px,2.8vw,48px)]"
-                >
-                    Link copied
-                </p>
-            )}
-
-            {/* Locked mobile layout (<768px), unchanged. */}
-            <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col border-neutral-900 sm:border-x md:hidden">
-                {renderBanners(false)}
-
-                {/* Photo gallery with counter */}
-                <div className="group relative aspect-[4/3] w-full overflow-hidden bg-neutral-900 sm:aspect-[16/10]" {...touchHandlers}>
-                    <button type="button" className="h-full w-full cursor-zoom-in" onClick={() => setLightbox(true)} aria-label="Open image viewer">
-                        <img
-                            src={images[index].medium_url || images[index].url || '/headPhones.jpg'}
-                            alt={product.title}
-                            className="h-full w-full object-cover"
-                        />
-                    </button>
-                    {product.is_featured && (
-                        <span className="bg-brand absolute top-3 left-3 rounded-full px-2.5 py-0.5 text-xs font-semibold text-white">Featured</span>
-                    )}
-                    {images.length > 1 && (
-                        <>
-                            <button
-                                type="button"
-                                onClick={prev}
-                                aria-label="Previous image"
-                                className="absolute top-1/2 left-3 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-black/75"
-                            >
-                                <ChevronLeft className="h-5 w-5" />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={next}
-                                aria-label="Next image"
-                                className="absolute top-1/2 right-3 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-black/75"
-                            >
-                                <ChevronRight className="h-5 w-5" />
-                            </button>
-                        </>
-                    )}
-                </div>
-                <p
-                    aria-label={`Photo ${index + 1} of ${images.length}`}
-                    className="bg-black py-1.5 text-center text-sm text-neutral-300 tabular-nums"
-                >
-                    {index + 1}/{images.length}
-                </p>
-
-                {/* Three-column stats bar */}
-                <div className="grid grid-cols-[0.9fr_0.8fr_1.3fr] bg-neutral-900 text-center text-[11px] whitespace-nowrap text-neutral-100 min-[420px]:text-xs sm:text-sm">
-                    <p className="truncate px-1 py-2.5" title={`Seen ${product.views_count.toLocaleString('en-US')} times`}>
-                        Seen {product.views_count.toLocaleString('en-US')} times
-                    </p>
-                    <p className="truncate border-x border-neutral-700 px-1 py-2.5" title={daysLeftLabel}>
-                        {daysLeftLabel}
-                    </p>
-                    <p className="truncate px-1 py-2.5" title={product.posted_ago ? `Posted ${product.posted_ago}` : undefined}>
-                        {product.posted_ago ? `Posted ${product.posted_ago}` : 'Posted'}
-                    </p>
-                </div>
-
-                {/* Crimson price row with star */}
-                <div className="flex items-center justify-between gap-3 px-4 pt-4">
-                    <p className="text-brand min-w-0 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{priceLabel}</p>
-                    <button
-                        type="button"
-                        onClick={toggleSaved}
-                        aria-label={saved ? 'Remove from watchlist' : 'Save to watchlist'}
-                        aria-pressed={saved}
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition hover:bg-neutral-900"
-                    >
-                        <Star className={`h-7 w-7 ${saved ? 'fill-[#d90429] text-[#d90429]' : 'text-white'}`} />
-                    </button>
-                </div>
-                {product.negotiable && <p className="px-4 pt-1 text-xs font-medium text-neutral-400">Negotiable</p>}
-
-                <h2 className="px-4 pt-2 text-lg font-semibold sm:text-xl">{product.title}</h2>
-
-                {/* Attribute rows */}
-                <div className="mt-3 divide-y divide-neutral-800 border-y border-neutral-800">
-                    {attributes.map(({ icon: Icon, text }) => (
-                        <p key={text} className="flex items-center gap-3 px-4 py-3 text-[15px] text-neutral-100">
-                            <Icon className="text-brand h-5 w-5 shrink-0" aria-hidden />
-                            <span className="min-w-0">{text}</span>
-                        </p>
-                    ))}
-                </div>
-
-                {product.description && (
-                    <p className="px-4 py-4 text-[15px] leading-relaxed whitespace-pre-line text-neutral-200">{product.description}</p>
-                )}
-
-                {/* Seller */}
-                {renderSeller(false)}
-
-                <p className="flex gap-2 px-4 pb-4 text-xs leading-relaxed text-neutral-400">
-                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                    Meet in a public place, check the item before paying, and never send money in advance.
-                </p>
-
-                {renderReportSeller(false)}
-                {renderOwnerActions(false)}
-                {renderModeration(false)}
-
-                <div className="flex-1" />
-
-                {/* Sticky Call / Message Advertiser */}
-                {!product.is_owner && (
-                    <div className="sticky bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-neutral-800 bg-black/95 px-3 py-3 backdrop-blur">
-                        {phone ? (
-                            <a
-                                href={`tel:${phone}`}
-                                className="bg-brand hover:bg-brand-hover flex min-h-14 items-center justify-center gap-2 rounded-lg px-2 text-center text-sm font-bold tracking-wide text-white uppercase transition sm:text-base"
-                            >
-                                <Phone className="h-5 w-5 shrink-0" /> Call Advertiser
-                            </a>
-                        ) : (
-                            <span
-                                aria-disabled="true"
-                                className="flex min-h-14 cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-neutral-800 px-2 text-center text-sm font-bold tracking-wide text-neutral-500 uppercase sm:text-base"
-                            >
-                                <Phone className="h-5 w-5 shrink-0" /> Call Advertiser
-                            </span>
-                        )}
-                        {phone ? (
-                            <a
-                                href={whatsappHref}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="border-brand flex min-h-14 items-center justify-center gap-2 rounded-lg border-2 bg-neutral-950 px-2 text-center text-sm font-bold tracking-wide text-white uppercase transition hover:bg-neutral-900 sm:text-base"
-                            >
-                                <MessageCircle className="text-brand h-5 w-5 shrink-0" /> Message Advertiser
-                            </a>
-                        ) : (
-                            <span
-                                aria-disabled="true"
-                                className="flex min-h-14 cursor-not-allowed items-center justify-center gap-2 rounded-lg border-2 border-neutral-800 bg-neutral-950 px-2 text-center text-sm font-bold tracking-wide text-neutral-500 uppercase sm:text-base"
-                            >
-                                <MessageCircle className="h-5 w-5 shrink-0" /> Message Advertiser
-                            </span>
-                        )}
-                        {!phone && <p className="col-span-2 text-center text-xs text-neutral-500">Seller phone is not available for this listing.</p>}
-                    </div>
-                )}
-            </div>
-
-            {/* Tablet/desktop layout (>=768px), issue #89. */}
-            <div className="hidden flex-1 md:block">
-                <div className="mx-auto w-full max-w-[1728px] px-[clamp(20px,2.8vw,48px)] pt-[22px] pb-14">
-                    {/* Breadcrumb: category names are plain text, the
-                        detail props carry no category id to link to. */}
-                    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[13.5px] text-neutral-400">
-                        <Link href="/" className={`shrink-0 transition hover:text-white hover:underline ${focusRing}`}>
-                            Home
-                        </Link>
-                        {product.category && (
-                            <>
-                                <span aria-hidden className="shrink-0 text-neutral-600">
-                                    /
-                                </span>
-                                <span className="shrink-0">{product.category.name}</span>
-                            </>
-                        )}
-                        {product.subcategory && (
-                            <>
-                                <span aria-hidden className="shrink-0 text-neutral-600">
-                                    /
-                                </span>
-                                <span className="shrink-0">{product.subcategory.name}</span>
-                            </>
-                        )}
-                        <span aria-hidden className="shrink-0 text-neutral-600">
-                            /
-                        </span>
-                        <span aria-current="page" className="min-w-0 truncate font-medium text-white">
-                            {product.title}
-                        </span>
-                    </nav>
-
-                    {(product.is_sold || (product.moderation_status && product.moderation_status !== 'visible')) && (
-                        <div className="mt-4 space-y-2">{renderBanners(true)}</div>
-                    )}
-
-                    <div className="mt-[18px] grid grid-cols-1 items-start gap-[30px] lg:grid-cols-[minmax(0,1fr)_364px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_440px] xl:gap-8">
-                        {/* Left column: gallery, details, description */}
-                        <div className="order-2 min-w-0 lg:order-1">
+            <div className="flex w-full min-w-0 flex-1 flex-col bg-black text-white">
+                <div className="w-full px-4 py-4 sm:px-6 sm:py-5">
+                    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_440px] xl:gap-8">
+                        {/* Left column: gallery first at every size */}
+                        <div className="min-w-0">
                             <div
-                                className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#262626] bg-neutral-900 lg:aspect-[16/10]"
+                                className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#262626] bg-neutral-900 sm:aspect-[16/10]"
                                 {...touchHandlers}
                             >
                                 <button
@@ -787,8 +593,39 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                         className="h-full w-full object-cover"
                                     />
                                 </button>
+
+                                {/* Back top-left, share then report top-right.
+                                    On mobile the shell menu trigger floats at
+                                    the same corner, so back sits beside it. */}
+                                <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={goBack}
+                                        aria-label="Back"
+                                        className={`${overlayButton} ml-14 md:ml-0 ${focusRing}`}
+                                    >
+                                        <ArrowLeft className="h-5 w-5" />
+                                    </button>
+                                    <div className="flex gap-2">
+                                        <button type="button" onClick={share} aria-label="Share listing" className={`${overlayButton} ${focusRing}`}>
+                                            <Share2 className="h-5 w-5" />
+                                        </button>
+                                        {!product.is_owner && (
+                                            <button
+                                                type="button"
+                                                onClick={openReport}
+                                                aria-label="Report listing"
+                                                aria-expanded={reportOpen}
+                                                className={`${overlayButton} ${focusRing}`}
+                                            >
+                                                <Flag className="h-5 w-5" />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+
                                 {product.is_featured && (
-                                    <span className="bg-brand absolute top-4 left-4 rounded-full px-3 py-1 text-[13px] font-semibold text-white">
+                                    <span className="bg-brand absolute bottom-3 left-3 rounded-full px-2.5 py-0.5 text-xs font-semibold text-white">
                                         Featured
                                     </span>
                                 )}
@@ -798,7 +635,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                             type="button"
                                             onClick={prev}
                                             aria-label="Previous image"
-                                            className={`absolute top-1/2 left-4 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-black/80 ${focusRing}`}
+                                            className={`absolute top-1/2 left-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-black/80 ${focusRing}`}
                                         >
                                             <ChevronLeft className="h-5 w-5" />
                                         </button>
@@ -806,7 +643,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                             type="button"
                                             onClick={next}
                                             aria-label="Next image"
-                                            className={`absolute top-1/2 right-4 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-black/80 ${focusRing}`}
+                                            className={`absolute top-1/2 right-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-black/80 ${focusRing}`}
                                         >
                                             <ChevronRight className="h-5 w-5" />
                                         </button>
@@ -814,7 +651,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                 )}
                                 <span
                                     aria-label={`Photo ${index + 1} of ${images.length}`}
-                                    className="absolute right-4 bottom-4 rounded-full bg-black/70 px-3 py-1 text-sm text-white tabular-nums backdrop-blur"
+                                    className="absolute right-3 bottom-3 rounded-full bg-black/70 px-3 py-1 text-sm text-white tabular-nums backdrop-blur"
                                 >
                                     {index + 1} / {images.length}
                                 </span>
@@ -822,7 +659,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
 
                             {images.length > 1 && (
                                 <div
-                                    className="mt-2.5 grid gap-2.5"
+                                    className="mt-2.5 hidden gap-2.5 sm:grid"
                                     style={{ gridTemplateColumns: `repeat(${Math.min(images.length, 6)}, minmax(0, 1fr))` }}
                                 >
                                     {images.slice(0, 6).map((image, i) => (
@@ -846,47 +683,115 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                 </div>
                             )}
 
-                            <section className="mt-[30px]" aria-label="Details">
+                            {(product.is_sold || (product.moderation_status && product.moderation_status !== 'visible')) && (
+                                <div className="mt-4 space-y-2">{renderBanners(true)}</div>
+                            )}
+
+                            {reportOpen && !product.is_owner && (
+                                <div className="mt-4 overflow-hidden rounded-2xl border border-neutral-800">
+                                    <ReportPanel url={`/products/${product.id}/report`} label="Report listing" onClose={() => setReportOpen(false)} />
+                                </div>
+                            )}
+                            {copied && (
+                                <p
+                                    role="status"
+                                    className="mt-4 rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-2 text-sm text-green-400"
+                                >
+                                    Link copied
+                                </p>
+                            )}
+
+                            {/* Mobile and tablet single column, photos already above */}
+                            <div className="lg:hidden">
+                                <div className="mt-4 grid grid-cols-[0.9fr_0.8fr_1.3fr] overflow-hidden rounded-xl bg-neutral-900 text-center text-[11px] whitespace-nowrap text-neutral-100 min-[420px]:text-xs sm:text-sm">
+                                    <p className="truncate px-1 py-2.5" title={`Seen ${product.views_count.toLocaleString('en-US')} times`}>
+                                        Seen {product.views_count.toLocaleString('en-US')} times
+                                    </p>
+                                    <p className="truncate border-x border-neutral-700 px-1 py-2.5" title={daysLeftLabel}>
+                                        {daysLeftLabel}
+                                    </p>
+                                    <p className="truncate px-1 py-2.5" title={product.posted_ago ? `Posted ${product.posted_ago}` : undefined}>
+                                        {product.posted_ago ? `Posted ${product.posted_ago}` : 'Posted'}
+                                    </p>
+                                </div>
+
+                                <div className="flex items-center justify-between gap-3 pt-4">
+                                    <p className="text-brand min-w-0 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{priceLabel}</p>
+                                    <button
+                                        type="button"
+                                        onClick={toggleSaved}
+                                        aria-label={saved ? 'Remove from watchlist' : 'Save to watchlist'}
+                                        aria-pressed={saved}
+                                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition hover:bg-neutral-900"
+                                    >
+                                        <Star className={`h-7 w-7 ${saved ? 'fill-[#d90429] text-[#d90429]' : 'text-white'}`} />
+                                    </button>
+                                </div>
+                                {product.negotiable && <p className="pt-1 text-xs font-medium text-neutral-400">Negotiable</p>}
+
+                                <h1 className="pt-2 text-lg font-semibold sm:text-xl">{product.title}</h1>
+
+                                <div className="mt-3 divide-y divide-neutral-800 border-y border-neutral-800">
+                                    {attributes.map(({ icon: Icon, text }) => (
+                                        <p key={text} className="flex items-center gap-3 py-3 text-[15px] text-neutral-100">
+                                            <Icon className="text-brand h-5 w-5 shrink-0" aria-hidden />
+                                            <span className="min-w-0">{text}</span>
+                                        </p>
+                                    ))}
+                                </div>
+
+                                {product.description && (
+                                    <p className="py-4 text-[15px] leading-relaxed whitespace-pre-line text-neutral-200">{product.description}</p>
+                                )}
+
+                                {renderSeller(false)}
+
+                                <p className="flex gap-2 pb-4 text-xs leading-relaxed text-neutral-400">
+                                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                                    Meet in a public place, check the item before paying, and never send money in advance.
+                                </p>
+
+                                {renderReportSeller(false)}
+                                {renderOwnerActions(false)}
+                                {renderAdminActions(false)}
+                                {renderModeration(false)}
+                            </div>
+
+                            {/* Desktop details and description under the gallery */}
+                            <section className="mt-[30px] hidden lg:block" aria-label="Details">
                                 <h2 className="text-xl font-semibold tracking-tight">Details</h2>
-                                <div className="mt-3.5 grid grid-cols-2 overflow-hidden rounded-2xl border border-[#262626] bg-[#0a0a0a]">
-                                    {attributes.map(({ icon: Icon, label, value }, i) => {
-                                        const lastRowStart = attributes.length - (attributes.length % 2 === 0 ? 2 : 1);
-                                        return (
-                                            <div
-                                                key={label}
-                                                className={`flex items-center gap-3 border-[#262626] px-[18px] py-[15px] ${
-                                                    i % 2 === 0 && i < attributes.length - 1 ? 'border-r' : ''
-                                                } ${i < lastRowStart ? 'border-b' : ''}`}
-                                            >
-                                                <span className="bg-brand/15 flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]">
-                                                    <Icon className="text-brand h-5 w-5" aria-hidden />
+                                <div className="mt-3.5 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[#262626] bg-[#262626] xl:grid-cols-2">
+                                    {attributes.map(({ icon: Icon, label, value }) => (
+                                        <div key={label} className="flex items-center gap-3 bg-[#0a0a0a] px-[18px] py-[15px]">
+                                            <span className="bg-brand/15 flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]">
+                                                <Icon className="text-brand h-5 w-5" aria-hidden />
+                                            </span>
+                                            <span className="min-w-0">
+                                                <span className="block truncate text-[13px] text-neutral-400">{label}</span>
+                                                <span className="block truncate text-[15px] font-semibold text-white" title={value}>
+                                                    {value}
                                                 </span>
-                                                <span className="min-w-0">
-                                                    <span className="block text-[13px] text-neutral-400">{label}</span>
-                                                    <span className="block truncate text-[15px] font-semibold text-white" title={value}>
-                                                        {value}
-                                                    </span>
-                                                </span>
-                                            </div>
-                                        );
-                                    })}
+                                            </span>
+                                        </div>
+                                    ))}
                                 </div>
                             </section>
 
                             {product.description && (
-                                <section className="mt-[30px]" aria-label="Description">
+                                <section className="mt-[30px] hidden lg:block" aria-label="Description">
                                     <h2 className="text-xl font-semibold tracking-tight">Description</h2>
                                     <p className="mt-3 max-w-[78ch] text-base leading-[1.7] whitespace-pre-line text-neutral-200">
                                         {product.description}
                                     </p>
                                 </section>
                             )}
+
+                            <div className="hidden lg:block">{renderModeration(true)}</div>
                         </div>
 
-                        {/* Right sticky summary/contact panel; first on tablet */}
-                        <aside className="order-1 min-w-0 rounded-2xl border border-[#262626] bg-[#0a0a0a] lg:sticky lg:top-[78px] lg:order-2 lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto">
+                        {/* Right sticky summary and contact panel, desktop only */}
+                        <aside className="hidden min-w-0 rounded-2xl border border-[#262626] bg-[#0a0a0a] lg:sticky lg:top-5 lg:block lg:max-h-[calc(100vh-40px)] lg:overflow-y-auto">
                             <div className="px-[22px] py-5">
-                                {/* Labelled stats */}
                                 <div className="grid grid-cols-3 overflow-hidden rounded-xl border border-[#262626] bg-[#171717] text-center">
                                     <div className="min-w-0 px-2 py-3">
                                         <p className="flex items-center justify-center gap-1.5 text-[10.5px] font-semibold tracking-[0.04em] whitespace-nowrap text-neutral-400 uppercase xl:text-[11px] xl:tracking-[0.08em]">
@@ -920,7 +825,6 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                     </div>
                                 </div>
 
-                                {/* Price + star */}
                                 <div className="mt-5 flex items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <p className="text-brand text-[34px] leading-tight font-extrabold tracking-tight tabular-nums">
@@ -959,23 +863,22 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                     </p>
                                 )}
 
-                                {/* Actions */}
                                 <div className="mt-5">
                                     {product.is_owner ? (
                                         renderOwnerActions(true)
                                     ) : (
-                                        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-1 xl:grid-cols-2">
+                                        <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-2">
                                             {phone ? (
                                                 <a
                                                     href={`tel:${phone}`}
-                                                    className={`bg-brand hover:bg-brand-hover flex h-14 items-center justify-center gap-2 rounded-xl px-2 text-center text-[14.5px] font-bold tracking-wide whitespace-nowrap text-white uppercase transition lg:h-[52px] xl:h-14 xl:text-[13px] xl:tracking-normal ${focusRing}`}
+                                                    className={`bg-brand hover:bg-brand-hover flex h-14 items-center justify-center gap-2 rounded-xl px-2 text-center text-[14.5px] font-bold tracking-wide whitespace-nowrap text-white uppercase transition xl:text-[13px] xl:tracking-normal ${focusRing}`}
                                                 >
                                                     <Phone className="h-5 w-5 shrink-0" /> Call Advertiser
                                                 </a>
                                             ) : (
                                                 <span
                                                     aria-disabled="true"
-                                                    className="flex h-14 cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-neutral-800 px-2 text-center text-[14.5px] font-bold tracking-wide whitespace-nowrap text-neutral-500 uppercase lg:h-[52px] xl:h-14 xl:text-[13px] xl:tracking-normal"
+                                                    className="flex h-14 cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-neutral-800 px-2 text-center text-[14.5px] font-bold tracking-wide whitespace-nowrap text-neutral-500 uppercase xl:text-[13px] xl:tracking-normal"
                                                 >
                                                     <Phone className="h-5 w-5 shrink-0" /> Call Advertiser
                                                 </span>
@@ -985,20 +888,20 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                                     href={whatsappHref}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className={`border-brand hover:bg-brand/10 flex h-14 items-center justify-center gap-2 rounded-xl border-2 bg-neutral-950 px-2 text-center text-[14.5px] font-bold tracking-wide whitespace-nowrap text-white uppercase transition lg:h-[52px] xl:h-14 xl:text-[13px] xl:tracking-normal ${focusRing}`}
+                                                    className={`border-brand hover:bg-brand/10 flex h-14 items-center justify-center gap-2 rounded-xl border-2 bg-neutral-950 px-2 text-center text-[14.5px] font-bold tracking-wide whitespace-nowrap text-white uppercase transition xl:text-[13px] xl:tracking-normal ${focusRing}`}
                                                 >
                                                     <MessageCircle className="text-brand h-5 w-5 shrink-0" /> Message Advertiser
                                                 </a>
                                             ) : (
                                                 <span
                                                     aria-disabled="true"
-                                                    className="flex h-14 cursor-not-allowed items-center justify-center gap-2 rounded-xl border-2 border-neutral-800 bg-neutral-950 px-2 text-center text-[14.5px] font-bold tracking-wide whitespace-nowrap text-neutral-500 uppercase lg:h-[52px] xl:h-14 xl:text-[13px] xl:tracking-normal"
+                                                    className="flex h-14 cursor-not-allowed items-center justify-center gap-2 rounded-xl border-2 border-neutral-800 bg-neutral-950 px-2 text-center text-[14.5px] font-bold tracking-wide whitespace-nowrap text-neutral-500 uppercase xl:text-[13px] xl:tracking-normal"
                                                 >
                                                     <MessageCircle className="h-5 w-5 shrink-0" /> Message Advertiser
                                                 </span>
                                             )}
                                             {!phone && (
-                                                <p className="col-span-2 text-center text-xs text-neutral-500 lg:col-span-1 xl:col-span-2">
+                                                <p className="col-span-1 text-center text-xs text-neutral-500 xl:col-span-2">
                                                     Seller phone is not available for this listing.
                                                 </p>
                                             )}
@@ -1006,7 +909,8 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                     )}
                                 </div>
 
-                                {/* Seller, safety, report */}
+                                {renderAdminActions(true)}
+
                                 <div className="mt-6 border-t border-[#262626] pt-5">{renderSeller(true)}</div>
                                 <p className="mt-5 flex gap-2.5 rounded-xl border border-[#262626] bg-[#171717] p-3.5 text-[13px] leading-relaxed text-neutral-400">
                                     <ShieldCheck className="text-brand mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -1016,9 +920,50 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                             </div>
                         </aside>
                     </div>
-
-                    {renderModeration(true)}
                 </div>
+
+                <div className="flex-1" />
+
+                {/* Sticky Call / Message Advertiser under lg. The
+                    floating Post button is hidden on detail so it
+                    never covers this bar. */}
+                {!product.is_owner && (
+                    <div className="sticky bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-neutral-800 bg-black/95 px-3 py-3 backdrop-blur lg:hidden">
+                        {phone ? (
+                            <a
+                                href={`tel:${phone}`}
+                                className="bg-brand hover:bg-brand-hover flex min-h-14 items-center justify-center gap-2 rounded-lg px-2 text-center text-sm font-bold tracking-wide text-white uppercase transition sm:text-base"
+                            >
+                                <Phone className="h-5 w-5 shrink-0" /> Call Advertiser
+                            </a>
+                        ) : (
+                            <span
+                                aria-disabled="true"
+                                className="flex min-h-14 cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-neutral-800 px-2 text-center text-sm font-bold tracking-wide text-neutral-500 uppercase sm:text-base"
+                            >
+                                <Phone className="h-5 w-5 shrink-0" /> Call Advertiser
+                            </span>
+                        )}
+                        {phone ? (
+                            <a
+                                href={whatsappHref}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="border-brand flex min-h-14 items-center justify-center gap-2 rounded-lg border-2 bg-neutral-950 px-2 text-center text-sm font-bold tracking-wide text-white uppercase transition hover:bg-neutral-900 sm:text-base"
+                            >
+                                <MessageCircle className="text-brand h-5 w-5 shrink-0" /> Message Advertiser
+                            </a>
+                        ) : (
+                            <span
+                                aria-disabled="true"
+                                className="flex min-h-14 cursor-not-allowed items-center justify-center gap-2 rounded-lg border-2 border-neutral-800 bg-neutral-950 px-2 text-center text-sm font-bold tracking-wide text-neutral-500 uppercase sm:text-base"
+                            >
+                                <MessageCircle className="h-5 w-5 shrink-0" /> Message Advertiser
+                            </span>
+                        )}
+                        {!phone && <p className="col-span-2 text-center text-xs text-neutral-500">Seller phone is not available for this listing.</p>}
+                    </div>
+                )}
             </div>
 
             {/* Lightbox */}
@@ -1067,6 +1012,6 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                     </span>
                 </div>
             )}
-        </div>
+        </AppLayout>
     );
 }
