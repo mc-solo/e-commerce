@@ -282,6 +282,23 @@ Authenticated. Response `200`: `{ "data": { ...user } }`.
 Authenticated. Revokes the current token.
 Response `200`: `{ "message": "Logged out." }`.
 
+### POST /testing/auth/token (local and testing only)
+
+For the Playwright automation framework. Telegram sign-in cannot
+be automated reliably, so in `local` and `testing` environments
+only, this returns a Sanctum token for a seeded account. In
+production the route is not registered and returns `404`.
+
+Request: `{ "role": "user" }` where role is one of `user`,
+`seller2`, `moderator`, `admin` (the seeded `etcom.test`
+accounts; run `php artisan db:seed` first). Response `200` has
+the same shape as Telegram sign-in: `data.user`, `data.token`,
+`data.token_type`. Unknown role returns `422`.
+
+UI tests use the matching web route `GET /testing/login/{role}`,
+which creates a session for the same seeded account and redirects
+to `/`. Also local and testing only.
+
 ### POST /auth/otp/send
 
 Authenticated, rate limited. Sends the code to the account email.

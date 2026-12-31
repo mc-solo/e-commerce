@@ -12,9 +12,18 @@ use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\WatchlistController;
+use App\Http\Controllers\TestingAuthController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    // Test-only auth for Playwright automation (issue #94).
+    // Registered only in local/testing; the controller also
+    // 404s elsewhere, so production has no test back door.
+    if (TestingAuthController::enabled()) {
+        Route::post('testing/auth/token', [TestingAuthController::class, 'token'])
+            ->name('api.v1.testing.auth.token');
+    }
+
     // Public browsing. Hidden, removed and sold listings are
     // excluded by the shared product filters.
     Route::get('products', [ProductController::class, 'index'])->name('api.v1.products.index');

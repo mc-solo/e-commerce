@@ -7,9 +7,18 @@ use App\Http\Controllers\MasterAdmin\AdminPlatformController;
 use App\Http\Controllers\Moderator\ModeratorController;
 use App\Http\Controllers\Products\ProductController;
 use App\Http\Controllers\User\WatchlistController;
+use App\Http\Controllers\TestingAuthController;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+// Test-only web login for Playwright UI tests (issue #94).
+// Local/testing only; 404 in production.
+if (TestingAuthController::enabled()) {
+    Route::get('testing/login/{role}', [TestingAuthController::class, 'login'])
+        ->whereIn('role', ['user', 'seller2', 'moderator', 'admin'])
+        ->name('testing.login');
+}
 
 // Root is the marketplace: anyone starts browsing listings at /,
 // guests included. It is never behind auth or otp.verified, so
