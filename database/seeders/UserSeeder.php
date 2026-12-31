@@ -16,6 +16,7 @@ class UserSeeder extends Seeder
      *   admin@etcom.test     admin
      *   moderator@etcom.test moderator
      *   user@etcom.test      user
+     *   seller2@etcom.test   user (second seller for ownership tests)
      * Guarded by DevSeedData: never seeds in production unless
      * SEED_DEV_DATA=true is set explicitly for a dev database.
      */
@@ -31,6 +32,7 @@ class UserSeeder extends Seeder
             ['name' => 'ET COM Admin', 'email' => 'admin@etcom.test', 'phone_number' => '+251911000001', 'role' => 'admin'],
             ['name' => 'ET COM Moderator', 'email' => 'moderator@etcom.test', 'phone_number' => '+251911000002', 'role' => 'moderator'],
             ['name' => 'ET COM User', 'email' => 'user@etcom.test', 'phone_number' => '+251911000003', 'role' => 'user'],
+            ['name' => 'ET COM Seller Two', 'email' => 'seller2@etcom.test', 'phone_number' => '+251911000004', 'role' => 'user'],
         ];
 
         foreach ($accounts as $account) {
