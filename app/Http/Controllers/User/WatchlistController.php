@@ -13,7 +13,7 @@ class WatchlistController extends Controller {
             ->map(fn ($p) => [
                 'id' => $p->id, 'title' => $p->title, 'slug' => $p->slug, 'url' => $p->url,
                 'price' => (float) $p->price,
-                'tenure' => $p->tenure, 'fuel_type' => $p->fuel_type,
+                'fuel_type' => $p->fuel_type,
                 'posted_at' => $p->created_at?->toIso8601String(),
                 'image_url' => $p->image_url,
             ])->values();

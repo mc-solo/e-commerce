@@ -30,23 +30,20 @@ function postPayload($sub, array $overrides = []): array
         'subcategory_id' => $sub->id,
         'brand' => 'Samsung',
         'price' => 25000,
-        'negotiable' => 1,
         'description' => 'Used one year, no defects.',
-        'condition' => 'used',
         'location' => 'Addis Ababa',
         'images' => [UploadedFile::fake()->image('a.webp'), UploadedFile::fake()->image('b.webp')],
     ], $overrides);
 }
 
-test('posting saves negotiable and redirects to success screen', function () {
+test('posting redirects to success screen', function () {
     $f = postFixture();
 
     $response = $this->actingAs($f['user'])->post('/products', postPayload($f['sub']));
 
     $product = Product::where('title', 'Samsung Galaxy A54 128GB')->firstOrFail();
     $response->assertRedirect(route('products.posted', $product));
-    expect($product->negotiable)->toBeTrue()
-        ->and($product->images()->count())->toBe(2)
+    expect($product->images()->count())->toBe(2)
         ->and($product->images()->first()->is_primary)->toBeTrue();
 
     $this->withoutVite();
@@ -82,12 +79,11 @@ test('brand and description are optional when posting', function () {
     $f = postFixture();
 
     $this->actingAs($f['user'])
-        ->post('/products', postPayload($f['sub'], ['brand' => '', 'description' => '', 'negotiable' => 0]))
+        ->post('/products', postPayload($f['sub'], ['brand' => '', 'description' => '']))
         ->assertRedirect();
 
     $product = Product::firstOrFail();
-    expect($product->brand)->toBeNull()
-        ->and($product->negotiable)->toBeFalse();
+    expect($product->brand)->toBeNull();
 });
 
 test('create page opens before profile complete, gate blocks publish', function () {
@@ -102,14 +98,13 @@ test('create page opens before profile complete, gate blocks publish', function 
     expect(Product::count())->toBe(0);
 });
 
-test('api create listing multipart with negotiable', function () {
+test('api create listing multipart', function () {
     $f = postFixture();
     $token = $f['user']->createToken('test')->plainTextToken;
 
     $this->withToken($token)
         ->post('/api/v1/products', postPayload($f['sub']))
         ->assertCreated()
-        ->assertJsonPath('data.negotiable', true)
         ->assertJsonPath('data.title', 'Samsung Galaxy A54 128GB');
 
     expect(Product::count())->toBe(1);
@@ -147,12 +142,10 @@ test('api update reorders photos and first becomes cover', function () {
     $this->withToken($token)
         ->post('/api/v1/products/'.$product->id, postPayload($f['sub'], [
             'title' => 'Samsung Galaxy A54 updated',
-            'negotiable' => 0,
             'images' => [],
             'image_order' => ["existing:{$second->id}", "existing:{$first->id}"],
         ]))
-        ->assertOk()
-        ->assertJsonPath('data.negotiable', false);
+        ->assertOk();
 
     $ordered = $product->images()->orderBy('position')->get();
     expect($ordered[0]->id)->toBe($second->id)
@@ -173,19 +166,4 @@ test('api update of another sellers listing is forbidden', function () {
     $this->withToken($token)
         ->post('/api/v1/products/'.$product->id, postPayload($f['sub'], ['images' => []]))
         ->assertForbidden();
-});
-
-test('detail payload exposes negotiable', function () {
-    $f = postFixture();
-    $product = Product::factory()->create([
-        'user_id' => $f['user']->id,
-        'subcategory_id' => $f['sub']->id,
-        'category_id' => $f['cat']->id,
-        'negotiable' => true,
-        'is_active' => true,
-    ]);
-
-    $this->getJson('/api/v1/products/'.$product->slug)
-        ->assertOk()
-        ->assertJsonPath('data.negotiable', true);
 });

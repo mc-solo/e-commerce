@@ -19,8 +19,6 @@ class ProductFilters
 {
     public const SORTS = ['newest', 'price_asc', 'price_desc'];
 
-    public const TENURES = ['rent', 'sale'];
-
     public const FUEL_TYPES = ['ev', 'petrol', 'diesel', 'hybrid'];
 
     public function __construct(
@@ -31,7 +29,6 @@ class ProductFilters
         public ?float $minPrice = null,
         public ?float $maxPrice = null,
         public string $sort = 'newest',
-        public ?string $tenure = null,
         public ?string $fuelType = null,
     ) {}
 
@@ -44,11 +41,7 @@ class ProductFilters
             'location' => 'nullable|string|max:255',
             'min_price' => 'nullable|numeric|min:0',
             'max_price' => 'nullable|numeric|min:0',
-            // Deprecated (issue #88): a condition filter param from an
-            // old client is accepted and ignored, never an error.
-            'condition' => 'nullable',
             'sort' => 'nullable|in:'.implode(',', self::SORTS),
-            'tenure' => 'nullable|in:'.implode(',', self::TENURES),
             'fuel_type' => 'nullable|in:'.implode(',', self::FUEL_TYPES),
         ];
     }
@@ -69,7 +62,6 @@ class ProductFilters
             minPrice: $min,
             maxPrice: $max,
             sort: in_array($v['sort'] ?? null, self::SORTS, true) ? $v['sort'] : 'newest',
-            tenure: in_array($v['tenure'] ?? null, self::TENURES, true) ? $v['tenure'] : null,
             fuelType: in_array($v['fuel_type'] ?? null, self::FUEL_TYPES, true) ? $v['fuel_type'] : null,
         );
     }
@@ -103,7 +95,6 @@ class ProductFilters
             'min_price' => $this->minPrice,
             'max_price' => $this->maxPrice,
             'sort' => $this->sort !== 'newest' ? $this->sort : null,
-            'tenure' => $this->tenure,
             'fuel_type' => $this->fuelType,
         ], fn ($v) => $v !== null);
     }
@@ -122,7 +113,6 @@ class ProductFilters
             ->when($this->categoryId, fn ($q) => $q->where('category_id', $this->categoryId))
             ->when($this->subcategoryId, fn ($q) => $q->where('subcategory_id', $this->subcategoryId))
             ->when($this->location, fn ($q) => $q->where('location', $this->location))
-            ->when($this->tenure, fn ($q) => $q->where('tenure', $this->tenure))
             ->when($this->fuelType, fn ($q) => $q->where('fuel_type', $this->fuelType))
             ->when($this->minPrice !== null, fn ($q) => $q->where('price', '>=', $this->minPrice))
             ->when($this->maxPrice !== null, fn ($q) => $q->where('price', '<=', $this->maxPrice));
@@ -154,9 +144,6 @@ class ProductFilters
         }
         if ($this->location) {
             $search->where('location', $this->location);
-        }
-        if ($this->tenure) {
-            $search->where('tenure', $this->tenure);
         }
         if ($this->fuelType) {
             $search->where('fuel_type', $this->fuelType);
@@ -239,7 +226,6 @@ class ProductFilters
                 'locations' => EthiopianCities::all(),
                 'categories' => $categories,
                 'sorts' => self::SORTS,
-                'tenures' => self::TENURES,
                 'fuel_types' => self::FUEL_TYPES,
             ];
         });

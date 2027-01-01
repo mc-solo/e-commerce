@@ -40,9 +40,7 @@ function categoryPostPayload(Subcategory $sub, array $overrides = []): array
         'title' => 'Listing in '.$sub->category->name.' '.$sub->name,
         'subcategory_id' => $sub->id,
         'price' => 10000,
-        'negotiable' => 0,
         'description' => 'Good condition, call for details.',
-        'condition' => 'used',
         'location' => 'Addis Ababa',
         'images' => [UploadedFile::fake()->image('photo.jpg')],
     ], $overrides);
@@ -63,11 +61,7 @@ test('posting works in every top level category', function () {
 
     foreach (Category::with('subcategories.category')->get() as $category) {
         $sub = $category->subcategories->first();
-        $overrides = match ($category->name) {
-            'Houses' => ['tenure' => 'rent'],
-            'Automotives' => ['fuel_type' => 'petrol'],
-            default => [],
-        };
+        $overrides = $category->name === 'Automotives' ? ['fuel_type' => 'petrol'] : [];
 
         $response = $this->actingAs($seller)
             ->post('/products', categoryPostPayload($sub, $overrides));
@@ -91,11 +85,6 @@ test('posting works in every seeded subcategory', function () {
         $overrides = [];
         if ($sub->category->name === 'Automotives' && $sub->name === 'Cars') {
             $overrides['fuel_type'] = 'ev';
-        }
-        // Houses Rent and Sale carry their tenure in the
-        // subcategory itself, Land gets it from the form chip.
-        if ($sub->category->name === 'Houses' && $sub->name === 'Land') {
-            $overrides['tenure'] = 'sale';
         }
 
         $this->actingAs($seller)
@@ -127,29 +116,11 @@ test('bikes and spare parts post without fuel type, cars still require it', func
         ->assertSessionHasErrors('fuel_type');
 });
 
-test('houses rent and sale subcategories set tenure without the chip', function () {
-    $seller = seededCatalogSeller();
-    $houses = Category::with('subcategories.category')->where('name', 'Houses')->firstOrFail();
-
-    foreach (['Rent' => 'rent', 'Sale' => 'sale'] as $name => $tenure) {
-        $sub = $houses->subcategories->firstWhere('name', $name);
-        $this->actingAs($seller)
-            ->post('/products', categoryPostPayload($sub))
-            ->assertSessionHasNoErrors()
-            ->assertRedirect();
-        expect(Product::where('subcategory_id', $sub->id)->sole()->tenure)->toBe($tenure);
-    }
-});
-
 test('posting with category only resolves a subcategory', function () {
     $seller = seededCatalogSeller();
 
     foreach (Category::with('subcategories.category')->get() as $category) {
-        $overrides = match ($category->name) {
-            'Houses' => ['tenure' => 'rent'],
-            'Automotives' => ['fuel_type' => 'petrol'],
-            default => [],
-        };
+        $overrides = $category->name === 'Automotives' ? ['fuel_type' => 'petrol'] : [];
         $payload = categoryPostPayload($category->subcategories->first(), $overrides);
         unset($payload['subcategory_id']);
         $payload['category_id'] = $category->id;

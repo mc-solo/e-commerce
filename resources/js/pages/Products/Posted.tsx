@@ -7,7 +7,6 @@ import { useState } from 'react';
 interface PostedProduct {
     title: string;
     price: number;
-    negotiable: boolean;
     url: string;
     image_url: string | null;
 }
@@ -36,7 +35,6 @@ export default function Posted({ product }: { product: PostedProduct }) {
                 <h1 className="mt-5 text-3xl font-bold tracking-tight">Your listing is live</h1>
                 <p className="text-muted-foreground mt-2">
                     {product.title}, ETB {product.price.toLocaleString('en-US')}
-                    {product.negotiable ? ', negotiable' : ''}
                 </p>
 
                 {product.image_url && (

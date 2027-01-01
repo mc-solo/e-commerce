@@ -9,7 +9,6 @@ interface WatchlistProduct {
     title: string;
     url: string;
     price: number;
-    tenure: string | null;
     fuel_type: string | null;
     posted_at: string | null;
     image_url: string | null;
@@ -53,9 +52,9 @@ export default function Watchlist({ products }: { products: WatchlistProduct[] }
                                     <img src={p.image_url || '/headPhones.jpg'} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />
                                     <span className="min-w-0">
                                         <span className="block truncate font-semibold">{p.title.length > 42 ? `${p.title.slice(0, 42).trimEnd()}…` : p.title}</span>
-                                        {(p.tenure || p.fuel_type) && (
+                                        {(p.fuel_type) && (
                                             <span className="text-muted-foreground block text-sm">
-                                                {[p.tenure === 'rent' ? 'For rent' : p.tenure === 'sale' ? 'For sale' : null, p.fuel_type ? (p.fuel_type === 'ev' ? 'EV' : p.fuel_type) : null].filter(Boolean).join(' · ')}
+                                                {p.fuel_type === 'ev' ? 'EV' : p.fuel_type}
                                             </span>
                                         )}
                                         <span className="text-brand-text block font-semibold tabular-nums">ETB {Number(p.price).toLocaleString('en-US')}</span>

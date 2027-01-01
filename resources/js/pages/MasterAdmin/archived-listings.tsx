@@ -16,7 +16,6 @@ interface ArchivedListing {
     subcategory_name: string | null;
     brand: string | null;
     price: string | number | null;
-    negotiable: boolean;
     location: string | null;
     description: string | null;
     posted_at: string | null;
@@ -124,7 +123,6 @@ export default function ArchivedListings({ archived, q, can_view_contact }: Prop
                                     <td className="px-4 py-3">{[row.category_name, row.subcategory_name].filter(Boolean).join(' / ') || '-'}</td>
                                     <td className="px-4 py-3 whitespace-nowrap">
                                         {row.price !== null ? `ETB ${Number(row.price).toLocaleString()}` : '-'}
-                                        {row.negotiable && <span className="text-muted-foreground block text-xs">Negotiable</span>}
                                     </td>
                                     <td className="px-4 py-3">{row.location ?? '-'}</td>
                                     <td className="px-4 py-3 whitespace-nowrap">{fmt(row.posted_at)}</td>

@@ -13,7 +13,6 @@ import {
     Eye,
     Flag,
     Fuel,
-    Home,
     LayoutGrid,
     MapPin,
     MessageCircle,
@@ -46,7 +45,6 @@ interface ProductDetail {
     title: string;
     description: string | null;
     price: number;
-    negotiable: boolean;
     brand: string | null;
     location: string | null;
     category: { name: string; slug: string | null } | null;
@@ -56,7 +54,6 @@ interface ProductDetail {
     expires_at: string | null;
     days_remaining: number | null;
     views_count: number;
-    tenure: string | null;
     fuel_type: string | null;
     is_watchlisted: boolean;
     is_owner: boolean;
@@ -272,17 +269,8 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
         setReportSellerOpen((v) => !v);
     };
 
-    const priceLabel =
-        product.tenure === 'rent'
-            ? `${formatBirr(product.price)} / month`
-            : product.tenure === 'sale'
-              ? `${formatBirr(product.price)} - For Sale`
-              : formatBirr(product.price);
-
-    // Desktop panel: big price without the "- For Sale" suffix; the
-    // tenure moves to the sub-line under it.
-    const desktopPrice = product.tenure === 'rent' ? `${formatBirr(product.price)} / month` : formatBirr(product.price);
-    const tenureLabel = product.tenure === 'rent' ? 'For rent' : product.tenure === 'sale' ? 'For Sale' : null;
+    const priceLabel = formatBirr(product.price);
+    const desktopPrice = priceLabel;
 
     const daysLeftLabel =
         product.days_remaining === null
@@ -310,16 +298,6 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                   },
               ]
             : []),
-        ...(product.tenure
-            ? [
-                  {
-                      icon: Home,
-                      text: product.tenure === 'rent' ? 'For rent' : 'For sale',
-                      label: 'Listing type',
-                      value: product.tenure === 'rent' ? 'For rent' : 'For sale',
-                  },
-              ]
-            : []),
         ...(product.brand ? [{ icon: Tag, text: product.brand, label: 'Brand', value: product.brand }] : []),
         ...(product.category
             ? [
@@ -334,9 +312,9 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
         ...(product.location ? [{ icon: MapPin, text: product.location, label: 'Location', value: product.location }] : []),
         {
             icon: Banknote,
-            text: product.negotiable ? 'Negotiable price' : 'Fixed price',
+            text: priceLabel,
             label: 'Price',
-            value: product.negotiable ? 'Negotiable' : 'Fixed',
+            value: priceLabel,
         },
         ...(postedDateLabel ? [{ icon: CalendarDays, text: `Posted at ${postedDateLabel}`, label: 'Posted', value: postedDateLabel }] : []),
     ];
@@ -727,7 +705,6 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                         <Star className={`h-7 w-7 ${saved ? 'fill-[#d90429] text-[#d90429]' : 'text-white'}`} />
                                     </button>
                                 </div>
-                                {product.negotiable && <p className="pt-1 text-xs font-medium text-neutral-400">Negotiable</p>}
 
                                 <h1 className="pt-2 text-lg font-semibold sm:text-xl">{product.title}</h1>
 
@@ -830,16 +807,6 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                         <p className="text-brand text-[34px] leading-tight font-extrabold tracking-tight tabular-nums">
                                             {desktopPrice}
                                         </p>
-                                        {(tenureLabel || product.negotiable) && (
-                                            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-neutral-400">
-                                                {tenureLabel}
-                                                {product.negotiable && (
-                                                    <span className="border-brand rounded-full border px-2.5 py-0.5 text-xs font-medium text-white">
-                                                        Negotiable
-                                                    </span>
-                                                )}
-                                            </p>
-                                        )}
                                     </div>
                                     <button
                                         type="button"

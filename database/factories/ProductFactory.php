@@ -44,18 +44,15 @@ class ProductFactory extends Factory
 
         $titles = self::TITLES;
 
-        $brands = ['Sony', 'Samsung', 'Apple', 'Nike', 'Adidas', 'HP', 'Dell', 'Canon', "Levi's", 'Calvin Klein', 'Bosch', 'Philips', 'Toyota', 'Honda', 'LG', 'Zara', 'H&M', 'ASUS', 'Dyson', 'KitchenAid'];
-
         return [
             'user_id' => User::factory(),
-            // Condition was removed (issue #88); column stays nullable.
-            'condition' => null,
             'location' => $this->faker->randomElement(\App\Support\EthiopianCities::CITIES),
             'title' => $this->faker->randomElement($titles),
             'subcategory_id' => $this->faker->randomElement($categories),
-            'brand' => $this->faker->randomElement($brands),
+            // Brand is Electronics only; factory listings carry none
+            // unless a test sets one under Electronics.
+            'brand' => null,
             'price' => $this->faker->randomFloat(2, 10, 1000),
-            'negotiable' => $this->faker->boolean(40),
             'description' => $this->faker->text(200),
             'is_active' => true,
             'rating' => $this->faker->randomFloat(1, 0, 5),

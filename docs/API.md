@@ -335,7 +335,6 @@ Public. Query parameters:
 | `min_price` | Minimum price in ETB |
 | `max_price` | Maximum price in ETB |
 | `sort` | `newest` (default, the **Latest posts** feed), `price_asc`, or `price_desc` |
-| `tenure` | Houses only: `rent` or `sale` |
 | `fuel_type` | Cars only: `ev`, `petrol`, `diesel`, or `hybrid` |
 | `page` | Page number, default 1 |
 | `per_page` | Page size, default 30, max 50 |
@@ -356,8 +355,6 @@ Response `200`:
       "price": 15000,
       "currency": "ETB",
       "location": "Addis Ababa",
-      "condition": null,
-      "tenure": null,
       "fuel_type": null,
       "category_id": 1,
       "is_watchlisted": false,
@@ -373,7 +370,7 @@ Response `200`:
 }
 ```
 
-Invalid `sort`, `tenure`, or `fuel_type` values return 422. A `condition` query parameter from an old client is accepted and ignored (deprecated, see below). `posted_at` is the exact posted date (alias of `created_at`). `tenure` is set only on Houses listings, `fuel_type` only on Cars listings, both `null` elsewhere. Product responses keep a deprecated `condition: null` field so old app builds that read it keep working. Do not display it, and do not send it when posting. Filters combine
+Invalid `sort` or `fuel_type` values return 422. `posted_at` is the exact posted date (alias of `created_at`). `fuel_type` is set only on Cars listings, `null` elsewhere, and `brand` only on Electronics listings. Negotiable, tenure and condition were removed on 2027-01-02 and are not in responses. Filters combine
 with `q` search and with each other, and the same filters drive the
 web home grid, so web and API results always match. Example:
 `GET /products?category_id=1&location=Addis%20Ababa&max_price=10000&sort=price_asc`
@@ -394,7 +391,6 @@ and sort options.
         "subcategories": [{ "id": 1, "name": "Phones" }] }
     ],
     "sorts": ["newest", "price_asc", "price_desc"],
-    "tenures": ["rent", "sale"],
     "fuel_types": ["ev", "petrol", "diesel", "hybrid"]
   }
 }
@@ -451,18 +447,29 @@ at publish time, not before the seller fills the form.
 
 | Field | Required | Notes |
 | --- | --- | --- |
-| `title` | yes | 3 to 255 characters. Brand plus item plus model works best |
-| `subcategory_id` | yes | From `GET /categories` |
-| `brand` | no | |
-| `price` | yes | ETB, 0 or more |
-| `negotiable` | no | `1` or `0`, default fixed price |
+| `title` | yes | 3 to 255 characters |
+| `subcategory_id` | yes | From `GET /categories`. Or send `category_id` alone and the first subcategory of that category is used |
+| `brand` | Electronics only | Optional, up to 255 characters. Sending it for any other category is a 422 on `brand` |
+| `price` | yes | ETB, numeric, 0 to 999,999,999 |
 | `description` | no | Up to 5000 characters |
-| `condition` | no | Deprecated. Do not send it. Old clients that still send it are accepted, the value is ignored, and the listing stores `null` |
-| `location` | yes | City, for example `Addis Ababa` |
+| `location` | yes | City, for example `Addis Ababa`, up to 255 characters |
 | `images[]` | yes | 1 to 6 image files, each max 4 MB |
-| `tenure` | Houses only | `rent` or `sale`. Inferred from the Rent or Sale subcategory when omitted, required for other Houses subcategories such as Land, ignored (stored `null`) elsewhere |
-| `fuel_type` | Cars only | `ev`, `petrol`, `diesel`, or `hybrid`, required for the Cars subcategory only. Bikes and Spare Parts post without it. Ignored elsewhere |
+| `fuel_type` | Cars only | `ev`, `petrol`, `diesel`, or `hybrid`, required for the Cars subcategory. Bikes and Spare Parts post without it. Sending it for anything else is a 422 on `fuel_type` |
 | `cover_index` | no | Index into `images[]` chosen as the cover photo, default `0`. The cover becomes `primary_image` and first in `images` |
+
+Validation is one shared rule set for web and API v1. Clients
+must validate inline with the same rules and messages and show
+every missed required field at once; the server stays the
+backstop and returns 422 with every invalid field in `errors`,
+for example `Title must be at least 3 characters.`,
+`Title is required.`, `Price is required.`,
+`Enter a valid price in ETB, numbers only.`,
+`Location is required. Choose where the item is.`,
+`Add at least one photo.`,
+`A listing can have at most 6 photos.`,
+`Choose a category for this listing.`,
+`Brand is only for Electronics listings.` and
+`Choose the fuel type for a car listing.`
 
 Compress photos on the client before upload: resize the long edge
 to 1600px, encode WebP quality 0.82 (JPEG fallback), strip EXIF.
@@ -471,7 +478,7 @@ validates type and size anyway and queues 400/800/1600px WebP
 variants. Image bytes live on disk or Cloudflare R2, never in the
 database; only paths and order are stored.
 
-Returns 201 with the product shape, including `negotiable`,
+Returns 201 with the product shape, including
 `expires_at`, `days_remaining`, `primary_image`, and `images` with
 `thumb_url`, `medium_url`, `url`, `is_primary`, `position`.
 

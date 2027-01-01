@@ -1,5 +1,16 @@
 import { useConfirmDialog } from '@/components/confirm-dialog';
 import { compressPhoto, fileFromDataUrl, formatKb, MAX_PHOTOS } from '@/lib/compress-image';
+import {
+    FIELD_STEP,
+    POST_MESSAGES,
+    STEP_FIELDS,
+    validateCompressedPhoto,
+    validatePhotoFile,
+    validatePost,
+    type PostErrors,
+    type PostField,
+    type PostValidationInput,
+} from '@/lib/post-validation';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -46,10 +57,8 @@ export interface PostInitial {
     subcategoryId: string;
     brand: string;
     price: string;
-    negotiable: boolean;
     description: string;
     location: string;
-    tenure: string;
     fuelType: string;
 }
 
@@ -72,10 +81,8 @@ const emptyInitial: PostInitial = {
     subcategoryId: '',
     brand: '',
     price: '',
-    negotiable: false,
     description: '',
-    location: 'Addis Ababa',
-    tenure: '',
+    location: '',
     fuelType: '',
 };
 
@@ -99,7 +106,10 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
     const [processing, setProcessing] = useState(false);
     const [progress, setProgress] = useState<number | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
-    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [errors, setErrors] = useState<PostErrors>({});
+    const [showSummary, setShowSummary] = useState(false);
+    const summaryRef = useRef<HTMLDivElement>(null);
+    const pendingFocusRef = useRef<PostField | null>(null);
     const [draftRestored, setDraftRestored] = useState(false);
     const [dragKey, setDragKey] = useState<string | null>(null);
     const { confirm } = useConfirmDialog();
@@ -107,8 +117,67 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
     const cameraRef = useRef<HTMLInputElement>(null);
     const restoredRef = useRef(false);
 
-    const set = <K extends keyof PostInitial>(key: K, value: PostInitial[K]) =>
-        setFields((f) => ({ ...f, [key]: value }));
+    const validationInput = (f: PostInitial, photoCount: number): PostValidationInput => {
+        const category = categories.find((c) => String(c.id) === f.categoryId);
+        return {
+            location: f.location,
+            photoCount,
+            title: f.title,
+            categoryId: f.categoryId,
+            subcategoryId: f.subcategoryId,
+            categoryName: category?.name ?? null,
+            subcategoryName: category?.subcategories.find((sub) => String(sub.id) === f.subcategoryId)?.name ?? null,
+            brand: f.brand,
+            description: f.description,
+            price: f.price,
+            fuelType: f.fuelType,
+        };
+    };
+
+    // Re-check the given fields against the next values and merge
+    // into the visible errors, so an error clears as soon as its
+    // field is filled in correctly and untouched fields stay quiet.
+    const revalidate = (nextFields: PostInitial, photoCount: number, check: PostField[]) => {
+        if (!check.length) return;
+        const found = validatePost(validationInput(nextFields, photoCount), check);
+        setErrors((prev) => {
+            const next = { ...prev };
+            for (const field of check) {
+                if (found[field]) next[field] = found[field];
+                else delete next[field];
+            }
+            return next;
+        });
+    };
+
+    const updateFields = (patch: Partial<PostInitial>, check: PostField[] = []) => {
+        const next = { ...fields, ...patch };
+        setFields(next);
+        // On change, only fields already showing an error are
+        // re-checked; blur and Continue check every field.
+        revalidate(next, photos.length, check.filter((f) => errors[f]));
+    };
+
+    const set = <K extends keyof PostInitial>(key: K, value: PostInitial[K], check: PostField[] = []) =>
+        updateFields({ [key]: value } as Partial<PostInitial>, check);
+
+    const validateOnBlur = (field: PostField) => revalidate(fields, photos.length, [field]);
+
+    const focusField = (field: PostField) => {
+        const el = document.getElementById(`post-${field}`);
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus({ preventScroll: true });
+    };
+
+    // After jumping to the step that holds the first error, focus it.
+    useEffect(() => {
+        if (pendingFocusRef.current) {
+            const field = pendingFocusRef.current;
+            pendingFocusRef.current = null;
+            requestAnimationFrame(() => focusField(field));
+        }
+    }, [step]);
 
     const subcategories = useMemo(
         () => categories.find((c) => String(c.id) === fields.categoryId)?.subcategories ?? [],
@@ -136,7 +205,10 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                 (draft.photos?.length ?? 0) > 0;
             if (!meaningful) return;
             const draftFields = { ...draft.fields };
+            // Removed fields from older drafts never come back.
             delete draftFields.condition;
+            delete draftFields.negotiable;
+            delete draftFields.tenure;
             setFields({ ...emptyInitial, ...draftFields });
             const oldStepMap: Record<number, number> = { 1: 2, 2: 3, 3: 4, 4: 5 };
             const restoredStep = draft.v === 2 ? (draft.step ?? 1) : (oldStepMap[draft.step ?? 1] ?? 1);
@@ -196,6 +268,8 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
         localStorage.removeItem(DRAFT_KEY);
         setFields(emptyInitial);
         setPhotos([]);
+        setErrors({});
+        setShowSummary(false);
         setStep(1);
         setDraftRestored(false);
     };
@@ -205,15 +279,27 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
         if (!files.length) return;
         const room = MAX_PHOTOS - photos.length;
         if (room <= 0) {
-            setNotice(`Maximum ${MAX_PHOTOS} photos. Remove one to add another.`);
+            setErrors((prev) => ({ ...prev, images: POST_MESSAGES.imagesMax }));
             return;
         }
         setBusy(true);
         setNotice(files.length > room ? `Only ${room} more photo${room === 1 ? '' : 's'} fit, the rest were skipped.` : null);
         const added: Photo[] = [];
+        let photoError: string | null = files.length > room ? POST_MESSAGES.imagesMax : null;
         for (const file of files.slice(0, room)) {
+            // Type and size are checked before any upload work.
+            const invalid = validatePhotoFile(file);
+            if (invalid) {
+                photoError = invalid;
+                continue;
+            }
             try {
                 const c = await compressPhoto(file);
+                const tooBig = validateCompressedPhoto(c.file);
+                if (tooBig) {
+                    photoError = tooBig;
+                    continue;
+                }
                 added.push({
                     key: `${Date.now()}-${file.name}-${added.length}`,
                     url: c.url,
@@ -224,19 +310,26 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                     name: c.file.name,
                 });
             } catch (e) {
-                setNotice(e instanceof Error ? e.message : 'That photo could not be added.');
+                photoError = e instanceof Error ? e.message : 'That photo could not be added.';
             }
         }
+        const nextCount = photos.length + added.length;
         setPhotos((p) => [...p, ...added]);
+        setErrors((prev) => {
+            const next = { ...prev };
+            if (photoError) next.images = photoError;
+            else if (nextCount >= 1) delete next.images;
+            return next;
+        });
         setBusy(false);
     };
 
     const removePhoto = (key: string) => {
-        setPhotos((p) => {
-            const target = p.find((x) => x.key === key);
-            if (target?.existingId) setRemovedIds((r) => [...r, target.existingId!]);
-            return p.filter((x) => x.key !== key);
-        });
+        const target = photos.find((x) => x.key === key);
+        if (target?.existingId) setRemovedIds((r) => [...r, target.existingId!]);
+        const next = photos.filter((x) => x.key !== key);
+        setPhotos(next);
+        revalidate(fields, next.length, ['images']);
     };
 
     const move = (index: number, dir: -1 | 1) => {
@@ -253,31 +346,68 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
         setPhotos((p) => [p[index], ...p.filter((_, i) => i !== index)]);
 
     // Fuel type is only for cars. Bikes and spare parts post
-    // without it. Tenure is only for houses, and the Rent or
-    // Sale subcategory already answers it.
+    // without it. Brand is only for Electronics.
     const needsFuel = categoryName === 'Automotives' && subcategoryName === 'Cars';
-    const needsTenure = categoryName === 'Houses' && subcategoryName !== 'Rent' && subcategoryName !== 'Sale';
+    const isElectronics = categoryName === 'Electronics';
 
-    const stepValid = (s: number): boolean => {
-        if (s === 1) return fields.location !== '';
-        if (s === 2) return photos.length >= 1;
-        if (s === 3) return fields.title.trim().length >= 3 && fields.subcategoryId !== '' && (!needsTenure || fields.tenure !== '') && (!needsFuel || fields.fuelType !== '');
-        if (s === 4) return fields.price !== '' && Number(fields.price) >= 0;
-        return stepValid(1) && stepValid(2) && stepValid(3) && stepValid(4);
+    const errorsForStep = (s: number): PostErrors =>
+        validatePost(validationInput(fields, photos.length), STEP_FIELDS[s]);
+
+    // Continue never blocks silently: every missed required
+    // field on the step is shown under its field at once, and
+    // focus goes to the first one. Entered data stays put.
+    const goNext = () => {
+        const found = errorsForStep(step);
+        revalidate(fields, photos.length, STEP_FIELDS[step]);
+        const first = STEP_FIELDS[step].find((f) => found[f]);
+        if (first) {
+            requestAnimationFrame(() => focusField(first));
+            return;
+        }
+        setStep((s) => Math.min(5, s + 1));
+    };
+
+    const goToStep = (target: number) => {
+        if (target <= step) {
+            setStep(target);
+            return;
+        }
+        for (let s = step; s < target; s++) {
+            const found = errorsForStep(s);
+            const first = STEP_FIELDS[s].find((f) => found[f]);
+            if (first) {
+                revalidate(fields, photos.length, STEP_FIELDS[s]);
+                pendingFocusRef.current = first;
+                setStep(s);
+                return;
+            }
+        }
+        setStep(target);
     };
 
     const publish = () => {
-        if (!stepValid(5) || processing) return;
+        if (processing) return;
+        // Every missed required field is shown at once in the
+        // summary and under its field; nothing is sent.
+        const found = validatePost(validationInput(fields, photos.length));
+        if (Object.keys(found).length) {
+            setErrors(found);
+            setShowSummary(true);
+            requestAnimationFrame(() => {
+                summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                summaryRef.current?.focus({ preventScroll: true });
+            });
+            return;
+        }
+        setShowSummary(false);
         const data = new FormData();
         data.append('title', fields.title.trim());
         data.append('subcategory_id', fields.subcategoryId);
-        data.append('brand', fields.brand.trim());
+        if (isElectronics) data.append('brand', fields.brand.trim());
         data.append('price', fields.price);
-        data.append('negotiable', fields.negotiable ? '1' : '0');
         data.append('description', fields.description.trim());
         data.append('location', fields.location);
-        if (fields.tenure) data.append('tenure', fields.tenure);
-        if (fields.fuelType) data.append('fuel_type', fields.fuelType);
+        if (needsFuel && fields.fuelType) data.append('fuel_type', fields.fuelType);
 
         const newPhotos = photos.filter((p) => p.file);
         newPhotos.forEach((p) => data.append('images[]', p.file!));
@@ -305,16 +435,19 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                 if (mode === 'create') localStorage.removeItem(DRAFT_KEY);
             },
             onError: (errs) => {
-                setErrors(errs as Record<string, string>);
-                // Jump to the step with the first error, location first.
-                const stepFor = (key: string): number => {
-                    if (key === 'location') return 1;
-                    if (key.startsWith('images')) return 2;
-                    if (['title', 'subcategory_id', 'category_id', 'brand', 'tenure', 'fuel_type', 'description'].includes(key)) return 3;
-                    return 4;
-                };
-                const keys = Object.keys(errs);
-                if (keys.length) setStep(Math.min(...keys.map(stepFor)));
+                // Server field errors land under the same fields,
+                // no generic toast. Data and photos stay as entered.
+                const mapped: PostErrors = {};
+                for (const [key, message] of Object.entries(errs as Record<string, string>)) {
+                    const field = (key.startsWith('images') ? 'images' : key) as PostField;
+                    if (field in FIELD_STEP && !mapped[field]) mapped[field] = message;
+                }
+                setErrors(mapped);
+                const first = (Object.keys(mapped) as PostField[]).sort((a, b) => FIELD_STEP[a] - FIELD_STEP[b])[0];
+                if (first) {
+                    pendingFocusRef.current = first;
+                    setStep(FIELD_STEP[first]);
+                }
             },
             onFinish: () => {
                 setProcessing(false);
@@ -325,6 +458,16 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
 
     const inputCls =
         'bg-card text-foreground focus:border-primary focus:ring-primary/30 w-full rounded-xl border px-4 py-3 text-base outline-none focus:ring-2';
+    // Missed fields are highlighted in brand crimson #D90429;
+    // the message uses the existing InputError red-400 so small
+    // text stays readable on AMOLED black.
+    const errorCls = 'border-brand ring-brand/40 ring-2';
+    const fieldError = (field: PostField) =>
+        errors[field] ? (
+            <span id={`post-${field}-error`} role="alert" className="mt-1.5 block text-sm font-medium text-red-400">
+                {errors[field]}
+            </span>
+        ) : null;
     const chipCls = (active: boolean) =>
         `rounded-full border px-4 py-2 text-sm font-medium transition ${
             active ? 'bg-brand text-white border-brand' : 'bg-card hover:bg-accent'
@@ -346,8 +489,8 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                     <button
                         key={label}
                         type="button"
-                        disabled={i + 1 > step && !stepValid(i + 1)}
-                        onClick={() => setStep(i + 1)}
+                        disabled={processing}
+                        onClick={() => goToStep(i + 1)}
                         className="group flex-1 text-left"
                     >
                         <span className={`block h-1.5 rounded-full transition ${i + 1 <= step ? 'bg-brand' : 'bg-muted'}`} />
@@ -386,7 +529,16 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         <span className="text-sm font-medium">Location</span>
                         <span className="relative mt-2 block">
                             <MapPin className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2" />
-                            <select value={fields.location} onChange={(e) => set('location', e.target.value)} className={`${inputCls} pl-12`}>
+                            <select
+                                id="post-location"
+                                value={fields.location}
+                                onChange={(e) => set('location', e.target.value, ['location'])}
+                                onBlur={() => validateOnBlur('location')}
+                                aria-invalid={Boolean(errors.location)}
+                                aria-describedby={errors.location ? 'post-location-error' : undefined}
+                                className={`${inputCls} pl-12 ${errors.location ? errorCls : ''}`}
+                            >
+                                <option value="">Choose a city</option>
                                 {cities.map((city) => (
                                     <option key={city} value={city}>
                                         {city}
@@ -394,7 +546,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                 ))}
                             </select>
                         </span>
-                        {errors.location && <span className="text-destructive mt-1 block text-sm">{errors.location}</span>}
+                        {fieldError('location')}
                     </label>
                 </section>
             )}
@@ -442,6 +594,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
 
                     {photos.length === 0 ? (
                         <button
+                            id="post-images"
                             type="button"
                             onClick={() => fileRef.current?.click()}
                             onDragOver={(e) => e.preventDefault()}
@@ -449,7 +602,9 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                 e.preventDefault();
                                 addFiles(e.dataTransfer.files);
                             }}
-                            className="border-border hover:bg-accent/50 mt-6 flex w-full flex-col items-center gap-3 rounded-3xl border-2 border-dashed px-6 py-16 text-center transition"
+                            aria-invalid={Boolean(errors.images)}
+                            aria-describedby={errors.images ? 'post-images-error' : undefined}
+                            className={`hover:bg-accent/50 mt-6 flex w-full flex-col items-center gap-3 rounded-3xl border-2 border-dashed px-6 py-16 text-center transition ${errors.images ? 'border-brand' : 'border-border'}`}
                         >
                             <span className="bg-muted flex h-16 w-16 items-center justify-center rounded-full">
                                 <Camera className="h-7 w-7" />
@@ -458,7 +613,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                             <span className="text-muted-foreground text-sm">Tap to pick from your gallery, or drop photos here</span>
                         </button>
                     ) : (
-                        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        <div id="post-images" tabIndex={-1} className="mt-6 grid grid-cols-2 gap-3 outline-none sm:grid-cols-3">
                             {photos.map((photo, i) => (
                                 <div
                                     key={photo.key}
@@ -566,7 +721,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                     {totalKb > 0 && (
                         <p className="text-muted-foreground mt-2 text-sm">Upload size after compression: {formatKb(totalKb)}</p>
                     )}
-                    {errors.images && <p className="text-destructive mt-3 text-sm">{errors.images}</p>}
+                    {fieldError('images')}
                 </section>
             )}
 
@@ -578,33 +733,48 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         <label className="mt-5 block">
                             <span className="text-sm font-medium">Title</span>
                             <input
+                                id="post-title"
                                 value={fields.title}
-                                onChange={(e) => set('title', e.target.value)}
+                                onChange={(e) => set('title', e.target.value, ['title'])}
+                                onBlur={() => validateOnBlur('title')}
                                 placeholder="Samsung Galaxy A54 128GB"
                                 maxLength={255}
-                                className={`${inputCls} mt-2`}
+                                aria-invalid={Boolean(errors.title)}
+                                aria-describedby={errors.title ? 'post-title-error' : undefined}
+                                className={`${inputCls} mt-2 ${errors.title ? errorCls : ''}`}
                             />
                             <span className="text-muted-foreground mt-1.5 block text-sm">
                                 Brand plus item plus model works best. Buyers search those words.
                             </span>
-                            {errors.title && <span className="text-destructive mt-1 block text-sm">{errors.title}</span>}
+                            {fieldError('title')}
                         </label>
                     </div>
 
                     <div>
                         <p className="text-sm font-medium">Category</p>
-                        <div className="mt-3 flex flex-wrap gap-2">
+                        <div
+                            id="post-category_id"
+                            tabIndex={-1}
+                            aria-invalid={Boolean(errors.category_id)}
+                            className={`mt-3 flex flex-wrap gap-2 rounded-2xl outline-none ${errors.category_id ? 'ring-brand/40 p-2 ring-2' : ''}`}
+                        >
                             {categories.map((c) => (
                                 <button
                                     key={c.id}
                                     type="button"
                                     className={chipCls(fields.categoryId === String(c.id))}
-                                    onClick={() => {
-                                        set('categoryId', String(c.id));
-                                        set('subcategoryId', '');
-                                        set('tenure', '');
-                                        set('fuelType', '');
-                                    }}
+                                    onClick={() =>
+                                        updateFields(
+                                            {
+                                                categoryId: String(c.id),
+                                                subcategoryId: '',
+                                                fuelType: '',
+                                                // Brand is Electronics only.
+                                                brand: c.name === 'Electronics' ? fields.brand : '',
+                                            },
+                                            ['category_id', 'subcategory_id', 'brand', 'fuel_type'],
+                                        )
+                                    }
                                 >
                                     {cap(c.name)}
                                 </button>
@@ -613,18 +783,27 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         {fields.categoryId && (
                             <>
                                 <p className="mt-5 text-sm font-medium">Subcategory</p>
-                                <div className="mt-3 flex flex-wrap gap-2">
+                                <div
+                                    id="post-subcategory_id"
+                                    tabIndex={-1}
+                                    aria-invalid={Boolean(errors.subcategory_id)}
+                                    className={`mt-3 flex flex-wrap gap-2 rounded-2xl outline-none ${errors.subcategory_id ? 'ring-brand/40 p-2 ring-2' : ''}`}
+                                >
                                     {subcategories.map((s) => (
                                         <button
                                             key={s.id}
                                             type="button"
                                             className={chipCls(fields.subcategoryId === String(s.id))}
-                                            onClick={() => {
-                                                set('subcategoryId', String(s.id));
-                                                if (categoryName === 'Houses' && s.name === 'Rent') set('tenure', 'rent');
-                                                if (categoryName === 'Houses' && s.name === 'Sale') set('tenure', 'sale');
-                                                if (!(categoryName === 'Automotives' && s.name === 'Cars')) set('fuelType', '');
-                                            }}
+                                            onClick={() =>
+                                                updateFields(
+                                                    {
+                                                        subcategoryId: String(s.id),
+                                                        fuelType:
+                                                            categoryName === 'Automotives' && s.name === 'Cars' ? fields.fuelType : '',
+                                                    },
+                                                    ['subcategory_id', 'fuel_type'],
+                                                )
+                                            }
                                         >
                                             {cap(s.name)}
                                         </button>
@@ -635,63 +814,67 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                 )}
                             </>
                         )}
-                        {errors.subcategory_id && <p className="text-destructive mt-2 text-sm">{errors.subcategory_id}</p>}
+                        {fieldError('category_id')}
+                        {fieldError('subcategory_id')}
                     </div>
 
-                    {needsTenure && (
-                        <div>
-                            <p className="text-sm font-medium">Rent or selling</p>
-                            <div className="mt-3 flex flex-wrap gap-2">
-                                {[['rent', 'For rent'], ['sale', 'For sale']].map(([v, label]) => (
-                                    <button key={v} type="button" className={chipCls(fields.tenure === v)} onClick={() => set('tenure', v)}>{label}</button>
-                                ))}
-                            </div>
-                            {errors.tenure && <p className="text-destructive mt-2 text-sm">{errors.tenure}</p>}
-                        </div>
-                    )}
                     {needsFuel && (
                         <div>
                             <p className="text-sm font-medium">Fuel type</p>
-                            <div className="mt-3 flex flex-wrap gap-2">
+                            <div
+                                id="post-fuel_type"
+                                tabIndex={-1}
+                                aria-invalid={Boolean(errors.fuel_type)}
+                                className={`mt-3 flex flex-wrap gap-2 rounded-2xl outline-none ${errors.fuel_type ? 'ring-brand/40 p-2 ring-2' : ''}`}
+                            >
                                 {[['ev', 'EV'], ['petrol', 'Petrol'], ['diesel', 'Diesel'], ['hybrid', 'Hybrid']].map(([v, label]) => (
-                                    <button key={v} type="button" className={chipCls(fields.fuelType === v)} onClick={() => set('fuelType', v)}>{label}</button>
+                                    <button key={v} type="button" className={chipCls(fields.fuelType === v)} onClick={() => set('fuelType', v, ['fuel_type'])}>{label}</button>
                                 ))}
                             </div>
-                            {errors.fuel_type && <p className="text-destructive mt-2 text-sm">{errors.fuel_type}</p>}
+                            {fieldError('fuel_type')}
                         </div>
                     )}
 
 
-                    <label className="block">
-                        <span className="text-sm font-medium">
-                            Brand <span className="text-muted-foreground font-normal">(optional)</span>
-                        </span>
-                        <input
-                            value={fields.brand}
-                            onChange={(e) => set('brand', e.target.value)}
-                            placeholder="Samsung"
-                            maxLength={255}
-                            className={`${inputCls} mt-2`}
-                        />
-                        {errors.brand && <span className="text-destructive mt-1 block text-sm">{errors.brand}</span>}
-                    </label>
+                    {isElectronics && (
+                        <label className="block">
+                            <span className="text-sm font-medium">
+                                Brand <span className="text-muted-foreground font-normal">(optional)</span>
+                            </span>
+                            <input
+                                id="post-brand"
+                                value={fields.brand}
+                                onChange={(e) => set('brand', e.target.value, ['brand'])}
+                                onBlur={() => validateOnBlur('brand')}
+                                placeholder="Samsung"
+                                maxLength={255}
+                                aria-invalid={Boolean(errors.brand)}
+                                aria-describedby={errors.brand ? 'post-brand-error' : undefined}
+                                className={`${inputCls} mt-2 ${errors.brand ? errorCls : ''}`}
+                            />
+                            {fieldError('brand')}
+                        </label>
+                    )}
 
                     <label className="block">
                         <span className="text-sm font-medium">
                             Description <span className="text-muted-foreground font-normal">(optional)</span>
                         </span>
                         <textarea
+                            id="post-description"
                             value={fields.description}
-                            onChange={(e) => set('description', e.target.value)}
+                            onChange={(e) => set('description', e.target.value, ['description'])}
+                            onBlur={() => validateOnBlur('description')}
                             rows={6}
-                            maxLength={5000}
+                            aria-invalid={Boolean(errors.description)}
+                            aria-describedby={errors.description ? 'post-description-error' : undefined}
                             placeholder={'How long have you used it?\nAny defects or missing parts?\nWhat is included in the box?\nWhy are you selling?'}
-                            className={`${inputCls} mt-2 resize-y`}
+                            className={`${inputCls} mt-2 resize-y ${errors.description ? errorCls : ''}`}
                         />
                         <span className="text-muted-foreground mt-1.5 block text-sm">
-                            Honest details about defects build trust and reduce wasted calls.
+                            Honest details about defects build trust and reduce wasted calls. {fields.description.length}/5000
                         </span>
-                        {errors.description && <span className="text-destructive mt-1 block text-sm">{errors.description}</span>}
+                        {fieldError('description')}
                     </label>
                 </section>
             )}
@@ -706,36 +889,21 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                             <span className="relative mt-2 block">
                                 <span className="text-muted-foreground absolute top-1/2 left-4 -translate-y-1/2 text-lg font-semibold">ETB</span>
                                 <input
+                                    id="post-price"
                                     value={fields.price}
-                                    onChange={(e) => set('price', e.target.value.replace(/[^0-9.]/g, ''))}
+                                    onChange={(e) => set('price', e.target.value.replace(/,/g, ''), ['price'])}
+                                    onBlur={() => validateOnBlur('price')}
                                     inputMode="decimal"
                                     placeholder="25,000"
-                                    className={`${inputCls} py-4 pl-16 text-2xl font-bold`}
+                                    aria-invalid={Boolean(errors.price)}
+                                    aria-describedby={errors.price ? 'post-price-error' : undefined}
+                                    className={`${inputCls} py-4 pl-16 text-2xl font-bold ${errors.price ? errorCls : ''}`}
                                 />
                             </span>
                             {fields.price && <span className="text-muted-foreground mt-1.5 block text-sm">{formatPrice(fields.price)}</span>}
-                            {errors.price && <span className="text-destructive mt-1 block text-sm">{errors.price}</span>}
+                            {fieldError('price')}
                         </label>
 
-                        <button
-                            type="button"
-                            role="switch"
-                            aria-checked={fields.negotiable}
-                            onClick={() => set('negotiable', !fields.negotiable)}
-                            className="mt-5 flex w-full items-center justify-between gap-4 rounded-2xl border px-4 py-4 text-left"
-                        >
-                            <span>
-                                <span className="block font-medium">Negotiable</span>
-                                <span className="text-muted-foreground block text-sm">
-                                    {fields.negotiable ? 'Buyers can offer a lower price.' : 'Price is fixed.'}
-                                </span>
-                            </span>
-                            <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${fields.negotiable ? 'bg-brand' : 'bg-muted'}`}>
-                                <span
-                                    className={`bg-white absolute top-1 h-5 w-5 rounded-full shadow transition-all ${fields.negotiable ? 'left-6' : 'left-1'}`}
-                                />
-                            </span>
-                        </button>
                     </div>
 
 
@@ -747,6 +915,36 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                 <section className="mt-8">
                     <h2 className="text-xl font-semibold">Review your listing</h2>
                     <p className="text-muted-foreground mt-1 text-sm">This is how buyers will see it.</p>
+
+                    {showSummary && Object.keys(errors).length > 0 && (
+                        <div
+                            ref={summaryRef}
+                            tabIndex={-1}
+                            role="alert"
+                            className="border-brand mt-6 rounded-2xl border-2 px-4 py-4 outline-none"
+                        >
+                            <p className="font-semibold">Some required fields are missing</p>
+                            <p className="text-muted-foreground mt-1 text-sm">
+                                Fix each one below. Your entered details and photos are still saved.
+                            </p>
+                            <ul className="mt-3 space-y-2">
+                                {(Object.entries(errors) as [PostField, string][]).map(([field, message]) => (
+                                    <li key={field}>
+                                        <button
+                                            type="button"
+                                            className="text-left text-sm font-medium text-red-400 underline-offset-2 hover:underline"
+                                            onClick={() => {
+                                                pendingFocusRef.current = field;
+                                                setStep(FIELD_STEP[field]);
+                                            }}
+                                        >
+                                            {message}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
 
                     <div className="mt-6 grid gap-6 sm:grid-cols-[220px_1fr]">
                         {/* Card preview */}
@@ -774,8 +972,9 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                     [categoryName && cap(categoryName), subcategoryName && cap(subcategoryName)].filter(Boolean).join(', '),
                                     3,
                                 ],
-                                ...(fields.brand ? [['Brand', fields.brand, 3] as [string, string, number]] : []),
-                                ['Price', `${formatPrice(fields.price)}, ${fields.negotiable ? 'negotiable' : 'fixed'}`, 4],
+                                ...(isElectronics && fields.brand ? [['Brand', fields.brand, 3] as [string, string, number]] : []),
+                                ...(needsFuel && fields.fuelType ? [['Fuel type', cap(fields.fuelType), 3] as [string, string, number]] : []),
+                                ['Price', formatPrice(fields.price), 4],
                                 ...(fields.description ? [['Description', fields.description, 3] as [string, string, number]] : []),
                             ].map(([label, value, target]) => (
                                 <div key={label as string} className="flex items-start justify-between gap-4 px-4 py-3">
@@ -833,8 +1032,8 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                     {step < 5 ? (
                         <button
                             type="button"
-                            onClick={() => setStep((s) => Math.min(5, s + 1))}
-                            disabled={!stepValid(step) || busy}
+                            onClick={goNext}
+                            disabled={busy || processing}
                             className="bg-brand text-white hover:bg-brand-hover inline-flex items-center gap-1.5 rounded-full px-7 py-3 font-semibold transition disabled:opacity-40"
                         >
                             Continue <ArrowRight className="h-4 w-4" />
@@ -843,7 +1042,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         <button
                             type="button"
                             onClick={publish}
-                            disabled={!stepValid(5) || processing}
+                            disabled={processing}
                             className="bg-brand text-white hover:bg-brand-hover inline-flex items-center gap-2 rounded-full px-7 py-3 font-semibold transition disabled:opacity-40"
                         >
                             {processing ? (

@@ -15,12 +15,11 @@ class ArchivedListing extends Model
         'product_id', 'public_id', 'slug', 'user_id',
         'poster_name', 'poster_phone', 'poster_email', 'poster_telegram_username',
         'title', 'category_name', 'subcategory_name', 'brand', 'price',
-        'negotiable', 'condition', 'location', 'description',
+        'location', 'description',
         'posted_at', 'expired_at', 'removed_at',
     ];
 
     protected $casts = [
-        'negotiable' => 'boolean',
         'price' => 'decimal:2',
         'posted_at' => 'datetime',
         'expired_at' => 'datetime',
@@ -46,8 +45,6 @@ class ArchivedListing extends Model
             'subcategory_name' => $product->subcategory?->name,
             'brand' => $product->brand,
             'price' => $product->price,
-            'negotiable' => (bool) $product->negotiable,
-            'condition' => $product->condition,
             'location' => $product->location,
             'description' => $product->description,
             'posted_at' => $product->created_at,

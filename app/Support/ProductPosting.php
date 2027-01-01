@@ -23,8 +23,46 @@ class ProductPosting
     public const MAX_IMAGES = 6;
     public const MAX_IMAGE_KB = 4096;
 
-    /** Validation rules shared by create (web + API). */
-    public static function storeRules(): array
+    /**
+     * Plain-language messages shared by web and API v1, mirrored
+     * word for word in resources/js/lib/post-validation.ts so the
+     * inline error and the server error are the same sentence.
+     */
+    public static function messages(): array
+    {
+        return [
+            'title.required' => 'Title is required.',
+            'title.min' => 'Title must be at least 3 characters.',
+            'title.max' => 'Title must be 255 characters or less.',
+            'subcategory_id.exists' => 'Choose a subcategory for this listing.',
+            'category_id.exists' => 'Choose a category for this listing.',
+            'brand.max' => 'Brand must be 255 characters or less.',
+            'price.required' => 'Price is required.',
+            'price.numeric' => 'Enter a valid price in ETB, numbers only.',
+            'price.min' => 'Price cannot be less than ETB 0.',
+            'price.max' => 'Price must be ETB 999,999,999 or less.',
+            'description.max' => 'Description must be 5000 characters or less.',
+            'location.required' => 'Location is required. Choose where the item is.',
+            'location.max' => 'Location must be 255 characters or less.',
+            'images.required' => 'Add at least one photo.',
+            'images.min' => 'Add at least one photo.',
+            'images.max' => 'A listing can have at most 6 photos.',
+            'images.*.image' => 'Each photo must be an image file, for example JPG, PNG or WebP.',
+            'images.*.max' => 'Each photo must be 4 MB or less. Try a smaller photo.',
+            'fuel_type.in' => 'Choose a valid fuel type.',
+        ];
+    }
+
+    /**
+     * One shared rule set for web and API v1 (issue #85).
+     * Simplified fields (2027-01-02): location, photos,
+     * category/subcategory, title, description and price for
+     * every listing, brand for Electronics only and fuel type
+     * for Cars only (enforced in fields()). Negotiable, tenure
+     * and condition are removed, columns dropped, no shims:
+     * there are no real users yet.
+     */
+    private static function baseRules(): array
     {
         return [
             'title' => 'required|string|min:3|max:255',
@@ -32,19 +70,21 @@ class ProductPosting
             'category_id' => 'nullable|integer|exists:categories,id',
             'brand' => 'nullable|string|max:255',
             'price' => 'required|numeric|min:0|max:999999999',
-            'negotiable' => 'nullable|boolean',
             'description' => 'nullable|string|max:5000',
-            // Deprecated (issue #88): condition is no longer collected.
-            // Old clients may still send it; it is accepted and ignored,
-            // and listings always store null.
-            'condition' => 'nullable',
             'location' => 'required|string|max:255',
+            'fuel_type' => 'nullable|in:ev,petrol,diesel,hybrid',
+        ];
+    }
+
+    /** Validation rules shared by create (web + API). */
+    public static function storeRules(): array
+    {
+        return [
+            ...self::baseRules(),
             'images' => 'required|array|min:1|max:'.self::MAX_IMAGES,
             'images.*' => 'image|max:'.self::MAX_IMAGE_KB,
             // Index into images[] chosen as the cover photo.
             'cover_index' => 'nullable|integer|min:0|max:'.(self::MAX_IMAGES - 1),
-            'tenure' => 'nullable|in:rent,sale',
-            'fuel_type' => 'nullable|in:ev,petrol,diesel,hybrid',
         ];
     }
 
@@ -52,16 +92,7 @@ class ProductPosting
     public static function updateRules(): array
     {
         return [
-            'title' => 'required|string|min:3|max:255',
-            'subcategory_id' => 'nullable|integer|exists:subcategories,id',
-            'category_id' => 'nullable|integer|exists:categories,id',
-            'brand' => 'nullable|string|max:255',
-            'price' => 'required|numeric|min:0|max:999999999',
-            'negotiable' => 'nullable|boolean',
-            'description' => 'nullable|string|max:5000',
-            // Deprecated (issue #88): accepted from old clients, ignored.
-            'condition' => 'nullable',
-            'location' => 'required|string|max:255',
+            ...self::baseRules(),
             'images' => 'nullable|array|max:'.self::MAX_IMAGES,
             'images.*' => 'image|max:'.self::MAX_IMAGE_KB,
             'removed_images' => 'nullable|array',
@@ -70,8 +101,6 @@ class ProductPosting
             'image_order' => 'nullable|array|max:'.self::MAX_IMAGES,
             'image_order.*' => 'string|max:32',
             'cover_index' => 'nullable|integer|min:0|max:'.(self::MAX_IMAGES - 1),
-            'tenure' => 'nullable|in:rent,sale',
-            'fuel_type' => 'nullable|in:ev,petrol,diesel,hybrid',
         ];
     }
 
@@ -83,7 +112,7 @@ class ProductPosting
         // validation on subcategory_id (issue #80).
         if (empty($validated['subcategory_id'])) {
             if (empty($validated['category_id'])) {
-                throw ValidationException::withMessages(['subcategory_id' => 'Choose a category for this listing.']);
+                throw ValidationException::withMessages(['category_id' => 'Choose a category for this listing.']);
             }
             $validated['subcategory_id'] = Subcategory::where('category_id', $validated['category_id'])
                 ->orderBy('id')->value('id');
@@ -93,37 +122,27 @@ class ProductPosting
         }
         $subcategory = Subcategory::with('category')->find($validated['subcategory_id']);
         $categoryName = $subcategory?->category?->name;
-        $isHouses = $categoryName === 'Houses';
+        $isElectronics = $categoryName === 'Electronics';
         // Fuel type only makes sense for cars. Bikes and spare
-        // parts under Automotives must post without it.
+        // parts under Automotives post without it.
         $isCars = $categoryName === 'Automotives' && $subcategory?->name === 'Cars';
-        // The Rent and Sale subcategories already say the tenure,
-        // so a house listing there never fails for a missing chip.
-        if ($isHouses && empty($validated['tenure'])) {
-            $validated['tenure'] = match ($subcategory?->name) {
-                'Rent' => 'rent',
-                'Sale' => 'sale',
-                default => null,
-            };
-        }
-        if ($isHouses && empty($validated['tenure'])) {
-            throw ValidationException::withMessages(['tenure' => 'Choose rent or selling for a house listing.']);
+        $brand = filled($validated['brand'] ?? null) ? trim($validated['brand']) : null;
+        if ($brand !== null && ! $isElectronics) {
+            throw ValidationException::withMessages(['brand' => 'Brand is only for Electronics listings.']);
         }
         if ($isCars && empty($validated['fuel_type'])) {
             throw ValidationException::withMessages(['fuel_type' => 'Choose the fuel type for a car listing.']);
+        }
+        if (! $isCars && filled($validated['fuel_type'] ?? null)) {
+            throw ValidationException::withMessages(['fuel_type' => 'Fuel type is only for car listings.']);
         }
 
         return [
             'title' => trim($validated['title']),
             'subcategory_id' => $validated['subcategory_id'],
-            'brand' => filled($validated['brand'] ?? null) ? trim($validated['brand']) : null,
+            'brand' => $brand,
             'price' => $validated['price'],
-            'negotiable' => (bool) ($validated['negotiable'] ?? false),
             'description' => filled($validated['description'] ?? null) ? trim($validated['description']) : null,
-            // Condition was removed from the product (issue #88).
-            // Always store null, even if an old client sent a value.
-            'condition' => null,
-            'tenure' => $isHouses ? $validated['tenure'] : null,
             'fuel_type' => $isCars ? $validated['fuel_type'] : null,
             'location' => trim($validated['location']),
         ];

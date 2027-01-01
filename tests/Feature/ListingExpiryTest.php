@@ -39,7 +39,6 @@ function makeListing(array $f, array $attrs = []): Product
         'title' => 'Expiry Test Phone',
         'brand' => 'Samsung',
         'price' => 10000,
-        'condition' => 'used',
         'location' => 'Addis Ababa',
         'description' => 'Good phone, one owner.',
         'is_active' => true,
@@ -154,7 +153,6 @@ test('posting works when R2 is selected but not configured', function () {
         'title' => 'R2 Fallback Phone',
         'subcategory_id' => $f['sub']->id,
         'price' => 5000,
-        'condition' => 'used',
         'location' => 'Addis Ababa',
         'images' => [UploadedFile::fake()->image('a.jpg')],
     ])->assertRedirect();
@@ -181,7 +179,6 @@ test('cover_index chooses the cover photo on create', function () {
         'title' => 'Cover Choice Phone',
         'subcategory_id' => $f['sub']->id,
         'price' => 7000,
-        'condition' => 'used',
         'location' => 'Addis Ababa',
         'cover_index' => 1,
         'images' => [

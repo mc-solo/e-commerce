@@ -51,15 +51,11 @@ test('subcategory filter narrows within the category', function () {
     expect(apiTitles($response))->toBe(['Galaxy Phone']);
 });
 
-test('api filters by price and location, condition param is ignored', function () {
+test('api filters by price and location', function () {
     filterFixture();
 
     expect(apiTitles($this->getJson('/api/v1/products?min_price=4000&max_price=10000')->assertOk()))->toBe(['Galaxy Phone']);
     expect(apiTitles($this->getJson('/api/v1/products?location=Hawassa')->assertOk()))->toBe(['Galaxy Tablet']);
-    // Issue #88: condition was removed. An old client still sending
-    // it gets the unfiltered list, never an error.
-    expect(apiTitles($this->getJson('/api/v1/products?condition=used')->assertOk()))
-        ->toContain('Galaxy Phone', 'Galaxy Tablet', 'Running Shoes');
 });
 
 test('api sorts by price both ways', function () {
@@ -71,11 +67,10 @@ test('api sorts by price both ways', function () {
         ->toBe(['Galaxy Tablet', 'Galaxy Phone', 'Running Shoes']);
 });
 
-test('api rejects invalid sort with 422 and ignores condition', function () {
+test('api rejects invalid sort with 422', function () {
     filterFixture();
 
     $this->getJson('/api/v1/products?sort=cheapest')->assertStatus(422);
-    $this->getJson('/api/v1/products?condition=broken')->assertOk();
 });
 
 test('web home filters and invalid values are dropped not fatal', function () {
@@ -86,12 +81,11 @@ test('web home filters and invalid values are dropped not fatal', function () {
         ->assertInertia(fn ($page) => $page->component('home')
             ->where('pagination.total', 2)
             ->where('filters.category_id', $f['electronics']->id)
-            ->missing('filters.condition')
             ->has('facets.locations')
             ->has('facets.categories')
-            ->missing('facets.conditions'));
+            ->missing('facets.tenures'));
 
-    $this->get('/?sort=cheapest&condition=broken')->assertOk();
+    $this->get('/?sort=cheapest')->assertOk();
 });
 
 test('search combines with filters', function () {
@@ -111,27 +105,7 @@ test('facets endpoint returns locations and category counts', function () {
 
     expect($response->json('data.locations'))->toContain('Addis Ababa', 'Hawassa')
         ->and(collect($response->json('data.categories'))->firstWhere('id', $f['electronics']->id)['products_count'])->toBe(2)
-        ->and($response->json('data'))->not->toHaveKey('conditions');
-});
-
-test('condition sent by an old client is ignored when posting a listing', function () {
-    Storage::fake('public');
-    $f = filterFixture();
-    $f['user']->forceFill(['email_verified_at' => now(), 'phone_verified_at' => now(), 'name' => 'Seller'])->save();
-    $f['user']->assignRole(\Spatie\Permission\Models\Role::firstOrCreate(['name' => 'user']));
-
-    $this->actingAs($f['user'])->post('/products', [
-        'title' => 'Used Laptop',
-        'subcategory_id' => $f['phones']->id,
-        'brand' => 'HP',
-        'price' => 30000,
-        'description' => 'Works well',
-        'condition' => 'used',
-        'location' => 'Addis Ababa',
-        'images' => [UploadedFile::fake()->image('laptop.jpg')],
-    ])->assertRedirect();
-
-    expect(Product::where('title', 'Used Laptop')->value('condition'))->toBeNull();
+        ->and($response->json('data'))->not->toHaveKeys(['conditions', 'tenures']);
 });
 
 test('detail and list caches invalidate after update', function () {

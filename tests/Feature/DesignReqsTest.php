@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Issue #88 design requirements, web and backend: Google button
- * on login, logout success flash, condition removal, and the
+ * on login, logout success flash, removed fields, and the
  * post flow step order.
  */
 
@@ -36,102 +36,31 @@ function designReqsPayload($sub, array $overrides = []): array
         'subcategory_id' => $sub->id,
         'brand' => 'Samsung',
         'price' => 25000,
-        'negotiable' => 1,
         'description' => 'Works well.',
         'location' => 'Addis Ababa',
         'images' => [UploadedFile::fake()->image('a.webp')],
     ], $overrides);
 }
 
-test('posting without condition succeeds on web and stores null', function () {
-    $f = designReqsFixture();
-
-    $this->actingAs($f['user'])
-        ->post('/products', designReqsPayload($f['sub']))
-        ->assertRedirect();
-
-    expect(Product::where('title', 'Samsung Galaxy A54 128GB')->value('condition'))->toBeNull();
-});
-
-test('posting without condition succeeds on the api and returns condition null', function () {
+test('removed fields are gone from the api payload and the database', function () {
     $f = designReqsFixture();
     $token = $f['user']->createToken('api')->plainTextToken;
 
-    $this->withToken($token)
+    $response = $this->withToken($token)
         ->post('/api/v1/products', designReqsPayload($f['sub']))
-        ->assertCreated()
-        ->assertJsonPath('data.condition', null);
+        ->assertCreated();
 
-    expect(Product::where('title', 'Samsung Galaxy A54 128GB')->value('condition'))->toBeNull();
+    expect($response->json('data'))->not->toHaveKeys(['condition', 'negotiable', 'tenure'])
+        ->and(\Illuminate\Support\Facades\Schema::hasColumn('products', 'condition'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Schema::hasColumn('products', 'negotiable'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Schema::hasColumn('products', 'tenure'))->toBeFalse();
 });
 
-test('old clients still sending condition succeed on web and api and store null', function () {
-    $f = designReqsFixture();
-
-    $this->actingAs($f['user'])
-        ->post('/products', designReqsPayload($f['sub'], [
-            'title' => 'Web Old Client Phone',
-            'condition' => 'used',
-        ]))
-        ->assertRedirect();
-
-    $token = $f['user']->createToken('api')->plainTextToken;
-    $this->withToken($token)
-        ->post('/api/v1/products', designReqsPayload($f['sub'], [
-            'title' => 'Api Old Client Phone',
-            'condition' => 'refurbished',
-        ]))
-        ->assertCreated()
-        ->assertJsonPath('data.condition', null);
-
-    expect(Product::where('title', 'Web Old Client Phone')->value('condition'))->toBeNull()
-        ->and(Product::where('title', 'Api Old Client Phone')->value('condition'))->toBeNull();
-});
-
-test('updating without condition succeeds and clears any stored condition', function () {
-    $f = designReqsFixture();
-    $product = Product::factory()->create([
-        'user_id' => $f['user']->id,
-        'subcategory_id' => $f['sub']->id,
-        'category_id' => $f['cat']->id,
-        'condition' => 'used',
-        'location' => 'Addis Ababa',
-    ]);
-    $product->images()->create(['path' => 'products/seed.jpg', 'position' => 0, 'is_primary' => true]);
-
-    $this->actingAs($f['user'])
-        ->put('/products/'.$product->slug, [
-            'title' => 'Updated Phone Title',
-            'subcategory_id' => $f['sub']->id,
-            'price' => 20000,
-            'location' => 'Hawassa',
-        ])
-        ->assertRedirect();
-
-    expect($product->fresh()->condition)->toBeNull()
-        ->and($product->fresh()->location)->toBe('Hawassa');
-});
-
-test('facets drop condition and filter endpoints ignore it', function () {
-    $f = designReqsFixture();
-    Product::factory()->create([
-        'user_id' => $f['user']->id,
-        'subcategory_id' => $f['sub']->id,
-        'category_id' => $f['cat']->id,
-        'title' => 'Facet Phone',
-        'condition' => 'used',
-        'location' => 'Addis Ababa',
-        'is_active' => true,
-    ]);
+test('facets have no condition or tenure options', function () {
+    designReqsFixture();
 
     $facets = $this->getJson('/api/v1/products/facets')->assertOk();
-    expect($facets->json('data'))->not->toHaveKey('conditions');
-
-    $this->getJson('/api/v1/products?condition=new')
-        ->assertOk()
-        ->assertJsonPath('data.0.title', 'Facet Phone')
-        ->assertJsonPath('data.0.condition', null);
-    $this->getJson('/api/v1/products?condition=broken')->assertOk();
+    expect($facets->json('data'))->not->toHaveKeys(['conditions', 'tenures']);
     $this->get('/?condition=used')->assertOk();
 });
 
