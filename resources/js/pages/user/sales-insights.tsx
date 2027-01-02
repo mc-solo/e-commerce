@@ -1,5 +1,6 @@
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { useConfirmDialog } from '@/components/confirm-dialog';
+import { ListingImage } from '@/components/listing-image';
 import { StatCard, StatusBadge } from '@/components/staff-ui';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
@@ -99,7 +100,7 @@ export default function SalesInsights({ item_data, metrics, auth }: Props) {
                         <ul className="divide-border divide-y">
                             {items.data.map((item) => (
                                 <li key={item.id} className="flex flex-wrap items-center gap-4 py-4">
-                                    {item.image_url && <img src={item.image_url} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />}
+                                    {item.image_url && <ListingImage src={item.image_url} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />}
                                     <div className="min-w-52 flex-1">
                                         <p className="flex flex-wrap items-center gap-2">
                                             <Link href={item.url} className="font-semibold hover:underline">
