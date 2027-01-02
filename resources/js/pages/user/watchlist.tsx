@@ -1,5 +1,6 @@
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { useConfirmDialog } from '@/components/confirm-dialog';
+import { ListingImage } from '@/components/listing-image';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Star, Trash2 } from 'lucide-react';
@@ -49,7 +50,7 @@ export default function Watchlist({ products }: { products: WatchlistProduct[] }
                         {products.map((p) => (
                             <li key={p.id} className="flex items-center gap-4 py-4">
                                 <Link href={p.url} className="flex min-w-0 flex-1 items-center gap-4">
-                                    <img src={p.image_url || '/headPhones.jpg'} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />
+                                    <ListingImage src={p.image_url} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />
                                     <span className="min-w-0">
                                         <span className="block truncate font-semibold">{p.title.length > 42 ? `${p.title.slice(0, 42).trimEnd()}…` : p.title}</span>
                                         {(p.fuel_type) && (

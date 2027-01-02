@@ -1,4 +1,5 @@
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { ListingImage } from '@/components/listing-image';
 import AppLayout from '@/layouts/app-layout';
 import { Product } from '@/types';
 import { Head, router } from '@inertiajs/react';
@@ -131,9 +132,9 @@ export default function Homepage({ products, pagination, search, filters = EMPTY
                                 {product.is_featured && (
                                     <span className="bg-brand absolute top-2 left-2 z-10 rounded-full px-2.5 py-0.5 text-xs font-semibold text-white">Featured</span>
                                 )}
-                                <img
+                                <ListingImage
                                     loading="lazy"
-                                    src={product.images[0]?.thumb_url || product.images[0]?.url || '/headPhones.jpg'}
+                                    src={product.images[0]?.thumb_url || product.images[0]?.url}
                                     alt={product.title}
                                     className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                                 />

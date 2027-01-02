@@ -1,4 +1,5 @@
 import { useConfirmDialog } from '@/components/confirm-dialog';
+import { ListingImage } from '@/components/listing-image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -162,7 +163,7 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
     const images =
         product.images.length > 0
             ? product.images
-            : [{ thumb_url: null, medium_url: '/headPhones.jpg', url: '/headPhones.jpg', is_primary: true, position: 0 }];
+            : [{ thumb_url: null, medium_url: null, url: null, is_primary: true, position: 0 }];
     const primaryIndex = Math.max(
         0,
         images.findIndex((image) => image.is_primary),
@@ -565,8 +566,8 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                     onClick={() => setLightbox(true)}
                                     aria-label="Open image viewer"
                                 >
-                                    <img
-                                        src={images[index].medium_url || images[index].url || '/headPhones.jpg'}
+                                    <ListingImage
+                                        src={images[index].medium_url || images[index].url}
                                         alt={product.title}
                                         className="h-full w-full object-cover"
                                     />
@@ -651,8 +652,8 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                                                 i === index ? 'ring-brand opacity-100 ring-2' : 'opacity-70 hover:opacity-100'
                                             } ${focusRing}`}
                                         >
-                                            <img
-                                                src={image.thumb_url || image.medium_url || image.url || '/headPhones.jpg'}
+                                            <ListingImage
+                                                src={image.thumb_url || image.medium_url || image.url}
                                                 alt=""
                                                 className="h-full w-full object-cover"
                                             />
@@ -969,10 +970,11 @@ export default function ProductDetails({ product }: { product: ProductDetail }) 
                             </button>
                         </>
                     )}
-                    <img
-                        src={images[index].url || images[index].medium_url || '/headPhones.jpg'}
+                    <ListingImage
+                        src={images[index].url || images[index].medium_url}
                         alt={product.title}
                         className="max-h-[90vh] max-w-full rounded-xl object-contain"
+                        placeholderClassName="aspect-[4/3] w-[min(90vw,56rem)]"
                     />
                     <span className="absolute bottom-5 rounded-full bg-white/10 px-3 py-1 text-sm text-white">
                         {index + 1} / {images.length}

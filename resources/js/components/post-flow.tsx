@@ -1,4 +1,5 @@
 import { useConfirmDialog } from '@/components/confirm-dialog';
+import { ListingImage } from '@/components/listing-image';
 import { compressPhoto, fileFromDataUrl, formatKb, MAX_PHOTOS } from '@/lib/compress-image';
 import {
     FIELD_STEP,
@@ -642,7 +643,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                         aria-pressed={i === 0}
                                         className="block h-full w-full cursor-pointer"
                                     >
-                                        <img src={photo.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+                                        <ListingImage src={photo.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
                                     </button>
                                     {i === 0 && (
                                         <span className="bg-brand text-white absolute top-2 left-2 rounded-full px-2.5 py-1 text-xs font-semibold">
@@ -950,7 +951,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                         {/* Card preview */}
                         <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-sm">
                             <div className="bg-muted aspect-square">
-                                {photos[0] && <img src={photos[0].url} alt="Cover" className="h-full w-full object-cover" />}
+                                {photos[0] && <ListingImage src={photos[0].url} alt="Cover" className="h-full w-full object-cover" />}
                             </div>
                             <div className="p-4">
                                 <p className="text-lg font-bold">{formatPrice(fields.price)}</p>

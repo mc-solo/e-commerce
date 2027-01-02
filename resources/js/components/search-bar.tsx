@@ -3,6 +3,7 @@ import { Clock, LayoutGrid, LoaderCircle, Search, Trash2, X } from 'lucide-react
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ListingImage } from '@/components/listing-image';
 import { goBrowse } from '@/lib/browse';
 import { capSearchQuery, SEARCH_MAX_LENGTH } from '@/lib/search';
 import { CommandK } from './command-k';
@@ -403,7 +404,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                                             className={rowClass(i)}
                                         >
                                             {product.thumb_url ? (
-                                                <img src={product.thumb_url} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" loading="lazy" />
+                                                <ListingImage src={product.thumb_url} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" loading="lazy" />
                                             ) : (
                                                 <div className="bg-muted flex h-12 w-12 shrink-0 items-center justify-center rounded-lg">
                                                     <Search className="text-muted-foreground h-5 w-5" />

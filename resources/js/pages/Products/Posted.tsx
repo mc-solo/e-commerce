@@ -1,4 +1,5 @@
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { ListingImage } from '@/components/listing-image';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
 import { Check, Copy, Eye, Plus } from 'lucide-react';
@@ -38,7 +39,7 @@ export default function Posted({ product }: { product: PostedProduct }) {
                 </p>
 
                 {product.image_url && (
-                    <img src={product.image_url} alt={product.title} className="mx-auto mt-6 aspect-square w-48 rounded-3xl object-cover shadow-sm" />
+                    <ListingImage src={product.image_url} alt={product.title} className="mx-auto mt-6 aspect-square w-48 rounded-3xl object-cover shadow-sm" />
                 )}
 
                 <div className="bg-muted/60 mt-6 flex items-center gap-2 rounded-full py-2 pr-2 pl-4">
