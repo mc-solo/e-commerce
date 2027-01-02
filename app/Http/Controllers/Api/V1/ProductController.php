@@ -25,7 +25,7 @@ class ProductController extends Controller
             ...\App\Support\ProductFilters::rules(),
             'page' => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:1|max:50',
-        ]);
+        ], \App\Support\ProductFilters::messages());
 
         $perPage = $validated['per_page'] ?? 30;
         $page = $validated['page'] ?? 1;
