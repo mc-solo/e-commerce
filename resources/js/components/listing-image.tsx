@@ -9,13 +9,18 @@ interface ListingImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 's
 }
 
 /**
- * Product image with a branded broken-image fallback (issue #101).
+ * Product image with a branded broken-image fallback (issues #101, #103).
  *
  * Valid images render exactly as a plain <img> with the caller's classes.
- * A missing or failed source swaps to an AMOLED black placeholder with the
- * crimson እ mark in the same box, so tiles never show a broken-image icon
- * and never shift layout. The placeholder is a div, not an img, so a failed
- * source cannot error again and loop; a new source is tried afresh.
+ * A missing or failed source swaps to a dark card placeholder with
+ * "ET COM" centered in muted white with "item" smaller at the
+ * bottom-center of the card, also in a shade of white, in the same
+ * box, so tiles never show a broken-image icon and never shift layout.
+ * The placeholder is a div, not an img, so a failed source cannot error
+ * again and loop; a new source is tried afresh.
+ *
+ * Type scales with the box via container query units, so the wordmark
+ * stays proportioned from 48px thumbnails to the detail gallery.
  */
 export function ListingImage({ src, alt = '', className, placeholderClassName, ...props }: ListingImageProps) {
     const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -26,11 +31,31 @@ export function ListingImage({ src, alt = '', className, placeholderClassName, .
                 role="img"
                 aria-label={alt || 'Listing photo unavailable'}
                 data-listing-image-placeholder=""
-                className={cn('text-brand flex items-center justify-center overflow-hidden bg-black select-none', className, placeholderClassName)}
+                className={cn('relative flex items-center justify-center overflow-hidden bg-neutral-900 select-none', className, placeholderClassName)}
                 style={{ containerType: 'inline-size' }}
             >
-                <span aria-hidden="true" className="font-bold" style={{ fontSize: 'clamp(1rem, 22cqw, 3.5rem)', lineHeight: 1 }}>
-                    እ
+                <span
+                    aria-hidden="true"
+                    className="leading-none whitespace-nowrap text-white/40"
+                    style={{
+                        fontFamily: "'Archivo Black', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
+                        fontSize: 'clamp(0.5rem, 12.5cqw, 3.25rem)',
+                        letterSpacing: '0.02em',
+                    }}
+                >
+                    ET COM
+                </span>
+                <span
+                    aria-hidden="true"
+                    className="absolute left-1/2 -translate-x-1/2 leading-none whitespace-nowrap text-white/35"
+                    style={{
+                        fontFamily: "'Archivo Black', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
+                        fontSize: 'clamp(0.375rem, 5.5cqw, 1.375rem)',
+                        letterSpacing: '0.08em',
+                        bottom: 'clamp(0.25rem, 4.5cqw, 1.25rem)',
+                    }}
+                >
+                    item
                 </span>
             </div>
         );
