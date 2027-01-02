@@ -328,7 +328,7 @@ Public. Query parameters:
 
 | Parameter | Meaning |
 | --- | --- |
-| `q` | Search title, brand, description. Meilisearch in production, database driver locally, typo-tolerant when Meilisearch is on |
+| `q` | Search title, brand, description, max 50 characters (longer returns 422: "Search must be 50 characters or less."). Meilisearch in production, database driver locally, typo-tolerant when Meilisearch is on |
 | `category_id` | Whole category: products from every subcategory under it |
 | `subcategory_id` | Narrow to this subcategory |
 | `location` | Exact city, for example `Addis Ababa` (see facets) |
@@ -523,8 +523,8 @@ Public.
 
 ### GET /search/suggestions?q=head
 
-Public, rate limited to 120/minute per IP. `q` is required, 2 to 255
-characters. One response for the autocomplete dropdown: query
+Public, rate limited to 120/minute per IP. `q` is required, 2 to 50
+characters (longer returns 422: "Search must be 50 characters or less."). One response for the autocomplete dropdown: query
 suggestions, product previews with image and price, and category
 scopes. Works on Meilisearch (typo tolerant, synonyms like
 phone/mobile) and the database driver locally. Cached 60 seconds.

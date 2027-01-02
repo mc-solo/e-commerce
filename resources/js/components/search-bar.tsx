@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { createPortal } from 'react-dom';
 
 import { goBrowse } from '@/lib/browse';
+import { capSearchQuery, SEARCH_MAX_LENGTH } from '@/lib/search';
 import { CommandK } from './command-k';
 
 interface SuggestionProduct {
@@ -43,14 +44,19 @@ function loadRecent(): string[] {
     try {
         const raw = localStorage.getItem(RECENT_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed.filter((v) => typeof v === 'string').slice(0, MAX_RECENT) : [];
+        return Array.isArray(parsed)
+            ? parsed
+                  .filter((v) => typeof v === 'string')
+                  .map(capSearchQuery)
+                  .slice(0, MAX_RECENT)
+            : [];
     } catch {
         return [];
     }
 }
 
 function saveRecent(term: string) {
-    const clean = term.trim();
+    const clean = capSearchQuery(term.trim());
     if (!clean) return;
     const next = [clean, ...loadRecent().filter((v) => v.toLowerCase() !== clean.toLowerCase())].slice(0, MAX_RECENT);
     try {
@@ -82,7 +88,7 @@ interface AutocompleteProps {
 }
 
 export function SearchAutocomplete({ initial = '', autoFocus = false, large = false, onNavigate, showShortcutHint = false }: AutocompleteProps) {
-    const [query, setQuery] = useState(initial);
+    const [query, setQuery] = useState(() => capSearchQuery(initial));
     const [open, setOpen] = useState(false);
     const [recent, setRecent] = useState<string[]>([]);
     const [data, setData] = useState<SuggestionsResponse | null>(null);
@@ -150,7 +156,7 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
 
     const submitSearch = useCallback(
         (term: string) => {
-            const clean = term.trim();
+            const clean = capSearchQuery(term.trim());
             if (!clean) return;
             saveRecent(clean);
             setQuery(clean);
@@ -242,8 +248,9 @@ export function SearchAutocomplete({ initial = '', autoFocus = false, large = fa
                     aria-autocomplete="list"
                     aria-label="Search products"
                     value={query}
+                    maxLength={SEARCH_MAX_LENGTH}
                     onChange={(e) => {
-                        setQuery(e.target.value);
+                        setQuery(capSearchQuery(e.target.value));
                         setOpen(true);
                         setActive(-1);
                     }}

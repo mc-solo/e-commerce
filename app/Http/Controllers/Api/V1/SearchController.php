@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\ProductFilters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -21,8 +22,8 @@ class SearchController extends Controller
     public function suggestions(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'q' => 'required|string|min:2|max:255',
-        ]);
+            'q' => 'required|string|min:2|max:'.ProductFilters::SEARCH_MAX_LENGTH,
+        ], ProductFilters::messages());
 
         $term = trim($validated['q']);
         $cacheKey = 'search.suggestions.'.md5(mb_strtolower($term));

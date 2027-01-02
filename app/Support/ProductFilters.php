@@ -21,6 +21,9 @@ class ProductFilters
 
     public const FUEL_TYPES = ['ev', 'petrol', 'diesel', 'hybrid'];
 
+    /** Marketplace search limit (issue #99), web and API alike. */
+    public const SEARCH_MAX_LENGTH = 50;
+
     public function __construct(
         public string $q = '',
         public ?int $categoryId = null,
@@ -35,7 +38,7 @@ class ProductFilters
     public static function rules(): array
     {
         return [
-            'q' => 'nullable|string|max:255',
+            'q' => 'nullable|string|max:'.self::SEARCH_MAX_LENGTH,
             'category_id' => 'nullable|integer|min:1',
             'subcategory_id' => 'nullable|integer|min:1',
             'location' => 'nullable|string|max:255',
@@ -43,6 +46,13 @@ class ProductFilters
             'max_price' => 'nullable|numeric|min:0',
             'sort' => 'nullable|in:'.implode(',', self::SORTS),
             'fuel_type' => 'nullable|in:'.implode(',', self::FUEL_TYPES),
+        ];
+    }
+
+    public static function messages(): array
+    {
+        return [
+            'q.max' => 'Search must be 50 characters or less.',
         ];
     }
 

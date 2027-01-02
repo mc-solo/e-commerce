@@ -305,9 +305,10 @@ paths:
       parameters:
         - name: q
           in: query
-          description: Search title, brand, description (Meilisearch in production, database driver locally)
+          description: Search title, brand, description, max 50 characters (Meilisearch in production, database driver locally)
           schema:
             type: string
+            maxLength: 50
         - name: category_id
           in: query
           schema:
@@ -621,7 +622,7 @@ paths:
           schema:
             type: string
             minLength: 2
-            maxLength: 255
+            maxLength: 50
       responses:
         '200':
           description: Suggestions, product previews and category scopes
@@ -657,7 +658,7 @@ paths:
                         name: { type: string }
                         slug: { type: string, nullable: true }
         '422':
-          description: Query too short or missing
+          description: Query missing, too short, or over 50 characters
   /products/{id}/report:
     post:
       summary: Report a listing
