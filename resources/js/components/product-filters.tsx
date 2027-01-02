@@ -11,7 +11,6 @@ export interface FilterState {
     min_price: number | null;
     max_price: number | null;
     sort: string;
-    tenure: string | null;
     fuel_type: string | null;
 }
 
@@ -25,7 +24,6 @@ export interface Facets {
         subcategories: Array<{ id: number; name: string }>;
     }>;
     sorts: string[];
-    tenures?: string[];
     fuel_types?: string[];
 }
 
@@ -37,7 +35,6 @@ export const EMPTY_FILTERS: FilterState = {
     min_price: null,
     max_price: null,
     sort: 'newest',
-    tenure: null,
     fuel_type: null,
 };
 
@@ -50,7 +47,6 @@ export function filterQuery(f: FilterState): Record<string, string | number> {
     if (f.min_price !== null) out.min_price = f.min_price;
     if (f.max_price !== null) out.max_price = f.max_price;
     if (f.sort && f.sort !== 'newest') out.sort = f.sort;
-    if (f.tenure) out.tenure = f.tenure;
     if (f.fuel_type) out.fuel_type = f.fuel_type;
     return out;
 }
@@ -62,7 +58,6 @@ export function activeFilterCount(f: FilterState): number {
     if (f.location) n++;
     if (f.min_price !== null || f.max_price !== null) n++;
     if (f.sort && f.sort !== 'newest') n++;
-    if (f.tenure) n++;
     if (f.fuel_type) n++;
     return n;
 }
@@ -225,19 +220,9 @@ export function ProductFilters({ filters, facets }: { filters: FilterState; face
                             <CategorySlider
                                 categories={facets.categories}
                                 selectedId={draft.category_id}
-                                onSelect={(id) => set({ category_id: id, subcategory_id: null, tenure: null, fuel_type: null })}
+                                onSelect={(id) => set({ category_id: id, subcategory_id: null, fuel_type: null })}
                             />
                         </Section>
-
-                        {selectedCategory?.name === 'Houses' && (
-                            <Section title="Rent or selling">
-                                <div className="flex flex-wrap gap-2">
-                                    <Chip active={!draft.tenure} onClick={() => set({ tenure: null })}>All</Chip>
-                                    <Chip active={draft.tenure === 'rent'} onClick={() => set({ tenure: 'rent' })}>For rent</Chip>
-                                    <Chip active={draft.tenure === 'sale'} onClick={() => set({ tenure: 'sale' })}>For sale</Chip>
-                                </div>
-                            </Section>
-                        )}
 
                         {selectedCategory?.name === 'Automotives' && (
                             <Section title="Fuel type">
@@ -334,8 +319,6 @@ export function ActiveFilterChips({ filters, facets }: { filters: FilterState; f
                   : `Under ETB ${filters.max_price?.toLocaleString()}`;
         chips.push({ key: 'price', label, clear: { min_price: null, max_price: null } });
     }
-    if (filters.tenure)
-        chips.push({ key: 'tenure', label: filters.tenure === 'rent' ? 'For rent' : 'For sale', clear: { tenure: null } });
     if (filters.fuel_type)
         chips.push({ key: 'fuel', label: filters.fuel_type === 'ev' ? 'EV' : filters.fuel_type.charAt(0).toUpperCase() + filters.fuel_type.slice(1), clear: { fuel_type: null } });
 

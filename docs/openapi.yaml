@@ -332,12 +332,6 @@ paths:
           schema:
             type: number
             minimum: 0
-        - name: condition
-          in: query
-          deprecated: true
-          description: Deprecated. Accepted from old clients and ignored.
-          schema:
-            type: string
         - name: sort
           in: query
           schema:
@@ -345,12 +339,6 @@ paths:
             enum: [newest, price_asc, price_desc]
             default: newest
             description: newest is the Latest posts feed
-        - name: tenure
-          in: query
-          description: Houses only, rent or sale
-          schema:
-            type: string
-            enum: [rent, sale]
         - name: fuel_type
           in: query
           description: Cars only
@@ -1726,16 +1714,13 @@ components:
       type: object
       required: [title, subcategory_id, price, location, images]
       properties:
-        title: { type: string, minLength: 3, maxLength: 255 }
+        title: { type: string, minLength: 3, maxLength: 255, description: 'Required. A 2 character title returns 422: Title must be at least 3 characters.' }
         subcategory_id: { type: integer }
-        brand: { type: string, nullable: true, maxLength: 255 }
-        price: { type: number, minimum: 0 }
-        negotiable: { type: boolean, default: false }
+        brand: { type: string, nullable: true, maxLength: 255, description: 'Electronics only, optional. Sending it for any other category is a 422 on brand.' }
+        price: { type: number, minimum: 0, maximum: 999999999, description: 'ETB. Required.' }
         description: { type: string, nullable: true, maxLength: 5000 }
-        condition: { type: string, nullable: true, deprecated: true, description: 'Deprecated. Do not send it. Old clients that still send it are accepted, the value is ignored, and the listing stores null.' }
-        location: { type: string, example: Addis Ababa }
-        tenure: { type: string, nullable: true, enum: [rent, sale, null], description: Required under Houses, stored null elsewhere }
-        fuel_type: { type: string, nullable: true, enum: [ev, petrol, diesel, hybrid, null], description: Required under Automotives, stored null elsewhere }
+        location: { type: string, maxLength: 255, example: Addis Ababa, description: 'Required. Region targeting is not landed yet, this is the existing city field.' }
+        fuel_type: { type: string, nullable: true, enum: [ev, petrol, diesel, hybrid, null], description: 'Cars subcategory only, required there. Sending it for anything else is a 422 on fuel_type.' }
         images:
           type: array
           minItems: 1
@@ -1780,28 +1765,15 @@ components:
         currency:
           type: string
           example: ETB
-        negotiable:
-          type: boolean
-          description: True when the seller accepts offers, false means fixed price
         location:
           type: string
           nullable: true
-        condition:
-          type: string
-          nullable: true
-          deprecated: true
-          description: Deprecated. Always null. Kept so old app builds that read the field keep working. Do not display it.
         subcategory_id:
           type: integer
           nullable: true
         category_id:
           type: integer
           nullable: true
-        tenure:
-          type: string
-          nullable: true
-          enum: [rent, sale, null]
-          description: Houses only, null elsewhere
         fuel_type:
           type: string
           nullable: true
@@ -1935,8 +1907,6 @@ components:
         subcategory_name: { type: string, nullable: true }
         brand: { type: string, nullable: true }
         price: { type: number, nullable: true }
-        negotiable: { type: boolean }
-        condition: { type: string, nullable: true, deprecated: true, description: 'Deprecated archive history. Null for listings posted after condition was removed. Do not display it.' }
         location: { type: string, nullable: true }
         description: { type: string, nullable: true }
         posted_at: { type: string, format: date-time, nullable: true }

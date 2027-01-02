@@ -1,1 +1,0 @@
-import{j as t}from"./app-Y052YYUf.js";function r({small:e=!1}){return t.jsx("span",{"aria-hidden":"true",className:`text-muted-foreground leading-none font-medium whitespace-nowrap ${e?"text-[11px]":"text-[13px]"}`,children:"Ctrl K"})}export{r as C};

@@ -22,8 +22,6 @@ class Product extends Model
 
     protected $fillable = [
         'user_id',
-        'condition',
-        'tenure',
         'fuel_type',
         'location',
         'title',
@@ -34,7 +32,6 @@ class Product extends Model
         'subcategory_id',
         'brand',
         'price',
-        'negotiable',
         'description',
         'stock_quantity',
         'is_active',
@@ -60,7 +57,6 @@ class Product extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
-        'negotiable' => 'boolean',
         'price' => 'decimal:2',
         'expires_at' => 'datetime',
         'images_purged_at' => 'datetime',
@@ -202,7 +198,6 @@ class Product extends Model
             'category_id' => $this->category_id ? (int) $this->category_id : null,
             'category_name' => $this->category_name ?? $this->category?->name,
             'location' => $this->location,
-            'tenure' => $this->tenure,
             'fuel_type' => $this->fuel_type,
             'subcategory_id' => $this->subcategory_id ? (int) $this->subcategory_id : null,
             'price' => (float) $this->price,

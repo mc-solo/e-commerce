@@ -10,10 +10,8 @@ interface EditProduct {
     category_id: number | null;
     brand: string | null;
     price: number;
-    negotiable: boolean;
     description: string | null;
     location: string;
-    tenure: string | null;
     fuel_type: string | null;
     images: { id: number; url: string | null }[];
 }
@@ -35,10 +33,8 @@ export default function EditForm({ product, cities, can_post }: { product: EditP
                     subcategoryId: String(product.subcategory_id),
                     brand: product.brand ?? '',
                     price: String(product.price),
-                    negotiable: product.negotiable,
                     description: product.description ?? '',
                     location: product.location,
-                    tenure: product.tenure ?? '',
                     fuelType: product.fuel_type ?? '',
                 }}
             />

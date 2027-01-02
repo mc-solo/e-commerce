@@ -41,7 +41,6 @@ class ProductController extends Controller
             'product' => [
                 'title' => $product->title,
                 'price' => (float) $product->price,
-                'negotiable' => (bool) $product->negotiable,
                 'url' => $product->url,
                 'image_url' => ($product->images->firstWhere('is_primary', true) ?? $product->images->first())?->medium_url ?? ($product->images->firstWhere('is_primary', true) ?? $product->images->first())?->url,
                 'expires_at' => $product->expires_at?->toIso8601String(),
@@ -95,10 +94,8 @@ class ProductController extends Controller
                 'title' => $product->title,
                 'description' => $product->description,
                 'price' => (float) $product->price,
-                'negotiable' => (bool) $product->negotiable,
                 'brand' => $product->brand,
                 'location' => $product->location,
-                'tenure' => $product->tenure,
                 'fuel_type' => $product->fuel_type,
                 'category' => $product->subcategory?->category ? [
                     'name' => $product->subcategory->category->name,
@@ -179,7 +176,7 @@ class ProductController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate(ProductPosting::storeRules());
+        $validated = $request->validate(ProductPosting::storeRules(), ProductPosting::messages());
         $product = ProductPosting::create($request->user(), $validated);
 
         return redirect()->route('products.posted', $product);
@@ -194,7 +191,7 @@ class ProductController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $validated = $request->validate(ProductPosting::updateRules());
+        $validated = $request->validate(ProductPosting::updateRules(), ProductPosting::messages());
         ProductPosting::update($product, $validated, $request);
 
         return redirect()->to($product->url)->with('success', 'Listing updated.');
@@ -221,9 +218,7 @@ class ProductController extends Controller
                 'category_id' => $product->subcategory?->category_id,
                 'brand' => $product->brand,
                 'price' => (float) $product->price,
-                'negotiable' => (bool) $product->negotiable,
                 'description' => $product->description,
-                'tenure' => $product->tenure,
                 'fuel_type' => $product->fuel_type,
                 'location' => $product->location,
                 'url' => $product->url,

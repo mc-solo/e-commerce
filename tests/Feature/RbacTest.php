@@ -46,7 +46,6 @@ function rbacFixture(): array
         'title' => 'RBAC Test Phone',
         'brand' => 'Samsung',
         'price' => 10000,
-        'condition' => 'used',
         'location' => 'Addis Ababa',
         'description' => 'Good phone.',
         'is_active' => true,
@@ -452,7 +451,7 @@ test('suspension blocks writes but allows browse and watchlist and revokes token
     $other = Product::create([
         'user_id' => $f['buyer']->id,
         'subcategory_id' => $f['subcategory']->id,
-        'title' => 'Buyer Listing', 'price' => 100, 'condition' => 'used',
+        'title' => 'Buyer Listing', 'price' => 100,
         'location' => 'Addis Ababa', 'is_active' => true,
     ]);
     rbacUseToken($this, $token)->postJson("/api/v1/products/{$other->id}/watchlist")->assertCreated();

@@ -1,0 +1,1 @@
+import{j as r}from"./app-TfTkSYmR.js";import{j as e,k as n,l as o}from"./nav-user-Cj7Aa12u.js";import{S as i}from"./staff-sidebar-CyPnXPaa.js";function p({children:s}){return r.jsxs(e,{variant:"sidebar",children:[r.jsx(i,{}),r.jsxs(n,{variant:"sidebar",children:[r.jsx(o,{}),s]})]})}const c=({children:s,breadcrumbs:a,...t})=>r.jsx(p,{breadcrumbs:a,...t,children:s});export{c as M};

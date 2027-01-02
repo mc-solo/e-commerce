@@ -98,7 +98,7 @@ export function AppSidebar() {
     const goCategory = (categoryId: unknown, subcategoryId?: unknown) => {
         if (String(categoryId) === activeCategoryId && String(subcategoryId ?? '') === String(activeSubcategoryId ?? '')) return;
         const kept: Record<string, string> = {};
-        for (const key of ['q', 'min_price', 'max_price', 'tenure', 'fuel_type']) {
+        for (const key of ['q', 'min_price', 'max_price', 'fuel_type']) {
             const v = urlParams.get(key);
             if (v) kept[key] = v;
         }
