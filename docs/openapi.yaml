@@ -314,7 +314,7 @@ paths:
             type: integer
         - name: subcategory_id
           in: query
-          description: Narrow to this subcategory (category_id alone returns the whole category)
+          description: Narrow to this subcategory, only Electronics Automotives and Houses have subcategories (category_id alone returns the whole category)
           schema:
             type: integer
         - name: location
@@ -596,7 +596,7 @@ paths:
           description: Regular user, staff only
   /categories:
     get:
-      summary: List categories with subcategories (public)
+      summary: List categories with subcategories (public, empty subcategories and has_subcategories false for Fashion and Beauty, Furniture and Appliances, Services, Jobs, Books and Others)
       security: []
       responses:
         '200':
@@ -1261,7 +1261,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
   /admin/categories/{id}/subcategories:
     post:
-      summary: Create a subcategory (admin)
+      summary: Create a subcategory (admin, 422 for the six categories without subcategories, only Electronics Automotives and Houses accept them)
       parameters:
         - name: id
           in: path
@@ -1712,10 +1712,11 @@ components:
 
     ProductWrite:
       type: object
-      required: [title, subcategory_id, price, location, images]
+      required: [title, price, location, images]
       properties:
         title: { type: string, minLength: 3, maxLength: 255, description: 'Required. A 2 character title returns 422: Title must be at least 3 characters.' }
-        subcategory_id: { type: integer }
+        category_id: { type: integer, description: 'Required for Fashion and Beauty, Furniture and Appliances, Services, Jobs, Books and Others, which post with category only. For Electronics, Automotives and Houses it may be omitted when subcategory_id is sent.' }
+        subcategory_id: { type: integer, description: 'Required for Electronics, Automotives and Houses and must belong to the chosen category, otherwise 422. Do not send it for the other six categories, a sent value returns 422 with no silent fallback.' }
         brand: { type: string, nullable: true, maxLength: 255, description: 'Electronics only, optional. Sending it for any other category is a 422 on brand.' }
         price: { type: number, minimum: 0, maximum: 999999999, description: 'ETB. Required.' }
         description: { type: string, nullable: true, maxLength: 5000 }
@@ -1771,6 +1772,7 @@ components:
         subcategory_id:
           type: integer
           nullable: true
+          description: Null for Fashion and Beauty, Furniture and Appliances, Services, Jobs, Books and Others listings
         category_id:
           type: integer
           nullable: true
@@ -1925,6 +1927,9 @@ components:
         icon:
           type: string
           nullable: true
+        has_subcategories:
+          type: boolean
+          description: False for Fashion and Beauty, Furniture and Appliances, Services, Jobs, Books and Others, whose subcategories list is always empty
         subcategories:
           type: array
           items:

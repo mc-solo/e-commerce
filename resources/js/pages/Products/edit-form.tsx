@@ -6,7 +6,7 @@ import { Head } from '@inertiajs/react';
 interface EditProduct {
     id: number;
     title: string;
-    subcategory_id: number;
+    subcategory_id: number | null;
     category_id: number | null;
     brand: string | null;
     price: number;
@@ -30,7 +30,7 @@ export default function EditForm({ product, cities, can_post }: { product: EditP
                 initial={{
                     title: product.title,
                     categoryId: product.category_id ? String(product.category_id) : '',
-                    subcategoryId: String(product.subcategory_id),
+                    subcategoryId: product.subcategory_id ? String(product.subcategory_id) : '',
                     brand: product.brand ?? '',
                     price: String(product.price),
                     description: product.description ?? '',

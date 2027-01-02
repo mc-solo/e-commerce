@@ -21,6 +21,7 @@ export interface NavItem {
   href: string;
   icon?: LucideIcon | null;
   isActive?: boolean;
+  has_subcategories?: boolean;
   subcategories?: {
     id: string;
     name: string;

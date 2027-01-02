@@ -37,7 +37,10 @@ class AdminPlatformController extends Controller
                 'is_active' => (bool) $category->is_active,
                 'position' => (int) $category->position,
                 'products_count' => $category->products_count,
-                'subcategories' => $category->subcategories->map(fn (Subcategory $sub) => [
+                // Issue #97: admin UI hides add-subcategory
+                // for the six categories without subcategories.
+                'has_subcategories' => $category->hasSubcategories(),
+                'subcategories' => ($category->forbidsSubcategory() ? collect() : $category->subcategories)->map(fn (Subcategory $sub) => [
                     'id' => $sub->id,
                     'category_id' => $sub->category_id,
                     'name' => $sub->name,
@@ -86,6 +89,12 @@ class AdminPlatformController extends Controller
     public function storeSubcategory(Request $request, Category $category)
     {
         $this->authorizePermission($request, 'categories.manage');
+        // Issue #97: same guard as the admin API.
+        if ($category->forbidsSubcategory()) {
+            return back()->withErrors([
+                'category' => $category->name.' does not use subcategories. Only Electronics, Automotives and Houses have subcategories.',
+            ]);
+        }
         $subcategory = $category->subcategories()->create($this->validateSubcategory($request));
         AuditLog::record($request->user(), 'subcategory.created', $subcategory, null, ['category_id' => $category->id]);
 

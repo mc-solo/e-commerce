@@ -15,6 +15,19 @@ class ProductResource extends JsonResource
         $canSeeModeration = $viewer !== null
             && ($viewer->id === $this->user_id || $viewer->isStaff());
 
+        // Issue #97: category comes from the product itself,
+        // not through its subcategory. The six categories
+        // without subcategories show subcategory null even if
+        // a stale row still points at one.
+        $category = $this->relationLoaded('category')
+            ? $this->category
+            : ($this->relationLoaded('subcategory') ? $this->subcategory?->category : null);
+        $subcategory = $this->relationLoaded('subcategory') ? $this->subcategory : null;
+        if ($category?->forbidsSubcategory()) {
+            $subcategory = null;
+        }
+        $hasCategory = $this->relationLoaded('category') || $this->relationLoaded('subcategory');
+
         return [
             'id' => $this->id,
             'slug' => $this->slug,
@@ -29,16 +42,16 @@ class ProductResource extends JsonResource
             'fuel_type' => $this->fuel_type,
             'category_id' => $this->category_id,
             'is_watchlisted' => (bool) ($this->is_watchlisted ?? false),
-            'subcategory_id' => $this->subcategory_id,
-            'category' => $this->whenLoaded('subcategory', fn () => $this->subcategory?->category ? [
-                'id' => $this->subcategory->category->id,
-                'name' => $this->subcategory->category->name,
-                'slug' => $this->subcategory->category->slug,
+            'subcategory_id' => $subcategory?->id,
+            'category' => $this->when($hasCategory, fn () => $category ? [
+                'id' => $category->id,
+                'name' => $category->name,
+                'slug' => $category->slug,
             ] : null),
-            'subcategory' => $this->whenLoaded('subcategory', fn () => $this->subcategory ? [
-                'id' => $this->subcategory->id,
-                'name' => $this->subcategory->name,
-                'slug' => $this->subcategory->slug,
+            'subcategory' => $this->when($hasCategory, fn () => $subcategory ? [
+                'id' => $subcategory->id,
+                'name' => $subcategory->name,
+                'slug' => $subcategory->slug,
             ] : null),
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
                 'url' => $image->url,

@@ -94,7 +94,7 @@ class ModerationController extends Controller
             'remove' => Moderation::removeListing($request->user(), $product, $validated['reason']),
             default => Moderation::restoreListing($request->user(), $product, $validated['reason'] ?? null),
         };
-        $product->load(['images', 'user', 'subcategory.category']);
+        $product->load(['images', 'user', 'category', 'subcategory.category']);
 
         return response()->json(['data' => new ProductResource($product)]);
     }

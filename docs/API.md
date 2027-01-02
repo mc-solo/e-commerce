@@ -329,8 +329,8 @@ Public. Query parameters:
 | Parameter | Meaning |
 | --- | --- |
 | `q` | Search title, brand, description. Meilisearch in production, database driver locally, typo-tolerant when Meilisearch is on |
-| `category_id` | Whole category: products from every subcategory under it |
-| `subcategory_id` | Narrow to this subcategory |
+| `category_id` | Whole category (for Electronics, Automotives and Houses that means every subcategory under it) |
+| `subcategory_id` | Narrow to this subcategory. Only Electronics, Automotives and Houses have subcategories |
 | `location` | Exact city, for example `Addis Ababa` (see facets) |
 | `min_price` | Minimum price in ETB |
 | `max_price` | Maximum price in ETB |
@@ -380,7 +380,11 @@ web home grid, so web and API results always match. Example:
 Public. Everything a filter UI needs in one cached call: Ethiopian
 city locations (merged with locations sellers actually used),
 categories with active product counts and their subcategories,
-and sort options.
+and sort options. Only Electronics, Automotives and Houses have
+subcategories: Fashion & Beauty, Furniture & Appliances,
+Services, Jobs, Books and Others return `has_subcategories:
+false` and an empty `subcategories` list here, in
+`GET /categories`, and in the admin category list.
 
 ```json
 {
@@ -388,7 +392,10 @@ and sort options.
     "locations": ["Adama", "Addis Ababa", "Hawassa"],
     "categories": [
       { "id": 1, "name": "Electronics", "slug": "electronics", "products_count": 42,
-        "subcategories": [{ "id": 1, "name": "Phones" }] }
+        "has_subcategories": true,
+        "subcategories": [{ "id": 1, "name": "Phones" }] },
+      { "id": 8, "name": "Books", "slug": "/books", "products_count": 7,
+        "has_subcategories": false, "subcategories": [] }
     ],
     "sorts": ["newest", "price_asc", "price_desc"],
     "fuel_types": ["ev", "petrol", "diesel", "hybrid"]
@@ -408,7 +415,9 @@ the canonical slug.
 
 Same product shape as the list, plus `seller`
 (`id`, `name`, `phone_number`, `member_since`) for Call Advertiser,
-`subcategory` (`id`, `name`, `slug`), and `is_watchlisted` (true
+`subcategory` (`id`, `name`, `slug`, or `null` with
+`subcategory_id: null` for Fashion & Beauty, Furniture &
+Appliances, Services, Jobs, Books and Others listings), and `is_watchlisted` (true
 only when the request carries a Sanctum token for a user who saved
 it, false for guests). Unknown listing returns 404. An expired
 (30 days), deleted or inactive listing returns **410 Gone**
@@ -448,7 +457,8 @@ at publish time, not before the seller fills the form.
 | Field | Required | Notes |
 | --- | --- | --- |
 | `title` | yes | 3 to 255 characters |
-| `subcategory_id` | yes | From `GET /categories`. Or send `category_id` alone and the first subcategory of that category is used |
+| `category_id` | yes* | From `GET /categories`. Required for Fashion & Beauty, Furniture & Appliances, Services, Jobs, Books and Others, which post with category only. For Electronics, Automotives and Houses it may be omitted when `subcategory_id` is sent |
+| `subcategory_id` | three only | Required for Electronics, Automotives and Houses, and it must belong to the chosen category; missing or wrong-category values return `422`. For the other six categories do not send it: a sent `subcategory_id` returns `422` (clean break, old clients included; there is no silent fallback to a first subcategory) |
 | `brand` | Electronics only | Optional, up to 255 characters. Sending it for any other category is a 422 on `brand` |
 | `price` | yes | ETB, numeric, 0 to 999,999,999 |
 | `description` | no | Up to 5000 characters |
@@ -515,6 +525,7 @@ Public.
       "name": "Electronics",
       "slug": "electronics",
       "icon": null,
+      "has_subcategories": true,
       "subcategories": [{ "id": 1, "name": "Phones", "slug": "phones" }]
     }
   ]
@@ -675,7 +686,10 @@ returns `422` while the category still has listings.
 
 ### POST /admin/categories/{id}/subcategories, PATCH /admin/subcategories/{id}, DELETE /admin/subcategories/{id}
 
-Same fields and delete guard as categories.
+Same fields and delete guard as categories. Creating a
+subcategory under Fashion & Beauty, Furniture & Appliances,
+Services, Jobs, Books or Others returns `422`: only
+Electronics, Automotives and Houses have subcategories.
 
 ### GET /admin/settings and PUT /admin/settings
 

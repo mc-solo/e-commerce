@@ -14,7 +14,12 @@ class CategoryResource extends JsonResource
             'name' => $this->name,
             'slug' => $this->slug,
             'icon' => $this->icon,
-            'subcategories' => $this->whenLoaded('subcategories', fn () => $this->subcategories->map(fn ($subcategory) => [
+            // Issue #97: false for Fashion & Beauty, Furniture
+            // & Appliances, Services, Jobs, Books and Others.
+            // Clients hide the subcategory picker for those and
+            // post with category only.
+            'has_subcategories' => $this->hasSubcategories(),
+            'subcategories' => $this->whenLoaded('subcategories', fn () => ($this->forbidsSubcategory() ? collect() : $this->subcategories)->map(fn ($subcategory) => [
                 'id' => $subcategory->id,
                 'name' => $subcategory->name,
                 'slug' => $subcategory->slug ?? null,

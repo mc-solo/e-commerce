@@ -89,7 +89,7 @@ test('photo count is 1 to 6 and photo type and size are checked before upload', 
 });
 
 test('brand is Electronics only, fuel is Cars only and required there', () => {
-    const furniture = { ...valid, categoryName: 'Furniture & Appliances', subcategoryName: 'Sofas', brand: 'Samsung' };
+    const furniture = { ...valid, categoryName: 'Furniture & Appliances', categoryHasSubcategories: false, subcategoryId: '', subcategoryName: null, brand: 'Samsung' };
     assert.equal(validatePost(furniture).brand, POST_MESSAGES.brandElectronicsOnly);
     assert.deepEqual(validatePost({ ...furniture, brand: '' }), {});
 
@@ -113,4 +113,21 @@ test('ethiopian phone format', () => {
     for (const bad of ['', '0812345678', '091234567', '+251812345678', 'phone']) {
         assert.equal(validateEthiopianPhone(bad), POST_MESSAGES.phoneInvalid, bad);
     }
+});
+
+test('subcategory is required only for categories that have subcategories', () => {
+    // Books posts with category only (issue #97).
+    const book = {
+        ...valid,
+        categoryName: 'Books',
+        categoryHasSubcategories: false,
+        subcategoryId: '',
+        subcategoryName: null,
+        brand: '',
+    };
+    assert.deepEqual(validatePost(book), {});
+
+    // Electronics still requires one.
+    const phone = { ...valid, categoryHasSubcategories: true, subcategoryId: '', subcategoryName: null };
+    assert.equal(validatePost(phone).subcategory_id, POST_MESSAGES.subcategoryRequired);
 });

@@ -21,6 +21,7 @@ export interface Facets {
         name: string;
         slug: string | null;
         products_count: number;
+        has_subcategories?: boolean;
         subcategories: Array<{ id: number; name: string }>;
     }>;
     sorts: string[];

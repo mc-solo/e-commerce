@@ -28,7 +28,7 @@ class ArchivedListing extends Model
 
     public static function fromProduct(Product $product): self
     {
-        $product->loadMissing(['user', 'subcategory.category']);
+        $product->loadMissing(['user', 'category', 'subcategory.category']);
         $user = $product->user;
 
         return self::create([
@@ -41,8 +41,9 @@ class ArchivedListing extends Model
             'poster_email' => $user?->email,
             'poster_telegram_username' => $user?->telegram_username ?? null,
             'title' => $product->title,
-            'category_name' => $product->category_name ?? $product->subcategory?->category?->name,
-            'subcategory_name' => $product->subcategory?->name,
+            'category_name' => $product->category_name ?? $product->category?->name ?? $product->subcategory?->category?->name,
+            // Issue #97: no subcategory name for the six.
+            'subcategory_name' => $product->category?->forbidsSubcategory() ? null : $product->subcategory?->name,
             'brand' => $product->brand,
             'price' => $product->price,
             'location' => $product->location,

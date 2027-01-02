@@ -79,6 +79,7 @@ class ProductController extends Controller
         $payload = CatalogCache::rememberProducts('web.detail.'.$product->id, 300, function () use ($product) {
             $product->load([
                 'images',
+                'category:id,name,slug',
                 'subcategory:id,category_id,name,slug',
                 'subcategory.category:id,name,slug',
                 'user:id,name,email,phone_number,email_verified_at,phone_verified_at,created_at,avatarUrl,telegram_photo_url',
@@ -97,11 +98,13 @@ class ProductController extends Controller
                 'brand' => $product->brand,
                 'location' => $product->location,
                 'fuel_type' => $product->fuel_type,
-                'category' => $product->subcategory?->category ? [
-                    'name' => $product->subcategory->category->name,
-                    'slug' => $product->subcategory->category->slug,
+                // Issue #97: category is direct, subcategory
+                // is null for the six categories without one.
+                'category' => $product->category ? [
+                    'name' => $product->category->name,
+                    'slug' => $product->category->slug,
                 ] : null,
-                'subcategory' => $product->subcategory ? [
+                'subcategory' => ($product->subcategory && ! $product->category?->forbidsSubcategory()) ? [
                     'name' => $product->subcategory->name,
                     'slug' => $product->subcategory->slug,
                 ] : null,
@@ -206,7 +209,7 @@ class ProductController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $product->load(['images', 'subcategory:id,category_id,name']);
+        $product->load(['images', 'category:id,name,slug', 'subcategory:id,category_id,name']);
 
         return Inertia::render('Products/edit-form', [
             'cities' => EthiopianCities::all(),
@@ -214,8 +217,8 @@ class ProductController extends Controller
             'product' => [
                 'id' => $product->id,
                 'title' => $product->title,
-                'subcategory_id' => $product->subcategory_id,
-                'category_id' => $product->subcategory?->category_id,
+                'subcategory_id' => $product->category?->forbidsSubcategory() ? null : $product->subcategory_id,
+                'category_id' => $product->category_id ?? $product->subcategory?->category_id,
                 'brand' => $product->brand,
                 'price' => (float) $product->price,
                 'description' => $product->description,
