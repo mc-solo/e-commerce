@@ -6,8 +6,10 @@
  * and shows every missed required field under its field.
  *
  * Simplified field set (2027-01-02): location, photos,
- * category/subcategory, title, description, price for every
- * listing. Brand is Electronics only. Fuel type is Cars only.
+ * category, title, description, price for every listing.
+ * Subcategory only for Electronics, Automotives and Houses
+ * (issue #97), required there and never asked for the other
+ * six. Brand is Electronics only. Fuel type is Cars only.
  * Negotiable, tenure and condition are removed.
  */
 
@@ -70,6 +72,7 @@ export interface PostValidationInput {
     categoryId: string;
     subcategoryId: string;
     categoryName?: string | null;
+    categoryHasSubcategories?: boolean;
     subcategoryName?: string | null;
     brand: string;
     description: string;
@@ -126,10 +129,13 @@ export function validatePostField(field: PostField, input: PostValidationInput):
         case 'category_id':
             return input.categoryId ? null : POST_MESSAGES.categoryRequired;
         case 'subcategory_id':
-            // Only asked once a category is chosen; the category
-            // error already covers the nothing-chosen case, so the
+            // Only Electronics, Automotives and Houses have
+            // subcategories (issue #97). The other six post with
+            // category only and are never asked. Also only asked
+            // once a category is chosen; the category error
+            // already covers the nothing-chosen case, so the
             // seller is not shown two errors for one missed pick.
-            if (!input.categoryId) return null;
+            if (!input.categoryId || input.categoryHasSubcategories === false) return null;
             return input.subcategoryId ? null : POST_MESSAGES.subcategoryRequired;
         case 'brand': {
             const v = input.brand.trim();

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Jobs\ProcessProductImage;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\Subcategory;
@@ -56,8 +57,10 @@ class ProductPosting
     /**
      * One shared rule set for web and API v1 (issue #85).
      * Simplified fields (2027-01-02): location, photos,
-     * category/subcategory, title, description and price for
-     * every listing, brand for Electronics only and fuel type
+     * category, title, description and price for every
+     * listing, subcategory for Electronics, Automotives and
+     * Houses only (issue #97, required there, rejected for
+     * the other six), brand for Electronics only and fuel type
      * for Cars only (enforced in fields()). Negotiable, tenure
      * and condition are removed, columns dropped, no shims:
      * there are no real users yet.
@@ -106,22 +109,45 @@ class ProductPosting
 
     private static function fields(array $validated): array
     {
-        // The app post flow picks a category only. When no
-        // subcategory is sent, post under the first
-        // subcategory of that category instead of failing
-        // validation on subcategory_id (issue #80).
-        if (empty($validated['subcategory_id'])) {
-            if (empty($validated['category_id'])) {
-                throw ValidationException::withMessages(['category_id' => 'Choose a category for this listing.']);
-            }
-            $validated['subcategory_id'] = Subcategory::where('category_id', $validated['category_id'])
-                ->orderBy('id')->value('id');
-            if (! $validated['subcategory_id']) {
-                throw ValidationException::withMessages(['subcategory_id' => 'This category has no subcategory to post under yet. Pick another category.']);
-            }
+        // Issue #97: only Electronics, Automotives and Houses
+        // have subcategories, and posting there requires one
+        // that belongs to the chosen category. Fashion &
+        // Beauty, Furniture & Appliances, Services, Jobs, Books
+        // and Others post with category only: a sent
+        // subcategory_id is rejected, never silently replaced
+        // or dropped. There is no first-subcategory fallback.
+        $subcategory = ! empty($validated['subcategory_id'])
+            ? Subcategory::with('category')->find($validated['subcategory_id'])
+            : null;
+        $category = ! empty($validated['category_id'])
+            ? Category::find($validated['category_id'])
+            : $subcategory?->category;
+
+        if (! $category) {
+            throw ValidationException::withMessages(['category_id' => 'Choose a category for this listing.']);
         }
-        $subcategory = Subcategory::with('category')->find($validated['subcategory_id']);
-        $categoryName = $subcategory?->category?->name;
+        if ($category->forbidsSubcategory() && $subcategory) {
+            throw ValidationException::withMessages([
+                'subcategory_id' => $category->name.' listings do not use a subcategory. Remove subcategory_id and post with category only.',
+            ]);
+        }
+        if ($subcategory && (int) $subcategory->category_id !== (int) $category->id) {
+            throw ValidationException::withMessages([
+                'subcategory_id' => 'That subcategory does not belong to the chosen category. Choose a subcategory under '.$category->name.'.',
+            ]);
+        }
+        // The three seeded categories always require one. A
+        // category an admin created later requires one only
+        // while it actually has subcategories to choose from.
+        $requiresSubcategory = $category->requiresSubcategory()
+            || (! $category->forbidsSubcategory() && $category->subcategories()->exists());
+        if ($requiresSubcategory && ! $subcategory) {
+            throw ValidationException::withMessages([
+                'subcategory_id' => 'Choose a subcategory for this '.$category->name.' listing.',
+            ]);
+        }
+
+        $categoryName = $category->name;
         $isElectronics = $categoryName === 'Electronics';
         // Fuel type only makes sense for cars. Bikes and spare
         // parts under Automotives post without it.
@@ -139,7 +165,8 @@ class ProductPosting
 
         return [
             'title' => trim($validated['title']),
-            'subcategory_id' => $validated['subcategory_id'],
+            'category_id' => $category->id,
+            'subcategory_id' => $subcategory?->id,
             'brand' => $brand,
             'price' => $validated['price'],
             'description' => filled($validated['description'] ?? null) ? trim($validated['description']) : null,

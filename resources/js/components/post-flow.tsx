@@ -32,6 +32,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 export interface PostCategory {
     id: number;
     name: string;
+    // Issue #97: false for Fashion & Beauty, Furniture &
+    // Appliances, Services, Jobs, Books and Others. Those
+    // post with category only, no subcategory field.
+    has_subcategories?: boolean;
     subcategories: { id: number; name: string }[];
 }
 
@@ -126,6 +130,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
             categoryId: f.categoryId,
             subcategoryId: f.subcategoryId,
             categoryName: category?.name ?? null,
+            categoryHasSubcategories: category ? (category.has_subcategories ?? category.subcategories.length > 0) : undefined,
             subcategoryName: category?.subcategories.find((sub) => String(sub.id) === f.subcategoryId)?.name ?? null,
             brand: f.brand,
             description: f.description,
@@ -183,8 +188,14 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
         () => categories.find((c) => String(c.id) === fields.categoryId)?.subcategories ?? [],
         [categories, fields.categoryId],
     );
-    const categoryName = categories.find((c) => String(c.id) === fields.categoryId)?.name;
-    const subcategoryName = subcategories.find((s) => String(s.id) === fields.subcategoryId)?.name;
+    const selectedCategory = categories.find((c) => String(c.id) === fields.categoryId);
+    const categoryName = selectedCategory?.name;
+    // Only Electronics, Automotives and Houses ask for a
+    // subcategory (issue #97), and there it is required.
+    const needsSubcategory = !!selectedCategory && (selectedCategory.has_subcategories ?? subcategories.length > 0);
+    const subcategoryName = needsSubcategory
+        ? subcategories.find((s) => String(s.id) === fields.subcategoryId)?.name
+        : undefined;
     const totalKb = photos.reduce((sum, p) => sum + (p.file?.size ?? 0), 0);
 
     // Restore draft once (create only). Photos come back from
@@ -402,7 +413,10 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
         setShowSummary(false);
         const data = new FormData();
         data.append('title', fields.title.trim());
-        data.append('subcategory_id', fields.subcategoryId);
+        data.append('category_id', fields.categoryId);
+        // Category-only categories never send a subcategory;
+        // the server rejects one for them (issue #97).
+        if (needsSubcategory && fields.subcategoryId) data.append('subcategory_id', fields.subcategoryId);
         if (isElectronics) data.append('brand', fields.brand.trim());
         data.append('price', fields.price);
         data.append('description', fields.description.trim());
@@ -780,7 +794,7 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                 </button>
                             ))}
                         </div>
-                        {fields.categoryId && (
+                        {fields.categoryId && needsSubcategory && (
                             <>
                                 <p className="mt-5 text-sm font-medium">Subcategory</p>
                                 <div
@@ -811,6 +825,9 @@ export default function PostFlow({ mode, cities, canPost, initial, existingPhoto
                                 </div>
                                 {subcategories.length === 0 && (
                                     <p className="text-muted-foreground mt-2 text-sm">No subcategories here yet. Pick another category to post.</p>
+                                )}
+                                {subcategories.length > 0 && !fields.subcategoryId && !errors.subcategory_id && (
+                                    <p className="text-destructive mt-2 text-sm">Choose a subcategory for this listing.</p>
                                 )}
                             </>
                         )}

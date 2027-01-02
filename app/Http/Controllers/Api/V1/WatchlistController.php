@@ -9,7 +9,7 @@ class WatchlistController extends Controller {
     public function index(Request $request): JsonResponse {
         $products = $request->user()->watchlistProducts()
             ->where('is_active', true)->where('moderation_status', 'visible')->notExpired()
-            ->with(['images', 'user', 'subcategory.category'])
+            ->with(['images', 'user', 'category', 'subcategory.category'])
             ->orderByPivot('created_at', 'desc')->paginate(30);
         foreach ($products as $p) { $p->setAttribute('is_watchlisted', true); }
         return response()->json([

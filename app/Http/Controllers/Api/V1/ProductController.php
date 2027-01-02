@@ -36,7 +36,7 @@ class ProductController extends Controller
             120,
             fn () => $filters->paginate($perPage, $page,
                 ['id', 'user_id', 'title', 'slug', 'public_id', 'brand', 'price', 'location', 'fuel_type', 'subcategory_id', 'category_id', 'category_name', 'description', 'created_at', 'expires_at', 'sold_at', 'is_featured', 'moderation_status', 'views_count'],
-                ['images:id,product_id,path,thumb_path,medium_path,is_primary,position', 'subcategory:id,category_id,name,slug', 'subcategory.category:id,name,slug'])
+                ['images:id,product_id,path,thumb_path,medium_path,is_primary,position', 'category:id,name,slug', 'subcategory:id,category_id,name,slug', 'subcategory.category:id,name,slug'])
         );
 
         return response()->json([
@@ -65,7 +65,7 @@ class ProductController extends Controller
     public function myProducts(Request $request): JsonResponse
     {
         $products = Product::where('user_id', $request->user()->id)
-            ->with(['images', 'user', 'subcategory.category'])
+            ->with(['images', 'user', 'category', 'subcategory.category'])
             ->latest()
             ->paginate(min(50, max(1, (int) $request->query('per_page', 30))));
 
@@ -109,7 +109,7 @@ class ProductController extends Controller
         // Same public payload for guests and owners, cached 300s and
         // invalidated by the version bump on save/delete/restore.
         $data = CatalogCache::rememberProducts('api.detail.'.$model->id, 300, function () use ($model) {
-            $model->load(['images', 'user', 'subcategory.category']);
+            $model->load(['images', 'user', 'category', 'subcategory.category']);
 
             return (new ProductResource($model))->resolve();
         });
@@ -152,7 +152,7 @@ class ProductController extends Controller
 
         $validated = $request->validate(ProductPosting::storeRules(), ProductPosting::messages());
         $product = ProductPosting::create($request->user(), $validated);
-        $product->load(['images', 'user', 'subcategory.category']);
+        $product->load(['images', 'user', 'category', 'subcategory.category']);
 
         return response()->json(['data' => new ProductResource($product)], 201);
     }
@@ -171,7 +171,7 @@ class ProductController extends Controller
 
         $validated = $request->validate(ProductPosting::updateRules(), ProductPosting::messages());
         ProductPosting::update($product, $validated, $request);
-        $product->load(['images', 'user', 'subcategory.category']);
+        $product->load(['images', 'user', 'category', 'subcategory.category']);
 
         return response()->json(['data' => new ProductResource($product)]);
     }
@@ -186,7 +186,7 @@ class ProductController extends Controller
         if ($product->sold_at === null) {
             $product->forceFill(['sold_at' => now()])->save();
         }
-        $product->load(['images', 'user', 'subcategory.category']);
+        $product->load(['images', 'user', 'category', 'subcategory.category']);
 
         return response()->json(['data' => new ProductResource($product->refresh())]);
     }

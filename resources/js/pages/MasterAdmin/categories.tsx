@@ -22,6 +22,9 @@ interface CategoryRow {
     is_active: boolean;
     position: number;
     products_count: number;
+    // Issue #97: false for the six categories without
+    // subcategories; add-subcategory is hidden for those.
+    has_subcategories?: boolean;
     subcategories: SubcategoryRow[];
 }
 
@@ -122,12 +125,18 @@ export default function Categories({ categories }: { categories: CategoryRow[] }
                                         </button>
                                     </div>
                                 ))}
-                                <div className="pt-2">
-                                    <span className={labelClass}>New subcategory in {category.name}</span>
-                                    <div className="mt-1.5">
-                                        <NameForm url={`/admin/categories/${category.id}/subcategories`} method="post" initial="" label={`New subcategory in ${category.name}`} />
+                                {category.has_subcategories === false ? (
+                                    <p className="text-muted-foreground pt-2 text-sm">
+                                        No subcategories for this category. Listings post with category only.
+                                    </p>
+                                ) : (
+                                    <div className="pt-2">
+                                        <span className={labelClass}>New subcategory in {category.name}</span>
+                                        <div className="mt-1.5">
+                                            <NameForm url={`/admin/categories/${category.id}/subcategories`} method="post" initial="" label={`New subcategory in ${category.name}`} />
+                                        </div>
                                     </div>
-                                </div>
+                                )}
                             </div>
                         </section>
                     ))}

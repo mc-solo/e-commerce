@@ -40,7 +40,14 @@ class ProductFactory extends Factory
 
     public function definition(): array
     {
-        $categories =  \Illuminate\Support\Facades\DB::table('subcategories')->pluck('id')->toArray();
+        // Issue #97: pick a category first. Only Electronics,
+        // Automotives and Houses get a subcategory; the other
+        // six seed category-only listings.
+        $category = \App\Models\Category::query()->inRandomOrder()->first();
+        $subcategoryId = null;
+        if ($category && ! $category->forbidsSubcategory()) {
+            $subcategoryId = $category->subcategories()->inRandomOrder()->value('id');
+        }
 
         $titles = self::TITLES;
 
@@ -48,7 +55,8 @@ class ProductFactory extends Factory
             'user_id' => User::factory(),
             'location' => $this->faker->randomElement(\App\Support\EthiopianCities::CITIES),
             'title' => $this->faker->randomElement($titles),
-            'subcategory_id' => $this->faker->randomElement($categories),
+            'category_id' => $category?->id,
+            'subcategory_id' => $subcategoryId,
             // Brand is Electronics only; factory listings carry none
             // unless a test sets one under Electronics.
             'brand' => null,

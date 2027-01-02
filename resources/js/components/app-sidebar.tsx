@@ -170,6 +170,11 @@ export function AppSidebar() {
                             {categories.map((item) => {
                                 const Icon = getLucideIcon(typeof item.icon === 'string' ? item.icon : undefined, item.name);
                                 const isActive = activeCategoryId !== null && String(item.id) === activeCategoryId;
+                                // Issue #97: only Electronics,
+                                // Automotives and Houses expand to
+                                // subcategories. The other six are
+                                // plain category rows, no chevron.
+                                const hasSubcategories = (item.subcategories?.length ?? 0) > 0;
                                 return (
                                     <SidebarMenuItem key={item.name}>
                                         {item.subcategories ? (
@@ -198,7 +203,7 @@ export function AppSidebar() {
                                                                 )}
                                                                 {state !== 'collapsed' && <span className={`text-sm ${isActive ? 'font-semibold' : ''}`}>{item.name}</span>}
                                                             </div>
-                                                            {state !== 'collapsed' && (
+                                                            {state !== 'collapsed' && hasSubcategories && (
                                                                 <span
                                                                     role="button"
                                                                     aria-label={`Show ${item.name} subcategories`}

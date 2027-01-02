@@ -219,7 +219,12 @@ class ProductFilters
                     'name' => $c->name,
                     'slug' => $c->slug,
                     'products_count' => Product::where('is_active', true)->publiclyVisible()->notExpired()->where('category_id', $c->id)->count(),
-                    'subcategories' => $c->subcategories->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])->all(),
+                    // Issue #97: the six categories offer no
+                    // subcategories in filters either.
+                    'has_subcategories' => $c->hasSubcategories(),
+                    'subcategories' => $c->forbidsSubcategory()
+                        ? []
+                        : $c->subcategories->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])->all(),
                 ])->all();
 
             return [

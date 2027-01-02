@@ -50,7 +50,11 @@ class HandleInertiaRequests extends Middleware
                     'id' => $category->id,
                     'name' => $category->name,
                     'icon' => $category->icon,
-                    'subcategories' => $category->subcategories->map(function ($subcategory) {
+                    // Issue #97: false for the six categories
+                    // without subcategories; sidebar and post
+                    // flow hide subcategory UI for those.
+                    'has_subcategories' => $category->hasSubcategories(),
+                    'subcategories' => ($category->forbidsSubcategory() ? collect() : $category->subcategories)->map(function ($subcategory) {
                         return [
                             'id' => $subcategory->id,
                             'name' => $subcategory->name,

@@ -83,6 +83,13 @@ class AdminController extends Controller
         if ($deny = $this->denyUnless($request, 'categories.manage')) {
             return $deny;
         }
+        // Issue #97: the six categories without subcategories
+        // cannot gain one through admin either.
+        if ($category->forbidsSubcategory()) {
+            throw ValidationException::withMessages([
+                'category' => [$category->name.' does not use subcategories. Only Electronics, Automotives and Houses have subcategories.'],
+            ]);
+        }
         $validated = $this->validateSubcategory($request);
         $subcategory = $category->subcategories()->create($validated);
         AuditLog::record($request->user(), 'subcategory.created', $subcategory, null, ['category_id' => $category->id]);
@@ -161,7 +168,10 @@ class AdminController extends Controller
             'icon' => $category->icon,
             'is_active' => (bool) $category->is_active,
             'position' => (int) $category->position,
-            'subcategories' => $category->subcategories->map(fn ($s) => $this->subcategoryPayload($s))->all(),
+            'has_subcategories' => $category->hasSubcategories(),
+            'subcategories' => $category->forbidsSubcategory()
+                ? []
+                : $category->subcategories->map(fn ($s) => $this->subcategoryPayload($s))->all(),
         ];
     }
 
@@ -313,7 +323,7 @@ class AdminController extends Controller
             'featured_at' => $validated['featured'] ? now() : null,
         ])->save();
         AuditLog::record($request->user(), $validated['featured'] ? 'listing.featured' : 'listing.unfeatured', $product);
-        $product->load(['images', 'user', 'subcategory.category']);
+        $product->load(['images', 'user', 'category', 'subcategory.category']);
 
         return response()->json(['data' => new ProductResource($product)]);
     }
@@ -394,7 +404,7 @@ class AdminController extends Controller
         }
         $product->restore();
         AuditLog::record($request->user(), 'listing.restored_from_trash', $product);
-        $product->load(['images', 'user', 'subcategory.category']);
+        $product->load(['images', 'user', 'category', 'subcategory.category']);
 
         return response()->json(['data' => new ProductResource($product->refresh())]);
     }

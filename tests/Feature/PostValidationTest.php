@@ -25,12 +25,25 @@ function validationFixture(): array
 
     $electronics = Category::create(['name' => 'Electronics', 'slug' => 'electronics-'.uniqid(), 'is_active' => true, 'position' => 1]);
     $phones = Subcategory::create(['category_id' => $electronics->id, 'name' => 'Phones', 'slug' => 'phones-'.uniqid()]);
+    // Issue #97: Furniture & Appliances has no subcategories,
+    // so its payloads send category_id only.
     $furniture = Category::create(['name' => 'Furniture & Appliances', 'slug' => 'furniture-'.uniqid(), 'is_active' => true, 'position' => 2]);
-    $sofas = Subcategory::create(['category_id' => $furniture->id, 'name' => 'Sofas', 'slug' => 'sofas-'.uniqid()]);
     $auto = Category::create(['name' => 'Automotives', 'slug' => 'auto-'.uniqid(), 'is_active' => true, 'position' => 3]);
     $cars = Subcategory::create(['category_id' => $auto->id, 'name' => 'Cars', 'slug' => 'cars-'.uniqid()]);
 
-    return compact('user', 'electronics', 'phones', 'furniture', 'sofas', 'auto', 'cars');
+    return compact('user', 'electronics', 'phones', 'furniture', 'auto', 'cars');
+}
+
+function validationCategoryPayload($category, array $overrides = []): array
+{
+    return array_merge([
+        'title' => 'Leather Sofa',
+        'category_id' => $category->id,
+        'price' => 25000,
+        'description' => 'Used one year.',
+        'location' => 'Addis Ababa',
+        'images' => [UploadedFile::fake()->image('a.jpg')],
+    ], $overrides);
 }
 
 function validationPayload($sub, array $overrides = []): array
@@ -154,13 +167,13 @@ test('brand is electronics only and rejected elsewhere', function () {
         ->assertJsonPath('data.brand', 'Samsung');
 
     $this->withToken($token)
-        ->post('/api/v1/products', validationPayload($f['sofas'], ['title' => 'Leather Sofa', 'brand' => 'Samsung']))
+        ->post('/api/v1/products', validationCategoryPayload($f['furniture'], ['brand' => 'Samsung']))
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['brand' => 'Brand is only for Electronics listings.']);
 
     // Non-electronics need only title, description and price.
     $this->withToken($token)
-        ->post('/api/v1/products', validationPayload($f['sofas'], ['title' => 'Leather Sofa']))
+        ->post('/api/v1/products', validationCategoryPayload($f['furniture']))
         ->assertCreated()
         ->assertJsonPath('data.brand', null);
 });
@@ -202,7 +215,7 @@ test('update uses the same rules and messages', function () {
         ->assertJsonValidationErrors(['title' => 'Title must be at least 3 characters.']);
 
     $this->withToken($token)
-        ->post('/api/v1/products/'.$product->id, validationPayload($f['sofas'], ['title' => 'Leather Sofa', 'brand' => 'Samsung', 'images' => []]))
+        ->post('/api/v1/products/'.$product->id, validationCategoryPayload($f['furniture'], ['brand' => 'Samsung', 'images' => []]))
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['brand' => 'Brand is only for Electronics listings.']);
 });
