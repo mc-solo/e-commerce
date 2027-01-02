@@ -163,7 +163,7 @@ export function AppSidebar() {
                                     <div className={`flex items-center ${state === 'collapsed' ? 'w-full justify-center' : 'gap-3'}`}>
                                         {state !== 'collapsed' && <span aria-hidden="true" className={`h-2 w-2 shrink-0 ${currentPath === '/' && !activeCategoryId ? 'bg-brand' : 'bg-transparent'}`} />}
                                         <div className="text-brand-text flex items-center justify-center"><Sparkles className="h-6 w-6" strokeWidth={1.75} /></div>
-                                        {state !== 'collapsed' && <span className={`text-sm ${currentPath === '/' && !activeCategoryId ? 'font-semibold' : ''}`}>Latest posts</span>}
+                                        {state !== 'collapsed' && <span className={`text-sm ${currentPath === '/' && !activeCategoryId ? 'font-semibold' : ''}`}>New posts</span>}
                                     </div>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>

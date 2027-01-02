@@ -339,7 +339,7 @@ paths:
             type: string
             enum: [newest, price_asc, price_desc]
             default: newest
-            description: newest is the Latest posts feed
+            description: newest is the New posts feed
         - name: fuel_type
           in: query
           description: Cars only

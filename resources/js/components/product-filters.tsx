@@ -131,7 +131,7 @@ const SHORT_LABELS: Record<string, string> = {
 /**
  * Same category slider as Flutter: neutral circle, icon above a
  * short label, selected gets the crimson ring/icon/label/dot.
- * Latest posts sits in the center and is the default.
+ * New posts sits in the center and is the default.
  */
 export function CategorySlider({
     categories,
@@ -148,7 +148,7 @@ export function CategorySlider({
         label: SHORT_LABELS[c.name] ?? c.name,
     }));
     const mid = Math.floor(items.length / 2);
-    items.splice(mid, 0, { id: null, name: 'Latest posts', label: 'Latest posts' });
+    items.splice(mid, 0, { id: null, name: 'New posts', label: 'New posts' });
 
     return (
         <div className="-mx-6 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="listbox" aria-label="Category">

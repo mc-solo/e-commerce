@@ -334,7 +334,7 @@ Public. Query parameters:
 | `location` | Exact city, for example `Addis Ababa` (see facets) |
 | `min_price` | Minimum price in ETB |
 | `max_price` | Maximum price in ETB |
-| `sort` | `newest` (default, the **Latest posts** feed), `price_asc`, or `price_desc` |
+| `sort` | `newest` (default, the **New posts** feed), `price_asc`, or `price_desc` |
 | `fuel_type` | Cars only: `ev`, `petrol`, `diesel`, or `hybrid` |
 | `page` | Page number, default 1 |
 | `per_page` | Page size, default 30, max 50 |
